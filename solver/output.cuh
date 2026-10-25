@@ -21,8 +21,7 @@ namespace pyro {
         float y_plus_width{};
         float z_minus_width{};
         float z_plus_width{};
-        float upscale              = 1.0f;
-        float dt                   = 0.0166666675f;
+
         float motionblur_intensity = 1.0f;
         float4 weight_box          = make_float4(1.0f, 0.0f, 0.0f, 0.0f);
         float4 weight_gaussian{};
@@ -65,6 +64,6 @@ namespace pyro {
         float4 modulation_constant_amplitude{};
     };
 
-    void finalize_scalars(Grid& grid, const Scene& scene, const OutputConfig& config, float time, ::cuda::stream_ref stream);
+    void finalize_scalars(Grid& grid, const Scene& scene, const OutputConfig& config, float timestep, float time, ::cuda::stream_ref stream);
 }
 #endif

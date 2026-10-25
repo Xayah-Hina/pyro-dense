@@ -2,6 +2,7 @@
 #define PYRO_SCENE_CUH
 #include "grid.cuh"
 #include <cuda/memory_pool>
+#include <cuda/std/span>
 #include <vector>
 namespace pyro {
     struct alignas(16) Particle {
@@ -119,11 +120,17 @@ namespace pyro {
         Scene(const Scene&)            = delete;
         Scene& operator=(const Scene&) = delete;
         void upload();
+        void upload_curves(int2 size, ::cuda::std::span<const float> values);
+        void upload_vector_field(int3 size, ::cuda::std::span<const float4> values);
+        void upload_animation(int slot, int3 size, ::cuda::std::span<const ushort4> sdf_velocity, ::cuda::std::span<const uchar4> mask);
 
     private:
         ::cuda::device_memory_pool& pool;
         ::cuda::stream_ref stream;
         FieldStorage curve_storage;
+        FieldStorage vector_storage;
+        std::array<FieldStorage, 4> animation_velocity_storage;
+        std::array<FieldStorage, 4> animation_mask_storage;
     };
 }
 #endif

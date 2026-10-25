@@ -4,9 +4,7 @@
 #include "scene.cuh"
 namespace pyro {
     struct SourceConfig {
-        int3 num_voxels = make_int3(192, 384, 256);
-        float dt        = 0.0166666675f;
-        float buoyancy  = 0.400000006f;
+        float buoyancy = 0.400000006f;
         float smoke_weight{};
         float force_tightness{};
         float fuel_weight{};
@@ -43,8 +41,8 @@ namespace pyro {
         int start_forces{};
         int num_forces{};
         float flames_oxygen_weight{};
-        int advection_mode     = 3;
-        float3 pressure_offset = make_float3(96.0f, 192.0f, 0.0f);
+        int advection_mode = 3;
+        float3 pressure_offset{};
     };
     struct VorticityConfig {
         float vorticity          = 0.199999988f;
@@ -56,11 +54,9 @@ namespace pyro {
         float2 vorticity_smoke_thresholds       = make_float2(0.0f, 3.0f);
         float large_vorticity{};
         float vorticity_ramp = 999.999939f;
-        float dt             = 0.0166666675f;
-        int3 size            = make_int3(192, 384, 256);
     };
 
-    void apply_sources(Grid& grid, const Scene& scene, const SourceConfig& config, float time, ::cuda::stream_ref stream);
-    void apply_vorticity(Grid& grid, const VorticityConfig& config, ::cuda::stream_ref stream);
+    void apply_sources(Grid& grid, const Scene& scene, const SourceConfig& config, float timestep, float time, ::cuda::stream_ref stream);
+    void apply_vorticity(Grid& grid, const VorticityConfig& config, float timestep, ::cuda::stream_ref stream);
 }
 #endif

@@ -3,13 +3,33 @@
 #include <cuda/stream>
 #include <format>
 #include <iostream>
+#include <string>
 
-int main() {
-    pyro::Solver solver;
+int main(int argc, char** argv) {
+    int3 size{192, 384, 256};
+    int pressure_levels = 4;
+    int warmup          = 120;
+    int frames          = 600;
+    pyro::Config config;
+    for (int i = 1; i < argc; ++i) {
+        std::string argument = argv[i];
+        if (argument == "--size") {
+            size.x = std::stoi(argv[++i]);
+            size.y = std::stoi(argv[++i]);
+            size.z = std::stoi(argv[++i]);
+        } else if (argument == "--pressure-levels") pressure_levels = std::stoi(argv[++i]);
+        else if (argument == "--timestep") config.timestep = std::stod(argv[++i]);
+        else if (argument == "--coarse-iterations") config.pressure.coarse_iterations = std::stoi(argv[++i]);
+        else if (argument == "--pressure-omega") config.pressure.omega = std::stof(argv[++i]);
+        else if (argument == "--warmup") warmup = std::stoi(argv[++i]);
+        else if (argument == "--frames") frames = std::stoi(argv[++i]);
+    }
+    pyro::Solver solver(size, pressure_levels, config);
 
-    auto& inputs   = solver.scene;
-    auto& emitters = inputs.emitters;
-    auto& source   = solver.config.source;
+    auto& inputs           = solver.scene;
+    auto& emitters         = inputs.emitters;
+    auto& source           = solver.config.source;
+    source.pressure_offset = make_float3(96.0f, 192.0f, 0.0f);
     inputs.emission_shapes.resize(1);
     inputs.emission_shapes[0].rot            = make_float4(0.0f, 0.0f, 0.0f, 1.0f);
     inputs.emission_shapes[0].pos            = make_float3(79.4421921f, 52.3265533f, 23.3233757f);
@@ -95,8 +115,6 @@ int main() {
     source.combustion_gas_release = .2f;
     inputs.upload();
 
-    constexpr int warmup = 120;
-    constexpr int frames = 600;
     for (int frame = 0; frame < warmup; ++frame) solver.advance();
 
     ::cuda::timed_event begin(solver.device);
@@ -107,5 +125,5 @@ int main() {
     end.sync();
 
     double gpu_ms = static_cast<double>((end - begin).count()) * 1e-6;
-    std::cout << std::format("Grid: 192 x 384 x 256, dt: 1/60 s\nWarmup: {} steps, measured: {} steps\nGPU: {:.3f} ms total, {:.3f} ms/step, {:.1f} steps/s\n", warmup, frames, gpu_ms, gpu_ms / frames, frames * 1000.0 / gpu_ms);
+    std::cout << std::format("Grid: {} x {} x {}, dt: {:.9g} s, pressure levels: {}\nWarmup: {} steps, measured: {} steps\nGPU: {:.3f} ms total, {:.3f} ms/step, {:.1f} steps/s\n", solver.grid.size.x, solver.grid.size.y, solver.grid.size.z, solver.config.timestep, solver.pressure.levels.size(), warmup, frames, gpu_ms, gpu_ms / frames, frames * 1000.0 / gpu_ms);
 }

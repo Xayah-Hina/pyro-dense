@@ -7,7 +7,7 @@ namespace pyro {
 
         Field<Format::unorm1> input_2x2x2_input{};
         Field<Format::unorm1> output_8x8x8_output{};
-        float3 isize = make_float3(0.020833334f, 0.010416667f, 0.015625f);
+        float3 isize{};
     };
 
     struct WorkgroupCollisionParameters {
@@ -15,11 +15,11 @@ namespace pyro {
         Field<Format::unorm1> voxelization_collider_mask_8_input{};
         Field<Format::word_uint> wg_collision_mask_8_output{};
         Field<Format::word_uint> wg_collision_mask_16_output{};
-        float time_in_seconds = 0.0166666675f;
+        float time_in_seconds{};
         Collider collider[8]{};
         int collider_count{};
         unsigned int bbox_collision_mask{};
-        int3 size = make_int3(192, 384, 256);
+        int3 size{};
         const DistanceOp* ops_collide{};
         const Particle* part{};
     };
@@ -36,12 +36,12 @@ namespace pyro {
         Field<Format::word_uint> wg_collision_mask_input{};
         Field<Format::half4> velocity_output{};
         Field<Format::byte_uint> collision0_output{};
-        float time_in_seconds = 0.0166666675f;
+        float time_in_seconds{};
         Collider collider[8]{};
         int collider_count{};
         const DistanceOp* ops_collide{};
         const Particle* part{};
-        float reciprocal_timestep{60.f};
+        float reciprocal_timestep{};
     };
 
     struct CollisionBoundariesParameters {
@@ -812,12 +812,12 @@ namespace pyro {
 
     void reduce_collision(Grid& grid, ::cuda::stream_ref stream) {
         clear_field(grid.voxelization_groups, make_float4(0, 0, 0, 0), stream);
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<6, 12, 8>(), ::cuda::block_dims<8, 8, 8>()), collision_reduce, CollisionReduceParameters{grid.voxelization_mask, grid.voxelization_groups, make_float3(1.f / 48.f, 1.f / 96.f, 1.f / 64.f)});
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.velocity_coarse.size.x + 7) / 8, (grid.velocity_coarse.size.y + 7) / 8, (grid.velocity_coarse.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), collision_reduce, CollisionReduceParameters{grid.voxelization_mask, grid.voxelization_groups, to_float3(1.f) / to_float3((grid.size + 3) / 4)});
     }
     void extrapolate_scalars(Grid& grid, Field<Format::byte_uint> obstacles, ::cuda::stream_ref stream) {
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<24, 48, 32>(), ::cuda::block_dims<8, 8, 8>()), extrapolate, ExtrapolateParameters{grid.state.scalars, obstacles, grid.collision_groups, grid.next.scalars, 1, .86f});
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), extrapolate, ExtrapolateParameters{grid.state.scalars, obstacles, grid.collision_groups, grid.next.scalars, 1, .86f});
     }
-    void prepare_collision(Grid& grid, std::array<PressureLevel, 4>& levels, const Scene& scene, float reciprocal_timestep, unsigned int boundary_mask, float time, ::cuda::stream_ref stream) {
+    void prepare_collision(Grid& grid, std::span<PressureLevel> levels, const Scene& scene, float reciprocal_timestep, unsigned int boundary_mask, float time, ::cuda::stream_ref stream) {
         clear_field(grid.collision_groups, make_float4(0, 0, 0, 0), stream);
         clear_field(grid.collision_tiles, make_float4(0, 0, 0, 0), stream);
         WorkgroupCollisionParameters groups;
@@ -825,12 +825,13 @@ namespace pyro {
         groups.wg_collision_mask_8_output         = grid.collision_groups;
         groups.wg_collision_mask_16_output        = grid.collision_tiles;
         groups.time_in_seconds                    = time;
+        groups.size                               = grid.size;
         groups.collider_count                     = scene.collider_count;
         groups.bbox_collision_mask                = boundary_mask;
         groups.ops_collide                        = scene.collision_storage.data();
         groups.part                               = scene.particle_storage.data();
         for (int i = 0; i < scene.collider_count; ++i) groups.collider[i] = scene.colliders[i];
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<3, 6, 4>(), ::cuda::block_dims<8, 8, 8>()), workgroup_collision, groups);
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.collision_groups.size.x + 7) / 8, (grid.collision_groups.size.y + 7) / 8, (grid.collision_groups.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), workgroup_collision, groups);
         PrepareCollisionParameters params;
         params.animation_sdf_velocity0 = scene.animation_velocity[0];
         params.animation_mask0         = scene.animation_mask[0];
@@ -849,8 +850,8 @@ namespace pyro {
         params.part                    = scene.particle_storage.data();
         params.reciprocal_timestep     = reciprocal_timestep;
         for (int i = 0; i < scene.collider_count; ++i) params.collider[i] = scene.colliders[i];
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<24, 48, 32>(), ::cuda::block_dims<8, 8, 8>()), prepare_collision_kernel, params);
-        for (int level = 0; level < 4; ++level) {
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), prepare_collision_kernel, params);
+        for (int level = 0; level < static_cast<int>(levels.size()); ++level) {
             if (level) clear_field(levels[level].obstacles, make_float4(255, 255, 255, 255), stream);
             for (int face = 0; face < 6; ++face) {
                 if (!(boundary_mask & (1u << face))) continue;

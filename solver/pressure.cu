@@ -1,5 +1,7 @@
 #include "pressure.cuh"
+#include <bit>
 #include <cuda/launch>
+#include <cuda/std/cstring>
 
 namespace pyro {
     struct DivergenceParameters {
@@ -20,7 +22,7 @@ namespace pyro {
         Field<Format::byte_uint> collision_mask_input{};
         Field<Format::word_uint> wg_collision_mask_8_input{};
         Field<Format::half4> velocity_output{};
-        int3 size = make_int3(192, 384, 256);
+        int3 size{};
     };
 
     struct RestrictParameters {
@@ -35,7 +37,7 @@ namespace pyro {
         Field<Format::half1> e_input{};
         Field<Format::half1> x_input{};
         Field<Format::half1> x_output{};
-        int3 size = make_int3(24, 48, 32);
+        int3 size{};
         unsigned int bbox_collision_mask{};
     };
 
@@ -47,11 +49,11 @@ namespace pyro {
         Field<Format::byte_uint> o_input{};
         Field<Format::word_uint> wg_collision_mask_16_input{};
         Field<Format::half1> x_output{};
-        int3 size                          = make_int3(192, 384, 256);
+        int3 size{};
         float omega                        = 1.0f;
         static constexpr bool is_top_level = top_level;
         uint3 wid_lower{};
-        uint3 wid_upper = make_uint3(0x0000000cu, 0x00000018u, 0x00000010u);
+        uint3 wid_upper{};
     };
 
     template <bool top_level>
@@ -62,10 +64,10 @@ namespace pyro {
         Field<Format::byte_uint> o_input{};
         Field<Format::word_uint> wg_collision_mask_16_input{};
         Field<Format::half1> x_output{};
-        int3 size                          = make_int3(192, 384, 256);
+        int3 size{};
         static constexpr bool is_top_level = top_level;
         uint3 wid_lower{};
-        uint3 wid_upper = make_uint3(0x0000000cu, 0x00000018u, 0x00000010u);
+        uint3 wid_upper{};
     };
 
     template <bool top_level>
@@ -76,10 +78,10 @@ namespace pyro {
         Field<Format::byte_uint> o_input{};
         Field<Format::word_uint> wg_collision_mask_16_input{};
         Field<Format::half1> x_output{};
-        uint3 size                         = make_uint3(0x000000c0u, 0x00000180u, 0x00000100u);
+        uint3 size{};
         static constexpr bool is_top_level = top_level;
         uint3 wid_lower{};
-        uint3 wid_upper = make_uint3(0x0000000cu, 0x00000018u, 0x00000010u);
+        uint3 wid_upper{};
     };
 
     static __device__ __forceinline__ uint2 divergence_fetch_and_encode(const DivergenceParameters& params, int3 idx) {
@@ -530,6 +532,11 @@ namespace pyro {
     static __device__ __forceinline__ float corner_sor_decode2(int3 idx, unsigned int (&shared_x)[19][20][20]) {
         return __uint_as_float(shared_x[idx.z][idx.y][idx.x]);
     }
+    static __device__ __forceinline__ float corner_sor_weight(int3 idx, unsigned int (&shared_x)[19][20][20]) {
+        unsigned short value;
+        ::cuda::std::memcpy(&value, reinterpret_cast<const unsigned char*>(&shared_x[idx.z][idx.y][idx.x]) + sizeof(value), sizeof(value));
+        return __half2float(__ushort_as_half(value));
+    }
     template <bool top_level>
     static __device__ __forceinline__ void corner_sor_process1(const CornerSorParameters<top_level>& params, int3 wid, int3 lid, const bool write_out, unsigned int (&shared_x)[19][20][20]) {
         int3 index = 16 * wid + lid;
@@ -544,23 +551,23 @@ namespace pyro {
         float2 x_o_mpp = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, +1, +1), shared_x);
         float2 x_o_ppp = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+1, +1, +1), shared_x);
 
-        float2 x_o_mm0 = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, -1, +0), shared_x);
-        float2 x_o_m0m = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, +0, -1), shared_x);
-        float2 x_o_0mm = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+0, -1, -1), shared_x);
+        float o_mm0 = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(-1, -1, +0), shared_x);
+        float o_m0m = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(-1, +0, -1), shared_x);
+        float o_0mm = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(+0, -1, -1), shared_x);
 
-        float2 x_o_m00 = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, +0, +0), shared_x);
-        float2 x_o_0m0 = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+0, -1, +0), shared_x);
-        float2 x_o_00m = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+0, +0, -1), shared_x);
+        float o_m00 = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(-1, +0, +0), shared_x);
+        float o_0m0 = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(+0, -1, +0), shared_x);
+        float o_00m = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(+0, +0, -1), shared_x);
 
         float2 x_o_000 = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+0, +0, +0), shared_x);
 
         float o_mmm = x_o_mmm.y;
-        float o_pmm = x_o_0mm.y;
-        float o_mpm = x_o_m0m.y;
-        float o_ppm = x_o_00m.y;
-        float o_mmp = x_o_mm0.y;
-        float o_pmp = x_o_0m0.y;
-        float o_mpp = x_o_m00.y;
+        float o_pmm = o_0mm;
+        float o_mpm = o_m0m;
+        float o_ppm = o_00m;
+        float o_mmp = o_mm0;
+        float o_pmp = o_0m0;
+        float o_mpp = o_m00;
         float o_ppp = x_o_000.y;
 
         float x_mmm = x_o_mmm.x;
@@ -592,7 +599,8 @@ namespace pyro {
         if (weight == 0.0f || any(less_equal(index, to_int3(0))) || any(greater_equal(index, params.size))) x = 0.0f;
         x_o_000.x = x;
 
-        shared_x[1 + lid.z][2 + lid.y][2 + lid.x] = pack_half(x_o_000);
+        unsigned short pressure = __half_as_ushort(__float2half_rn(x_o_000.x));
+        ::cuda::std::memcpy(&shared_x[1 + lid.z][2 + lid.y][2 + lid.x], &pressure, sizeof(pressure));
 
         if (write_out) {
 
@@ -843,7 +851,7 @@ namespace pyro {
                 } else if (lindex >= 256 + 2 * 64 && lindex < 256 + 2 * 64 + 32) {
                     uint2 lid_11 = make_uint2(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 1));
                     corner_sor_process1(params, wid, make_int3(-1 + int(lid_11.y) * 17, lid_11.x, 16), false, shared_x);
-                } else if (lindex >= 256 + 3 * 64 && lindex < 256 + 3 * 64 + 8) {
+                } else if (lindex >= 256 + 3 * 64 && lindex < 256 + 3 * 64 + 4) {
                     uint2 lid_12 = make_uint2(extract_bits(lindex, 0, 1), extract_bits(lindex, 1, 1));
                     corner_sor_process1(params, wid, make_int3(-1 + int(lid_12.x) * 17, -1 + int(lid_12.y) * 17, 16), false, shared_x);
                 }
@@ -951,7 +959,7 @@ namespace pyro {
                 } else if (lindex >= 256 + 2 * 64 && lindex < 256 + 2 * 64 + 32) {
                     uint2 lid_22 = make_uint2(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 1));
                     corner_sor_process3(params, wid, make_int3(-1 + int(lid_22.y) * 17, lid_22.x, 16), false, shared_x);
-                } else if (lindex >= 256 + 3 * 64 && lindex < 256 + 3 * 64 + 8) {
+                } else if (lindex >= 256 + 3 * 64 && lindex < 256 + 3 * 64 + 4) {
                     uint2 lid_23 = make_uint2(extract_bits(lindex, 0, 1), extract_bits(lindex, 1, 1));
                     corner_sor_process3(params, wid, make_int3(-1 + int(lid_23.x) * 17, -1 + int(lid_23.y) * 17, 16), false, shared_x);
                 }
@@ -1534,11 +1542,13 @@ namespace pyro {
         }
     }
 
-    Pressure::Pressure(::cuda::stream_ref execution_stream)
-        : stream(execution_stream) {
-        for (int level = 0; level < 4; ++level) {
-            int3 size     = make_int3(192, 384, 256) / (1 << level);
+    Pressure::Pressure(int3 size, int level_count, ::cuda::stream_ref execution_stream)
+        : levels(level_count),
+          stream(execution_stream),
+          storage(4 * level_count) {
+        for (int level = 0; level < level_count; ++level) {
             levels[level] = {create_field<Format::half1>(storage[4 * level], size, true), create_field<Format::half1>(storage[4 * level + 1], size, true), create_field<Format::half1>(storage[4 * level + 2], size, true), create_field<Format::byte_uint>(storage[4 * level + 3], size)};
+            size          = (size + 1) / 2;
         }
     }
 
@@ -1554,13 +1564,14 @@ namespace pyro {
         }
     }
 
-    void Pressure::project(Grid& grid, unsigned int boundary_mask) {
-        if (captured_boundary_mask != boundary_mask) {
+    void Pressure::project(Grid& grid, unsigned int boundary_mask, const PressureConfig& config) {
+        if (captured_boundary_mask != boundary_mask || captured_config.coarse_iterations != config.coarse_iterations || std::bit_cast<unsigned int>(captured_config.omega) != std::bit_cast<unsigned int>(config.omega)) {
             for (auto& graph : graphs) {
                 if (graph) cudaGraphExecDestroy(graph);
                 graph = nullptr;
             }
             captured_boundary_mask = boundary_mask;
+            captured_config        = config;
         }
         if (!first_velocity) first_velocity = grid.next.velocity.surface;
         auto& executable = graphs[grid.next.velocity.surface != first_velocity];
@@ -1569,45 +1580,59 @@ namespace pyro {
             return;
         }
         cudaStreamBeginCapture(stream.get(), cudaStreamCaptureModeThreadLocal);
+        int last_level = static_cast<int>(levels.size()) - 1;
+        int3 size      = grid.size;
+        dim3 blocks((size.x + 15) / 16, (size.y + 15) / 16, (size.z + 15) / 16);
+        uint3 upper           = to_uint3(size / 16);
         auto velocity         = grid.next.velocity;
         auto extra_divergence = grid.extra_divergence;
         auto collision_groups = grid.collision_groups;
         auto collision_tiles  = grid.collision_tiles;
 
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<12, 24, 16>(), ::cuda::block_dims<8, 8, 8>()), divergence, DivergenceParameters{velocity, extra_divergence, levels[0].obstacles, levels[0].rhs, levels[0].solution, true, true});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<12, 24, 16>(), ::cuda::block_dims<8, 8, 8>()), corner_sor<true>, CornerSorParameters<true>{levels[0].solution, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].temporary, make_int3(192, 384, 256), 0x1.0000000000000p+0f, make_uint3(0, 0, 0), make_uint3(12, 24, 16)});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<12, 24, 16>(), ::cuda::block_dims<8, 8, 8>()), corner_residual<true>, CornerResidualParameters<true>{levels[0].temporary, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].solution, make_int3(192, 384, 256), make_uint3(0, 0, 0), make_uint3(12, 24, 16)});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<12, 24, 16>(), ::cuda::block_dims<8, 8, 8>()), restrict, RestrictParameters{levels[0].solution, levels[1].rhs, levels[1].solution});
-        for (int level = 1; level < 3; ++level) {
-            auto& current = levels[level];
-            int3 size     = current.solution.size;
-            dim3 blocks(size.x / 16, size.y / 16, size.z / 16);
-            uint3 upper = to_uint3(size / 16);
-            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<false>, CornerSorParameters<false>{current.solution, current.rhs, current.obstacles, collision_tiles, current.temporary, size, 1.f, make_uint3(0, 0, 0), upper});
-            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<false>, CornerSorParameters<false>{current.temporary, current.rhs, current.obstacles, collision_tiles, current.solution, size, 1.f, make_uint3(0, 0, 0), upper});
-            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_residual<false>, CornerResidualParameters<false>{current.solution, current.rhs, current.obstacles, collision_tiles, current.temporary, size, make_uint3(0, 0, 0), upper});
-            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), restrict, RestrictParameters{current.temporary, levels[level + 1].rhs, levels[level + 1].solution});
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), divergence, DivergenceParameters{velocity, extra_divergence, levels[0].obstacles, levels[0].rhs, levels[0].solution, true, true});
+        if (last_level == 0) {
+            for (int iteration = 0; iteration < config.coarse_iterations; ++iteration) {
+                ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<true>, CornerSorParameters<true>{levels[0].solution, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].temporary, size, config.omega, make_uint3(0, 0, 0), upper});
+                ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<true>, CornerSorParameters<true>{levels[0].temporary, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].solution, size, config.omega, make_uint3(0, 0, 0), upper});
+            }
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), gradient, GradientParameters{velocity, levels[0].solution, levels[0].obstacles, collision_groups, velocity, size});
+        } else {
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<true>, CornerSorParameters<true>{levels[0].solution, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].temporary, size, config.omega, make_uint3(0, 0, 0), upper});
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_residual<true>, CornerResidualParameters<true>{levels[0].temporary, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].solution, size, make_uint3(0, 0, 0), upper});
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), restrict, RestrictParameters{levels[0].solution, levels[1].rhs, levels[1].solution});
+            for (int level = 1; level < last_level; ++level) {
+                auto& current = levels[level];
+                int3 size     = current.solution.size;
+                dim3 blocks((size.x + 15) / 16, (size.y + 15) / 16, (size.z + 15) / 16);
+                uint3 upper = to_uint3(size / 16);
+                ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<false>, CornerSorParameters<false>{current.solution, current.rhs, current.obstacles, collision_tiles, current.temporary, size, config.omega, make_uint3(0, 0, 0), upper});
+                ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<false>, CornerSorParameters<false>{current.temporary, current.rhs, current.obstacles, collision_tiles, current.solution, size, config.omega, make_uint3(0, 0, 0), upper});
+                ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_residual<false>, CornerResidualParameters<false>{current.solution, current.rhs, current.obstacles, collision_tiles, current.temporary, size, make_uint3(0, 0, 0), upper});
+                ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), restrict, RestrictParameters{current.temporary, levels[level + 1].rhs, levels[level + 1].solution});
+            }
+            int3 coarse_size = levels.back().solution.size;
+            dim3 coarse_blocks((coarse_size.x + 15) / 16, (coarse_size.y + 15) / 16, (coarse_size.z + 15) / 16);
+            for (int iteration = 0; iteration < config.coarse_iterations; ++iteration) {
+                ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(coarse_blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<false>, CornerSorParameters<false>{levels[last_level].solution, levels[last_level].rhs, levels[last_level].obstacles, collision_tiles, levels[last_level].temporary, coarse_size, config.omega, make_uint3(0, 0, 0), to_uint3(coarse_size / 16)});
+                ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(coarse_blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<false>, CornerSorParameters<false>{levels[last_level].temporary, levels[last_level].rhs, levels[last_level].obstacles, collision_tiles, levels[last_level].solution, coarse_size, config.omega, make_uint3(0, 0, 0), to_uint3(coarse_size / 16)});
+            }
+            for (int level = last_level - 1; level > 0; --level) {
+                auto& current = levels[level];
+                int3 size     = current.solution.size;
+                dim3 blocks((size.x + 15) / 16, (size.y + 15) / 16, (size.z + 15) / 16);
+                uint3 upper = to_uint3(size / 16);
+                ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), prolongate, ProlongateParameters{levels[level + 1].solution, current.solution, current.solution, levels[level + 1].solution.size, boundary_mask});
+                ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<false>, CornerSorParameters<false>{current.solution, current.rhs, current.obstacles, collision_tiles, current.temporary, size, config.omega, make_uint3(0, 0, 0), upper});
+                ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<false>, CornerSorParameters<false>{current.temporary, current.rhs, current.obstacles, collision_tiles, current.solution, size, config.omega, make_uint3(0, 0, 0), upper});
+            }
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), prolongate, ProlongateParameters{levels[1].solution, levels[0].temporary, levels[0].temporary, levels[1].solution.size, boundary_mask});
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<true>, CornerSorParameters<true>{levels[0].temporary, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].solution, size, config.omega, make_uint3(0, 0, 0), upper});
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<true>, CornerSorParameters<true>{levels[0].solution, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].temporary, size, config.omega, make_uint3(0, 0, 0), upper});
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), vertex_correction<true>, VertexCorrectionParameters<true>{levels[0].temporary, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].solution, to_uint3(size), make_uint3(0, 0, 0), upper});
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), vertex_correction<true>, VertexCorrectionParameters<true>{levels[0].solution, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].temporary, to_uint3(size), make_uint3(0, 0, 0), upper});
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), vertex_correction<true>, VertexCorrectionParameters<true>{levels[0].temporary, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].solution, to_uint3(size), make_uint3(0, 0, 0), upper});
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), gradient, GradientParameters{velocity, levels[0].solution, levels[0].obstacles, collision_groups, velocity, size});
         }
-        for (int iteration = 0; iteration < 12; ++iteration) {
-            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<2, 3, 2>(), ::cuda::block_dims<8, 8, 8>()), corner_sor<false>, CornerSorParameters<false>{levels[3].solution, levels[3].rhs, levels[3].obstacles, collision_tiles, levels[3].temporary, make_int3(24, 48, 32), 0x1.0000000000000p+0f, make_uint3(0, 0, 0), make_uint3(1, 3, 2)});
-            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<2, 3, 2>(), ::cuda::block_dims<8, 8, 8>()), corner_sor<false>, CornerSorParameters<false>{levels[3].temporary, levels[3].rhs, levels[3].obstacles, collision_tiles, levels[3].solution, make_int3(24, 48, 32), 0x1.0000000000000p+0f, make_uint3(0, 0, 0), make_uint3(1, 3, 2)});
-        }
-        for (int level = 2; level > 0; --level) {
-            auto& current = levels[level];
-            int3 size     = current.solution.size;
-            dim3 blocks(size.x / 16, size.y / 16, size.z / 16);
-            uint3 upper = to_uint3(size / 16);
-            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), prolongate, ProlongateParameters{levels[level + 1].solution, current.solution, current.solution, levels[level + 1].solution.size, boundary_mask});
-            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<false>, CornerSorParameters<false>{current.solution, current.rhs, current.obstacles, collision_tiles, current.temporary, size, 1.f, make_uint3(0, 0, 0), upper});
-            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_sor<false>, CornerSorParameters<false>{current.temporary, current.rhs, current.obstacles, collision_tiles, current.solution, size, 1.f, make_uint3(0, 0, 0), upper});
-        }
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<12, 24, 16>(), ::cuda::block_dims<8, 8, 8>()), prolongate, ProlongateParameters{levels[1].solution, levels[0].temporary, levels[0].temporary, make_int3(96, 192, 128), boundary_mask});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<12, 24, 16>(), ::cuda::block_dims<8, 8, 8>()), corner_sor<true>, CornerSorParameters<true>{levels[0].temporary, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].solution, make_int3(192, 384, 256), 0x1.0000000000000p+0f, make_uint3(0, 0, 0), make_uint3(12, 24, 16)});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<12, 24, 16>(), ::cuda::block_dims<8, 8, 8>()), corner_sor<true>, CornerSorParameters<true>{levels[0].solution, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].temporary, make_int3(192, 384, 256), 0x1.0000000000000p+0f, make_uint3(0, 0, 0), make_uint3(12, 24, 16)});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<12, 24, 16>(), ::cuda::block_dims<8, 8, 8>()), vertex_correction<true>, VertexCorrectionParameters<true>{levels[0].temporary, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].solution, make_uint3(192, 384, 256), make_uint3(0, 0, 0), make_uint3(12, 24, 16)});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<12, 24, 16>(), ::cuda::block_dims<8, 8, 8>()), vertex_correction<true>, VertexCorrectionParameters<true>{levels[0].solution, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].temporary, make_uint3(192, 384, 256), make_uint3(0, 0, 0), make_uint3(12, 24, 16)});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<12, 24, 16>(), ::cuda::block_dims<8, 8, 8>()), vertex_correction<true>, VertexCorrectionParameters<true>{levels[0].temporary, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].solution, make_uint3(192, 384, 256), make_uint3(0, 0, 0), make_uint3(12, 24, 16)});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<12, 24, 16>(), ::cuda::block_dims<8, 8, 8>()), gradient, GradientParameters{velocity, levels[0].solution, levels[0].obstacles, collision_groups, velocity, make_int3(192, 384, 256)});
 
         cudaGraph_t captured{};
         cudaStreamEndCapture(stream.get(), &captured);

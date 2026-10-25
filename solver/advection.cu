@@ -7,12 +7,21 @@ namespace pyro {
         Field<Format::half4> voxel_input{};
         Field<Format::half4> velocity_output{};
         Field<Format::half4> voxel_output{};
+        int3 num_velocity_voxels{};
+        int3 num_voxel_voxels{};
+        float3 dt_scaled{};
+        float dt{};
+        float3 advection_offset_scaled{};
+        float3 uvw_scale{};
+        float upscale_scale{1.f};
+        float inverse_upscale_scale{1.f};
         AdvectionConfig config;
     };
 
     struct DiffusionParameters {
         Field<Format::half4> input{};
         Field<Format::half4> output{};
+        int upper_bound{};
         DiffusionConfig config;
     };
 
@@ -51,107 +60,107 @@ namespace pyro {
 
     __device__ __forceinline__ float3 advect_resample_velocity_cubic_texture(const AdvectParameters& params, float3 uvw) {
 
-        float3 p   = (uvw * params.config.num_velocity_voxels);
+        float3 p   = (uvw * params.num_velocity_voxels);
         int3 start = to_int3(floor(p - 0.5f));
         float3 t   = (fract(p - 0.5f));
 
         float3 wm, w0, w1, w2;
         cubic_weights(t, wm, w0, w1, w2);
 
-        float3 qmmm = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, -1, -1), params.config.num_velocity_voxels, true)));
-        float3 q0mm = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, -1, -1), params.config.num_velocity_voxels, true)));
-        float3 q1mm = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, -1, -1), params.config.num_velocity_voxels, true)));
-        float3 q2mm = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, -1, -1), params.config.num_velocity_voxels, true)));
+        float3 qmmm = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, -1, -1), params.num_velocity_voxels, true)));
+        float3 q0mm = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, -1, -1), params.num_velocity_voxels, true)));
+        float3 q1mm = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, -1, -1), params.num_velocity_voxels, true)));
+        float3 q2mm = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, -1, -1), params.num_velocity_voxels, true)));
 
-        float3 qm0m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +0, -1), params.config.num_velocity_voxels, true)));
-        float3 q00m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +0, -1), params.config.num_velocity_voxels, true)));
-        float3 q10m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +0, -1), params.config.num_velocity_voxels, true)));
-        float3 q20m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +0, -1), params.config.num_velocity_voxels, true)));
+        float3 qm0m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +0, -1), params.num_velocity_voxels, true)));
+        float3 q00m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +0, -1), params.num_velocity_voxels, true)));
+        float3 q10m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +0, -1), params.num_velocity_voxels, true)));
+        float3 q20m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +0, -1), params.num_velocity_voxels, true)));
 
-        float3 qm1m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +1, -1), params.config.num_velocity_voxels, true)));
-        float3 q01m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +1, -1), params.config.num_velocity_voxels, true)));
-        float3 q11m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +1, -1), params.config.num_velocity_voxels, true)));
-        float3 q21m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +1, -1), params.config.num_velocity_voxels, true)));
+        float3 qm1m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +1, -1), params.num_velocity_voxels, true)));
+        float3 q01m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +1, -1), params.num_velocity_voxels, true)));
+        float3 q11m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +1, -1), params.num_velocity_voxels, true)));
+        float3 q21m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +1, -1), params.num_velocity_voxels, true)));
 
-        float3 qm2m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +2, -1), params.config.num_velocity_voxels, true)));
-        float3 q02m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +2, -1), params.config.num_velocity_voxels, true)));
-        float3 q12m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +2, -1), params.config.num_velocity_voxels, true)));
-        float3 q22m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +2, -1), params.config.num_velocity_voxels, true)));
+        float3 qm2m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +2, -1), params.num_velocity_voxels, true)));
+        float3 q02m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +2, -1), params.num_velocity_voxels, true)));
+        float3 q12m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +2, -1), params.num_velocity_voxels, true)));
+        float3 q22m = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +2, -1), params.num_velocity_voxels, true)));
 
         float3 qmm = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qmmm, q0mm, q1mm, q2mm));
         float3 q0m = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm0m, q00m, q10m, q20m));
         float3 q1m = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm1m, q01m, q11m, q21m));
         float3 q2m = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm2m, q02m, q12m, q22m));
 
-        float3 qmm0 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, -1, +0), params.config.num_velocity_voxels, true)));
-        float3 q0m0 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, -1, +0), params.config.num_velocity_voxels, true)));
-        float3 q1m0 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, -1, +0), params.config.num_velocity_voxels, true)));
-        float3 q2m0 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, -1, +0), params.config.num_velocity_voxels, true)));
+        float3 qmm0 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, -1, +0), params.num_velocity_voxels, true)));
+        float3 q0m0 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, -1, +0), params.num_velocity_voxels, true)));
+        float3 q1m0 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, -1, +0), params.num_velocity_voxels, true)));
+        float3 q2m0 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, -1, +0), params.num_velocity_voxels, true)));
 
-        float3 qm00 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +0, +0), params.config.num_velocity_voxels, true)));
-        float3 q000 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +0, +0), params.config.num_velocity_voxels, true)));
-        float3 q100 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +0, +0), params.config.num_velocity_voxels, true)));
-        float3 q200 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +0, +0), params.config.num_velocity_voxels, true)));
+        float3 qm00 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +0, +0), params.num_velocity_voxels, true)));
+        float3 q000 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +0, +0), params.num_velocity_voxels, true)));
+        float3 q100 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +0, +0), params.num_velocity_voxels, true)));
+        float3 q200 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +0, +0), params.num_velocity_voxels, true)));
 
-        float3 qm10 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +1, +0), params.config.num_velocity_voxels, true)));
-        float3 q010 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +1, +0), params.config.num_velocity_voxels, true)));
-        float3 q110 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +1, +0), params.config.num_velocity_voxels, true)));
-        float3 q210 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +1, +0), params.config.num_velocity_voxels, true)));
+        float3 qm10 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +1, +0), params.num_velocity_voxels, true)));
+        float3 q010 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +1, +0), params.num_velocity_voxels, true)));
+        float3 q110 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +1, +0), params.num_velocity_voxels, true)));
+        float3 q210 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +1, +0), params.num_velocity_voxels, true)));
 
-        float3 qm20 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +2, +0), params.config.num_velocity_voxels, true)));
-        float3 q020 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +2, +0), params.config.num_velocity_voxels, true)));
-        float3 q120 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +2, +0), params.config.num_velocity_voxels, true)));
-        float3 q220 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +2, +0), params.config.num_velocity_voxels, true)));
+        float3 qm20 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +2, +0), params.num_velocity_voxels, true)));
+        float3 q020 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +2, +0), params.num_velocity_voxels, true)));
+        float3 q120 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +2, +0), params.num_velocity_voxels, true)));
+        float3 q220 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +2, +0), params.num_velocity_voxels, true)));
 
         float3 qm0 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qmm0, q0m0, q1m0, q2m0));
         float3 q00 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm00, q000, q100, q200));
         float3 q10 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm10, q010, q110, q210));
         float3 q20 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm20, q020, q120, q220));
 
-        float3 qmm1 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, -1, +1), params.config.num_velocity_voxels, true)));
-        float3 q0m1 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, -1, +1), params.config.num_velocity_voxels, true)));
-        float3 q1m1 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, -1, +1), params.config.num_velocity_voxels, true)));
-        float3 q2m1 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, -1, +1), params.config.num_velocity_voxels, true)));
+        float3 qmm1 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, -1, +1), params.num_velocity_voxels, true)));
+        float3 q0m1 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, -1, +1), params.num_velocity_voxels, true)));
+        float3 q1m1 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, -1, +1), params.num_velocity_voxels, true)));
+        float3 q2m1 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, -1, +1), params.num_velocity_voxels, true)));
 
-        float3 qm01 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +0, +1), params.config.num_velocity_voxels, true)));
-        float3 q001 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +0, +1), params.config.num_velocity_voxels, true)));
-        float3 q101 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +0, +1), params.config.num_velocity_voxels, true)));
-        float3 q201 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +0, +1), params.config.num_velocity_voxels, true)));
+        float3 qm01 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +0, +1), params.num_velocity_voxels, true)));
+        float3 q001 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +0, +1), params.num_velocity_voxels, true)));
+        float3 q101 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +0, +1), params.num_velocity_voxels, true)));
+        float3 q201 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +0, +1), params.num_velocity_voxels, true)));
 
-        float3 qm11 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +1, +1), params.config.num_velocity_voxels, true)));
-        float3 q011 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +1, +1), params.config.num_velocity_voxels, true)));
-        float3 q111 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +1, +1), params.config.num_velocity_voxels, true)));
-        float3 q211 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +1, +1), params.config.num_velocity_voxels, true)));
+        float3 qm11 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +1, +1), params.num_velocity_voxels, true)));
+        float3 q011 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +1, +1), params.num_velocity_voxels, true)));
+        float3 q111 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +1, +1), params.num_velocity_voxels, true)));
+        float3 q211 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +1, +1), params.num_velocity_voxels, true)));
 
-        float3 qm21 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +2, +1), params.config.num_velocity_voxels, true)));
-        float3 q021 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +2, +1), params.config.num_velocity_voxels, true)));
-        float3 q121 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +2, +1), params.config.num_velocity_voxels, true)));
-        float3 q221 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +2, +1), params.config.num_velocity_voxels, true)));
+        float3 qm21 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +2, +1), params.num_velocity_voxels, true)));
+        float3 q021 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +2, +1), params.num_velocity_voxels, true)));
+        float3 q121 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +2, +1), params.num_velocity_voxels, true)));
+        float3 q221 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +2, +1), params.num_velocity_voxels, true)));
 
         float3 qm1 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qmm1, q0m1, q1m1, q2m1));
         float3 q01 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm01, q001, q101, q201));
         float3 q11 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm11, q011, q111, q211));
         float3 q21 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm21, q021, q121, q221));
 
-        float3 qmm2 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, -1, +2), params.config.num_velocity_voxels, true)));
-        float3 q0m2 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, -1, +2), params.config.num_velocity_voxels, true)));
-        float3 q1m2 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, -1, +2), params.config.num_velocity_voxels, true)));
-        float3 q2m2 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, -1, +2), params.config.num_velocity_voxels, true)));
+        float3 qmm2 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, -1, +2), params.num_velocity_voxels, true)));
+        float3 q0m2 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, -1, +2), params.num_velocity_voxels, true)));
+        float3 q1m2 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, -1, +2), params.num_velocity_voxels, true)));
+        float3 q2m2 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, -1, +2), params.num_velocity_voxels, true)));
 
-        float3 qm02 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +0, +2), params.config.num_velocity_voxels, true)));
-        float3 q002 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +0, +2), params.config.num_velocity_voxels, true)));
-        float3 q102 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +0, +2), params.config.num_velocity_voxels, true)));
-        float3 q202 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +0, +2), params.config.num_velocity_voxels, true)));
+        float3 qm02 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +0, +2), params.num_velocity_voxels, true)));
+        float3 q002 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +0, +2), params.num_velocity_voxels, true)));
+        float3 q102 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +0, +2), params.num_velocity_voxels, true)));
+        float3 q202 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +0, +2), params.num_velocity_voxels, true)));
 
-        float3 qm12 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +1, +2), params.config.num_velocity_voxels, true)));
-        float3 q012 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +1, +2), params.config.num_velocity_voxels, true)));
-        float3 q112 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +1, +2), params.config.num_velocity_voxels, true)));
-        float3 q212 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +1, +2), params.config.num_velocity_voxels, true)));
+        float3 qm12 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +1, +2), params.num_velocity_voxels, true)));
+        float3 q012 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +1, +2), params.num_velocity_voxels, true)));
+        float3 q112 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +1, +2), params.num_velocity_voxels, true)));
+        float3 q212 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +1, +2), params.num_velocity_voxels, true)));
 
-        float3 qm22 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +2, +2), params.config.num_velocity_voxels, true)));
-        float3 q022 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +2, +2), params.config.num_velocity_voxels, true)));
-        float3 q122 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +2, +2), params.config.num_velocity_voxels, true)));
-        float3 q222 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +2, +2), params.config.num_velocity_voxels, true)));
+        float3 qm22 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(-1, +2, +2), params.num_velocity_voxels, true)));
+        float3 q022 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+0, +2, +2), params.num_velocity_voxels, true)));
+        float3 q122 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+1, +2, +2), params.num_velocity_voxels, true)));
+        float3 q222 = (xyz(advect_texel_fetch(params.velocity_input, start + make_int3(+2, +2, +2), params.num_velocity_voxels, true)));
 
         float3 qm2 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qmm2, q0m2, q1m2, q2m2));
         float3 q02 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm02, q002, q102, q202));
@@ -176,107 +185,107 @@ namespace pyro {
 
     __device__ __forceinline__ float4 advect_resample_voxel_cubic_texture(const AdvectParameters& params, float3 uvw) {
 
-        float3 p   = (uvw * params.config.num_voxel_voxels);
+        float3 p   = (uvw * params.num_voxel_voxels);
         int3 start = to_int3(floor(p - 0.5f));
         float3 t   = (fract(p - 0.5f));
 
         float3 wm, w0, w1, w2;
         cubic_weights(t, wm, w0, w1, w2);
 
-        float4 qmmm = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, -1, -1), params.config.num_voxel_voxels, false));
-        float4 q0mm = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, -1, -1), params.config.num_voxel_voxels, false));
-        float4 q1mm = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, -1, -1), params.config.num_voxel_voxels, false));
-        float4 q2mm = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, -1, -1), params.config.num_voxel_voxels, false));
+        float4 qmmm = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, -1, -1), params.num_voxel_voxels, false));
+        float4 q0mm = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, -1, -1), params.num_voxel_voxels, false));
+        float4 q1mm = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, -1, -1), params.num_voxel_voxels, false));
+        float4 q2mm = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, -1, -1), params.num_voxel_voxels, false));
 
-        float4 qm0m = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +0, -1), params.config.num_voxel_voxels, false));
-        float4 q00m = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +0, -1), params.config.num_voxel_voxels, false));
-        float4 q10m = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +0, -1), params.config.num_voxel_voxels, false));
-        float4 q20m = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +0, -1), params.config.num_voxel_voxels, false));
+        float4 qm0m = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +0, -1), params.num_voxel_voxels, false));
+        float4 q00m = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +0, -1), params.num_voxel_voxels, false));
+        float4 q10m = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +0, -1), params.num_voxel_voxels, false));
+        float4 q20m = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +0, -1), params.num_voxel_voxels, false));
 
-        float4 qm1m = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +1, -1), params.config.num_voxel_voxels, false));
-        float4 q01m = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +1, -1), params.config.num_voxel_voxels, false));
-        float4 q11m = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +1, -1), params.config.num_voxel_voxels, false));
-        float4 q21m = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +1, -1), params.config.num_voxel_voxels, false));
+        float4 qm1m = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +1, -1), params.num_voxel_voxels, false));
+        float4 q01m = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +1, -1), params.num_voxel_voxels, false));
+        float4 q11m = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +1, -1), params.num_voxel_voxels, false));
+        float4 q21m = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +1, -1), params.num_voxel_voxels, false));
 
-        float4 qm2m = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +2, -1), params.config.num_voxel_voxels, false));
-        float4 q02m = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +2, -1), params.config.num_voxel_voxels, false));
-        float4 q12m = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +2, -1), params.config.num_voxel_voxels, false));
-        float4 q22m = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +2, -1), params.config.num_voxel_voxels, false));
+        float4 qm2m = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +2, -1), params.num_voxel_voxels, false));
+        float4 q02m = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +2, -1), params.num_voxel_voxels, false));
+        float4 q12m = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +2, -1), params.num_voxel_voxels, false));
+        float4 q22m = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +2, -1), params.num_voxel_voxels, false));
 
         float4 qmm = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qmmm, q0mm, q1mm, q2mm));
         float4 q0m = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm0m, q00m, q10m, q20m));
         float4 q1m = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm1m, q01m, q11m, q21m));
         float4 q2m = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm2m, q02m, q12m, q22m));
 
-        float4 qmm0 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, -1, +0), params.config.num_voxel_voxels, false));
-        float4 q0m0 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, -1, +0), params.config.num_voxel_voxels, false));
-        float4 q1m0 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, -1, +0), params.config.num_voxel_voxels, false));
-        float4 q2m0 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, -1, +0), params.config.num_voxel_voxels, false));
+        float4 qmm0 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, -1, +0), params.num_voxel_voxels, false));
+        float4 q0m0 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, -1, +0), params.num_voxel_voxels, false));
+        float4 q1m0 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, -1, +0), params.num_voxel_voxels, false));
+        float4 q2m0 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, -1, +0), params.num_voxel_voxels, false));
 
-        float4 qm00 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +0, +0), params.config.num_voxel_voxels, false));
-        float4 q000 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +0, +0), params.config.num_voxel_voxels, false));
-        float4 q100 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +0, +0), params.config.num_voxel_voxels, false));
-        float4 q200 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +0, +0), params.config.num_voxel_voxels, false));
+        float4 qm00 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +0, +0), params.num_voxel_voxels, false));
+        float4 q000 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +0, +0), params.num_voxel_voxels, false));
+        float4 q100 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +0, +0), params.num_voxel_voxels, false));
+        float4 q200 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +0, +0), params.num_voxel_voxels, false));
 
-        float4 qm10 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +1, +0), params.config.num_voxel_voxels, false));
-        float4 q010 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +1, +0), params.config.num_voxel_voxels, false));
-        float4 q110 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +1, +0), params.config.num_voxel_voxels, false));
-        float4 q210 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +1, +0), params.config.num_voxel_voxels, false));
+        float4 qm10 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +1, +0), params.num_voxel_voxels, false));
+        float4 q010 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +1, +0), params.num_voxel_voxels, false));
+        float4 q110 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +1, +0), params.num_voxel_voxels, false));
+        float4 q210 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +1, +0), params.num_voxel_voxels, false));
 
-        float4 qm20 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +2, +0), params.config.num_voxel_voxels, false));
-        float4 q020 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +2, +0), params.config.num_voxel_voxels, false));
-        float4 q120 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +2, +0), params.config.num_voxel_voxels, false));
-        float4 q220 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +2, +0), params.config.num_voxel_voxels, false));
+        float4 qm20 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +2, +0), params.num_voxel_voxels, false));
+        float4 q020 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +2, +0), params.num_voxel_voxels, false));
+        float4 q120 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +2, +0), params.num_voxel_voxels, false));
+        float4 q220 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +2, +0), params.num_voxel_voxels, false));
 
         float4 qm0 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qmm0, q0m0, q1m0, q2m0));
         float4 q00 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm00, q000, q100, q200));
         float4 q10 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm10, q010, q110, q210));
         float4 q20 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm20, q020, q120, q220));
 
-        float4 qmm1 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, -1, +1), params.config.num_voxel_voxels, false));
-        float4 q0m1 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, -1, +1), params.config.num_voxel_voxels, false));
-        float4 q1m1 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, -1, +1), params.config.num_voxel_voxels, false));
-        float4 q2m1 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, -1, +1), params.config.num_voxel_voxels, false));
+        float4 qmm1 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, -1, +1), params.num_voxel_voxels, false));
+        float4 q0m1 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, -1, +1), params.num_voxel_voxels, false));
+        float4 q1m1 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, -1, +1), params.num_voxel_voxels, false));
+        float4 q2m1 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, -1, +1), params.num_voxel_voxels, false));
 
-        float4 qm01 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +0, +1), params.config.num_voxel_voxels, false));
-        float4 q001 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +0, +1), params.config.num_voxel_voxels, false));
-        float4 q101 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +0, +1), params.config.num_voxel_voxels, false));
-        float4 q201 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +0, +1), params.config.num_voxel_voxels, false));
+        float4 qm01 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +0, +1), params.num_voxel_voxels, false));
+        float4 q001 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +0, +1), params.num_voxel_voxels, false));
+        float4 q101 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +0, +1), params.num_voxel_voxels, false));
+        float4 q201 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +0, +1), params.num_voxel_voxels, false));
 
-        float4 qm11 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +1, +1), params.config.num_voxel_voxels, false));
-        float4 q011 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +1, +1), params.config.num_voxel_voxels, false));
-        float4 q111 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +1, +1), params.config.num_voxel_voxels, false));
-        float4 q211 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +1, +1), params.config.num_voxel_voxels, false));
+        float4 qm11 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +1, +1), params.num_voxel_voxels, false));
+        float4 q011 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +1, +1), params.num_voxel_voxels, false));
+        float4 q111 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +1, +1), params.num_voxel_voxels, false));
+        float4 q211 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +1, +1), params.num_voxel_voxels, false));
 
-        float4 qm21 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +2, +1), params.config.num_voxel_voxels, false));
-        float4 q021 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +2, +1), params.config.num_voxel_voxels, false));
-        float4 q121 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +2, +1), params.config.num_voxel_voxels, false));
-        float4 q221 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +2, +1), params.config.num_voxel_voxels, false));
+        float4 qm21 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +2, +1), params.num_voxel_voxels, false));
+        float4 q021 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +2, +1), params.num_voxel_voxels, false));
+        float4 q121 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +2, +1), params.num_voxel_voxels, false));
+        float4 q221 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +2, +1), params.num_voxel_voxels, false));
 
         float4 qm1 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qmm1, q0m1, q1m1, q2m1));
         float4 q01 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm01, q001, q101, q201));
         float4 q11 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm11, q011, q111, q211));
         float4 q21 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm21, q021, q121, q221));
 
-        float4 qmm2 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, -1, +2), params.config.num_voxel_voxels, false));
-        float4 q0m2 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, -1, +2), params.config.num_voxel_voxels, false));
-        float4 q1m2 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, -1, +2), params.config.num_voxel_voxels, false));
-        float4 q2m2 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, -1, +2), params.config.num_voxel_voxels, false));
+        float4 qmm2 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, -1, +2), params.num_voxel_voxels, false));
+        float4 q0m2 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, -1, +2), params.num_voxel_voxels, false));
+        float4 q1m2 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, -1, +2), params.num_voxel_voxels, false));
+        float4 q2m2 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, -1, +2), params.num_voxel_voxels, false));
 
-        float4 qm02 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +0, +2), params.config.num_voxel_voxels, false));
-        float4 q002 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +0, +2), params.config.num_voxel_voxels, false));
-        float4 q102 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +0, +2), params.config.num_voxel_voxels, false));
-        float4 q202 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +0, +2), params.config.num_voxel_voxels, false));
+        float4 qm02 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +0, +2), params.num_voxel_voxels, false));
+        float4 q002 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +0, +2), params.num_voxel_voxels, false));
+        float4 q102 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +0, +2), params.num_voxel_voxels, false));
+        float4 q202 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +0, +2), params.num_voxel_voxels, false));
 
-        float4 qm12 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +1, +2), params.config.num_voxel_voxels, false));
-        float4 q012 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +1, +2), params.config.num_voxel_voxels, false));
-        float4 q112 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +1, +2), params.config.num_voxel_voxels, false));
-        float4 q212 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +1, +2), params.config.num_voxel_voxels, false));
+        float4 qm12 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +1, +2), params.num_voxel_voxels, false));
+        float4 q012 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +1, +2), params.num_voxel_voxels, false));
+        float4 q112 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +1, +2), params.num_voxel_voxels, false));
+        float4 q212 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +1, +2), params.num_voxel_voxels, false));
 
-        float4 qm22 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +2, +2), params.config.num_voxel_voxels, false));
-        float4 q022 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +2, +2), params.config.num_voxel_voxels, false));
-        float4 q122 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +2, +2), params.config.num_voxel_voxels, false));
-        float4 q222 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +2, +2), params.config.num_voxel_voxels, false));
+        float4 qm22 = (advect_texel_fetch(params.voxel_input, start + make_int3(-1, +2, +2), params.num_voxel_voxels, false));
+        float4 q022 = (advect_texel_fetch(params.voxel_input, start + make_int3(+0, +2, +2), params.num_voxel_voxels, false));
+        float4 q122 = (advect_texel_fetch(params.voxel_input, start + make_int3(+1, +2, +2), params.num_voxel_voxels, false));
+        float4 q222 = (advect_texel_fetch(params.voxel_input, start + make_int3(+2, +2, +2), params.num_voxel_voxels, false));
 
         float4 qm2 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qmm2, q0m2, q1m2, q2m2));
         float4 q02 = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm02, q002, q102, q202));
@@ -686,7 +695,7 @@ namespace pyro {
 
     __device__ __forceinline__ float advect_boundary_damping(const AdvectParameters& params, float3 uvw) {
 
-        float3 q   = (params.config.num_velocity_voxels * (abs(uvw - 0.5f) - 0.5f) + 0.5f);
+        float3 q   = (params.num_velocity_voxels * (abs(uvw - 0.5f) - 0.5f) + 0.5f);
         float dist = length(max(q, 0.0f)) + min(max(q.x, max(q.y, q.z)), 0.0f);
 
         return smoothstep(0.0f, 0.05f, dist);
@@ -705,16 +714,16 @@ namespace pyro {
         __syncthreads();
 
         int3 index      = to_int3(xyz(make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
-        float3 base_uvw = ((index + 0.5f) * params.config.inverse_upscale_scale * params.config.uvw_scale + params.config.advection_offset_scaled);
+        float3 base_uvw = ((index + 0.5f) * params.inverse_upscale_scale * params.uvw_scale + params.advection_offset_scaled);
 
         float3 trace_v1 = (xyz(sample_linear(params.velocity_input, base_uvw)));
 
-        float3 trace_v2 = (xyz(sample_linear(params.velocity_input, multiply_add(to_float3(-.5f), multiply_add(trace_v1, params.config.dt_scaled, to_float3(0.f)), base_uvw))));
-        float3 trace_v3 = (xyz(sample_linear(params.velocity_input, multiply_add(to_float3(-.5f), multiply_add(trace_v2, params.config.dt_scaled, to_float3(0.f)), base_uvw))));
-        float3 trace_v4 = (xyz(sample_linear(params.velocity_input, base_uvw - (1.0f * trace_v3 * params.config.dt_scaled))));
+        float3 trace_v2 = (xyz(sample_linear(params.velocity_input, multiply_add(to_float3(-.5f), multiply_add(trace_v1, params.dt_scaled, to_float3(0.f)), base_uvw))));
+        float3 trace_v3 = (xyz(sample_linear(params.velocity_input, multiply_add(to_float3(-.5f), multiply_add(trace_v2, params.dt_scaled, to_float3(0.f)), base_uvw))));
+        float3 trace_v4 = (xyz(sample_linear(params.velocity_input, base_uvw - (1.0f * trace_v3 * params.dt_scaled))));
         float3 v        = ((trace_v1 + 2 * trace_v2 + 2 * trace_v3 + trace_v4) / 6.0f);
 
-        float3 tracing_offset = (to_float3(xyz(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z))) - params.config.upscale_scale * v * params.config.dt + params.config.advection_offset);
+        float3 tracing_offset = (to_float3(xyz(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z))) - params.upscale_scale * v * params.dt + params.config.advection_offset);
         int3 start            = to_int3(floor(tracing_offset));
 
         atomicMin(&min_bounds.x, start.x);
@@ -736,7 +745,7 @@ namespace pyro {
             float rxy = 1.0f / float(s.x * s.y);
             float rx  = 1.0f / float(s.x);
 
-            float3 tracing_offset = (to_float3(xyz(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z))) - params.config.upscale_scale * v * params.config.dt + params.config.advection_offset);
+            float3 tracing_offset = (to_float3(xyz(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z))) - params.upscale_scale * v * params.dt + params.config.advection_offset);
             int3 start            = to_int3(floor(tracing_offset));
             float3 t              = (fract(tracing_offset));
 
@@ -756,7 +765,7 @@ namespace pyro {
                     int3 local_index = (actual_min_bounds + make_int3(x, y, z));
                     int3 voxel_coord = (8 * (index / 8) + local_index);
 
-                    float3 q            = (xyz(load(params.velocity_input, clamp(voxel_coord, to_int3(0), params.config.num_velocity_voxels - 1))));
+                    float3 q            = (xyz(load(params.velocity_input, clamp(voxel_coord, to_int3(0), params.num_velocity_voxels - 1))));
                     shared_inputs1[idx] = pack_half(xy(q));
                     shared_inputs2[idx] = pack_half(make_float2(q.z, 0.0f));
                 }
@@ -764,7 +773,7 @@ namespace pyro {
             __syncthreads();
 
             float3 advected_velocity = (advect_resample_velocity_cubic_shared(params, shared_inputs1, shared_inputs2, idx, t, s));
-            advected_velocity        = multiply_add(to_float3(-advect_boundary_damping(params, base_uvw - (1.0f * v * params.config.dt_scaled))), advected_velocity, advected_velocity);
+            advected_velocity        = multiply_add(to_float3(-advect_boundary_damping(params, base_uvw - (1.0f * v * params.dt_scaled))), advected_velocity, advected_velocity);
             store(params.velocity_output, index, to_float4(advected_velocity, 0.0f));
             __syncthreads();
 
@@ -781,7 +790,7 @@ namespace pyro {
                     int3 voxel_coord = (8 * (index / 8) + local_index);
 
                     float4 q = (load(params.voxel_input, voxel_coord));
-                    if (any(less(voxel_coord, to_int3(0))) || any(greater_equal(voxel_coord, params.config.num_voxel_voxels))) q = to_float4(0.0f);
+                    if (any(less(voxel_coord, to_int3(0))) || any(greater_equal(voxel_coord, params.num_voxel_voxels))) q = to_float4(0.0f);
                     shared_inputs1[idx] = pack_half(yz(q));
                     shared_inputs2[idx] = pack_half(xw(q));
                 }
@@ -798,7 +807,7 @@ namespace pyro {
                     advected_voxel.w = selected.y;
                 }
                 {
-                    auto selected    = yz(advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.config.dt_scaled)));
+                    auto selected    = yz(advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
                     advected_voxel.y = selected.x;
                     advected_voxel.z = selected.y;
                 }
@@ -807,22 +816,22 @@ namespace pyro {
             store(params.voxel_output, index, advected_voxel);
         } else {
 
-            float3 advected_velocity = (advect_resample_velocity_cubic_texture(params, base_uvw - (1.0f * v * params.config.dt_scaled)));
+            float3 advected_velocity = (advect_resample_velocity_cubic_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
 
-            advected_velocity = multiply_add(to_float3(-advect_boundary_damping(params, base_uvw - (1.0f * v * params.config.dt_scaled))), advected_velocity, advected_velocity);
+            advected_velocity = multiply_add(to_float3(-advect_boundary_damping(params, base_uvw - (1.0f * v * params.dt_scaled))), advected_velocity, advected_velocity);
             store(params.velocity_output, index, to_float4(advected_velocity, 0.0f));
 
             float4 advected_voxel;
             if (params.config.colored_smoke_mode) {
-                advected_voxel = advect_resample_voxel_cubic_texture(params, base_uvw - (1.0f * v * params.config.dt_scaled));
+                advected_voxel = advect_resample_voxel_cubic_texture(params, base_uvw - (1.0f * v * params.dt_scaled));
             } else {
                 {
-                    auto selected    = xw(advect_resample_voxel_cubic_texture(params, base_uvw - (1.0f * v * params.config.dt_scaled)));
+                    auto selected    = xw(advect_resample_voxel_cubic_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
                     advected_voxel.x = selected.x;
                     advected_voxel.w = selected.y;
                 }
                 {
-                    auto selected    = yz(advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.config.dt_scaled)));
+                    auto selected    = yz(advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
                     advected_voxel.y = selected.x;
                     advected_voxel.z = selected.y;
                 }
@@ -845,7 +854,7 @@ namespace pyro {
             uint3 tile = local;
             component(tile, axis) += 8 * i;
             if (i * 8 < 4 && component(input, axis) < 0) values[tile.z][tile.y][tile.x] = make_uint2(0, 0);
-            else if (i * 8 > 4 && component(input, axis) >= params.config.upper_bound) values[tile.z][tile.y][tile.x] = make_uint2(0, 0);
+            else if (i * 8 > 4 && component(input, axis) >= params.upper_bound) values[tile.z][tile.y][tile.x] = make_uint2(0, 0);
             else {
                 float4 value                   = load(params.input, input);
                 values[tile.z][tile.y][tile.x] = make_uint2(pack_half(to_float2(value)), pack_half(swizzle<2, 3>(value)));
@@ -868,14 +877,26 @@ namespace pyro {
         store(params.output, index, sum);
     }
 
-    void advect(Grid& grid, const AdvectionConfig& config, ::cuda::stream_ref stream) {
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<24, 48, 32>(), ::cuda::block_dims<8, 8, 8>()), advect_kernel, AdvectParameters{grid.state.velocity, grid.next.scalars, grid.next.velocity, grid.state.scalars, config});
+    void advect(Grid& grid, const AdvectionConfig& config, float timestep, ::cuda::stream_ref stream) {
+        AdvectParameters params;
+        params.velocity_input          = grid.state.velocity;
+        params.voxel_input             = grid.next.scalars;
+        params.velocity_output         = grid.next.velocity;
+        params.voxel_output            = grid.state.scalars;
+        params.num_velocity_voxels     = grid.size;
+        params.num_voxel_voxels        = grid.size;
+        params.dt                      = timestep * 100.f;
+        params.dt_scaled               = to_float3(params.dt) / to_float3(grid.size);
+        params.uvw_scale               = to_float3(1.f) / to_float3(grid.size);
+        params.advection_offset_scaled = config.advection_offset / to_float3(grid.size);
+        params.config                  = config;
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), advect_kernel, params);
     }
     void diffuse(Grid& grid, const std::array<DiffusionConfig, 3>& config, ::cuda::stream_ref stream) {
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<24, 48, 32>(), ::cuda::block_dims<8, 8, 8>()), diffuse_kernel<0>, DiffusionParameters{grid.state.scalars, grid.next.scalars, config[0]});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<24, 48, 32>(), ::cuda::block_dims<8, 8, 8>()), diffuse_kernel<1>, DiffusionParameters{grid.next.scalars, grid.state.scalars, config[1]});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<24, 48, 32>(), ::cuda::block_dims<8, 8, 8>()), diffuse_kernel<2>, DiffusionParameters{grid.state.scalars, grid.next.scalars, config[2]});
+        dim3 blocks((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8);
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), diffuse_kernel<0>, DiffusionParameters{grid.state.scalars, grid.next.scalars, grid.size.x, config[0]});
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), diffuse_kernel<1>, DiffusionParameters{grid.next.scalars, grid.state.scalars, grid.size.y, config[1]});
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), diffuse_kernel<2>, DiffusionParameters{grid.state.scalars, grid.next.scalars, grid.size.z, config[2]});
         std::swap(grid.state.scalars, grid.next.scalars);
     }
-
 }

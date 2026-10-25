@@ -63,7 +63,7 @@ namespace pyro {
     };
 
     struct Grid {
-        const int3 size{192, 384, 256};
+        const int3 size;
         Fields state;
         Fields next;
         Field<Format::half1> extra_divergence;
@@ -75,7 +75,7 @@ namespace pyro {
         Field<Format::unorm1> voxelization_mask;
         Field<Format::unorm1> voxelization_groups;
 
-        Grid(::cuda::stream_ref stream, ::cuda::device_memory_pool& pool);
+        Grid(int3 size, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool);
         Grid(const Grid&)            = delete;
         Grid& operator=(const Grid&) = delete;
 

@@ -14,8 +14,9 @@ namespace pyro {
         SourceConfig source;
         OutputConfig output;
         VorticityConfig vorticity;
-        std::array<DiffusionConfig, 3> diffusion{{{}, {.upper_bound = 384}, {.upper_bound = 256}}};
-        float reciprocal_timestep{60.f};
+        std::array<DiffusionConfig, 3> diffusion;
+        PressureConfig pressure;
+        double timestep{1.0 / 60.0};
     };
     struct Solver {
         Config config;
@@ -26,8 +27,9 @@ namespace pyro {
         Scene scene;
         Pressure pressure;
         int frame{};
+        double time{};
 
-        explicit Solver(const Config& settings = {});
+        explicit Solver(int3 size = {192, 384, 256}, int pressure_levels = 4, const Config& settings = {});
         Solver(const Solver&)            = delete;
         Solver& operator=(const Solver&) = delete;
         ~Solver() noexcept;

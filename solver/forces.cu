@@ -7,7 +7,7 @@ namespace pyro {
 
         Field<Format::half4> velocity_input{};
         Field<Format::half4> reduced_velocity_output{};
-        float3 reciprocal_size = make_float3(0.00520833349f, 0.00260416674f, 0.00390625f);
+        float3 reciprocal_size{};
     };
 
     struct VorticityParameters {
@@ -23,6 +23,8 @@ namespace pyro {
         Field<Format::half4> vorticity_small_input{};
         Field<Format::half4> velocity_coarse_input{};
         Field<Format::half4> velocity_output{};
+        int3 size{};
+        float dt{};
         VorticityConfig config;
     };
 
@@ -76,7 +78,7 @@ namespace pyro {
     }
 
     static __device__ __forceinline__ uint2 vorticity_confinement_fetch_and_encode(const VorticityConfinementParameters& params, int3 idx) {
-        int3 idx2 = clamp(idx, to_int3(1), params.config.size - 1);
+        int3 idx2 = clamp(idx, to_int3(1), params.size - 1);
         float3 w  = to_float3(load(params.vorticity_input, idx2));
         return make_uint2(pack_half(to_float2(w)), pack_half(make_float2(w.z, length(w))));
     }
@@ -219,7 +221,7 @@ namespace pyro {
                         bool is_inside          = all(greater(index, to_int3(0))) && all(less(index, volume_size - 1));
                         float3 combined         = make_float3(__fmaf_rn(params.config.vorticity, base_vorticity_vector.x, __fmul_rn(params.config.large_vorticity, large_vorticity_vector.x)), __fmaf_rn(params.config.vorticity, base_vorticity_vector.y, __fmul_rn(params.config.large_vorticity, large_vorticity_vector.y)), __fmaf_rn(params.config.vorticity, base_vorticity_vector.z, __fmul_rn(params.config.large_vorticity, large_vorticity_vector.z)));
                         float3 vorticity_vector = float(is_inside) * vorticity_mask * combined;
-                        set_swizzle<0, 1, 2>(v, to_float3(v) + (vorticity_vector * params.config.dt * 60.0f));
+                        set_swizzle<0, 1, 2>(v, to_float3(v) + (vorticity_vector * params.dt * 60.0f));
 
                         store(params.velocity_output, index, to_float4(to_float3(v), 0.0f));
                     }
@@ -241,12 +243,15 @@ namespace pyro {
         Field<Format::half4> velocity_output{};
         Field<Format::half4> voxel_output{};
         Field<Format::half1> extra_divergence_output{};
-        float time_in_seconds = 0.0166666675f;
+        float time_in_seconds{};
         Emitter emitter[8]{};
         int emitter_count{};
         const DistanceOp* ops_emit{};
         const Force* forces{};
         const Particle* part{};
+        int3 num_voxels{};
+        float dt{};
+        float3 pressure_offset{};
         SourceConfig config;
     };
 
@@ -949,7 +954,7 @@ namespace pyro {
         float temperature_dependence_extinction   = mix(temperature_dependence_extinction_s, temperature_dependence_extinction_p, params.config.combustion_prog_extinction);
 
         temperature_dependence_extinction *= flames;
-        float extinction_change = temperature_dependence_extinction * params.config.dt * 60.0f;
+        float extinction_change = temperature_dependence_extinction * params.dt * 60.0f;
         flames -= params.config.extinction_flames_loss * extinction_change;
         smoke += params.config.extinction_smoke_gain * extinction_change;
         flames = max(flames, 0.0f);
@@ -960,7 +965,7 @@ namespace pyro {
 
         temperature_dependence_combustion *= step(0.0001f, fuel);
 
-        float combustion_change = temperature_dependence_combustion * max(0.0f, min(fuel, oxygen)) * params.config.dt * 60.0f;
+        float combustion_change = temperature_dependence_combustion * max(0.0f, min(fuel, oxygen)) * params.dt * 60.0f;
         fuel -= params.config.combustion_fuel_loss * combustion_change;
         flames += params.config.combustion_flames_gain * combustion_change;
         temp += params.config.combustion_temperature_gain * combustion_change;
@@ -1003,7 +1008,7 @@ namespace pyro {
                 float3 chaos     = make_float3(__fmaf_rn(2.f, rnd2.x * rnd, -rnd2.x), __fmaf_rn(2.f, rnd2.y * rnd, -rnd2.y), __fmaf_rn(2.f, rnd2.z * rnd, -rnd2.z)) * params.config.wind_chaos;
                 float3 base      = params.config.wind_direction + params.config.wind_randomization * rnd2;
                 float3 direction = make_float3(__fmaf_rn(base.x, params.config.wind_speed, chaos.x), __fmaf_rn(base.y, params.config.wind_speed, chaos.y), __fmaf_rn(base.z, params.config.wind_speed, chaos.z));
-                set_swizzle<0, 1, 2>(advected_velocity, (advected_velocity) + (direction * params.config.dt));
+                set_swizzle<0, 1, 2>(advected_velocity, (advected_velocity) + (direction * params.dt));
             }
         }
 
@@ -1048,13 +1053,13 @@ namespace pyro {
 
                 float divergence_scale = 1.0f;
                 if (e.divergence_rnd_intensity > 0.0f) {
-                    float3 scaled_pos_2 = ((to_float3(index) + 0.5f) - params.config.pressure_offset) * e.divergence_rnd_scale;
+                    float3 scaled_pos_2 = ((to_float3(index) + 0.5f) - params.pressure_offset) * e.divergence_rnd_scale;
                     float rnd_2         = noise_in4_d_out1_d(to_float4(scaled_pos_2, float(e.divergence_rnd_seed) + params.time_in_seconds * e.divergence_rnd_speed)) * 2.0f;
                     divergence_scale    = mix(1.0f, rnd_2, e.divergence_rnd_intensity);
                 }
                 extra_divergence += e.divergence_rate * m.x * divergence_scale;
 
-                float4 mixed = m * min(max_voxel - advected_voxel, mix(r * params.config.dt, s - advected_voxel, t));
+                float4 mixed = m * min(max_voxel - advected_voxel, mix(r * params.dt, s - advected_voxel, t));
 
                 sums += m * mixed;
                 norms += m;
@@ -1063,7 +1068,7 @@ namespace pyro {
                     float4 forces_and_divergence = inject_sum_forces(params, to_float3(index) + to_float3(0.5f), e.start_forces, e.num_forces, params.time_in_seconds, input_mask);
                     float3 f                     = to_float3(forces_and_divergence) + extra_speed;
                     extra_divergence += m.x * forces_and_divergence.w;
-                    float3 mixed2 = swizzle<0, 0, 0>(m) * f * params.config.dt;
+                    float3 mixed2 = swizzle<0, 0, 0>(m) * f * params.dt;
                     sums2 += mixed2;
                 }
             }
@@ -1076,7 +1081,7 @@ namespace pyro {
                 float4 forces_and_divergence2 = inject_sum_forces(params, to_float3(index) + to_float3(0.5f), params.config.start_forces, params.config.num_forces, params.time_in_seconds, input_mask);
                 float3 f2                     = to_float3(forces_and_divergence2);
                 extra_divergence += forces_and_divergence2.w;
-                source2 += mix(f2 * params.config.dt, f2 - (advected_velocity), params.config.force_tightness);
+                source2 += mix(f2 * params.dt, f2 - (advected_velocity), params.config.force_tightness);
             }
 
             float4 channel_mask = to_float4(0.0f);
@@ -1123,7 +1128,7 @@ namespace pyro {
             float fuel_weight     = params.config.fuel_weight;
             float buoyancy        = params.config.buoyancy;
             float overall_gravity = params.config.overall_gravity;
-            float dt              = params.config.dt;
+            float dt              = params.dt;
 
             float smoke         = advected_voxel.x;
             float temperature_2 = advected_voxel.y;
@@ -1149,10 +1154,10 @@ namespace pyro {
         {
 
             float mask_intensity = params.config.mask_intensity;
-            int3 num_voxels      = params.config.num_voxels;
+            int3 num_voxels      = params.num_voxels;
             int mask_shape       = params.config.mask_shape;
             float mask_distance  = params.config.mask_distance;
-            float dt_2           = params.config.dt;
+            float dt_2           = params.dt;
 
             if (mask_intensity > 0.0f) {
 
@@ -1176,14 +1181,14 @@ namespace pyro {
         {
 
             if (((params.config.advection_mode & 1) == 1)) {
-                store(params.extra_divergence_output, index, swizzle<0, 0, 0, 0>(extra_divergence) * params.config.dt * 60.0f);
+                store(params.extra_divergence_output, index, swizzle<0, 0, 0, 0>(extra_divergence) * params.dt * 60.0f);
                 store(params.velocity_output, index, to_float4(advected_velocity, 0.0f));
             }
             if (((params.config.advection_mode & 2) == 2)) store(params.voxel_output, original_index, advected_voxel);
         }
     }
 
-    void apply_sources(Grid& grid, const Scene& scene, const SourceConfig& config, float time, ::cuda::stream_ref stream) {
+    void apply_sources(Grid& grid, const Scene& scene, const SourceConfig& config, float timestep, float time, ::cuda::stream_ref stream) {
         InjectionParameters params;
         params.velocity_input          = grid.next.velocity;
         params.voxel_input             = grid.state.scalars;
@@ -1206,13 +1211,16 @@ namespace pyro {
         params.part            = scene.particle_storage.data();
         params.time_in_seconds = time;
         params.config          = config;
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<24, 48, 64>(), ::cuda::block_dims<8, 8, 4>()), inject, params);
+        params.num_voxels      = grid.size;
+        params.dt              = timestep;
+        params.pressure_offset = config.pressure_offset;
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 3) / 4)), ::cuda::block_dims<8, 8, 4>()), inject, params);
     }
-    void apply_vorticity(Grid& grid, const VorticityConfig& config, ::cuda::stream_ref stream) {
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<6, 12, 8>(), ::cuda::block_dims<8, 8, 8>()), velocity_reduction, VelocityReductionParameters{grid.next.velocity, grid.velocity_coarse, make_float3(0x1.5555560000000p-8f, 0x1.5555560000000p-9f, 0x1.0000000000000p-8f)});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<6, 12, 8>(), ::cuda::block_dims<8, 8, 8>()), vorticity, VorticityParameters{grid.velocity_coarse, grid.vorticity_coarse});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<24, 48, 32>(), ::cuda::block_dims<8, 8, 8>()), vorticity, VorticityParameters{grid.next.velocity, grid.state.velocity});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<12, 24, 16>(), ::cuda::block_dims<8, 8, 8>()), vorticity_confinement, VorticityConfinementParameters{grid.state.velocity, grid.next.velocity, grid.state.scalars, grid.vorticity_coarse, grid.velocity_coarse, grid.next.velocity, config});
+    void apply_vorticity(Grid& grid, const VorticityConfig& config, float timestep, ::cuda::stream_ref stream) {
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.velocity_coarse.size.x + 7) / 8, (grid.velocity_coarse.size.y + 7) / 8, (grid.velocity_coarse.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), velocity_reduction, VelocityReductionParameters{grid.next.velocity, grid.velocity_coarse, to_float3(1.f) / to_float3(grid.size)});
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.velocity_coarse.size.x + 7) / 8, (grid.velocity_coarse.size.y + 7) / 8, (grid.velocity_coarse.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), vorticity, VorticityParameters{grid.velocity_coarse, grid.vorticity_coarse});
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), vorticity, VorticityParameters{grid.next.velocity, grid.state.velocity});
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 15) / 16, (grid.size.y + 15) / 16, (grid.size.z + 15) / 16)), ::cuda::block_dims<8, 8, 8>()), vorticity_confinement, VorticityConfinementParameters{grid.state.velocity, grid.next.velocity, grid.state.scalars, grid.vorticity_coarse, grid.velocity_coarse, grid.next.velocity, grid.size, timestep, config});
     }
 
 }

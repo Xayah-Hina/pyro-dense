@@ -16,9 +16,11 @@ namespace pyro {
         Field<Format::unorm4> animation_mask2{};
         Field<Format::unorm4> animation_mask3{};
         Field<Format::half4> x_output{};
-        float time_in_seconds = 0.0166666675f;
+        float time_in_seconds{};
         const DistanceOp* ops_masks{};
         const Particle* part{};
+        float dt{};
+        float upscale{1.f};
         OutputConfig config;
     };
 
@@ -292,7 +294,7 @@ namespace pyro {
     static __device__ __forceinline__ float mask_get_noise_at(const OutputParameters& params, float3 uvw, int3 index, int i) {
 
         float3 uvwadv      = to_float3(0.0f);
-        float3 coordinates = to_float3(params.config.modulation_noise_position[i]) + ((mix(to_float3(index), (uvwadv * 4096.0f - to_float3(1024.0f)), swizzle<0, 0, 0>(component(params.config.modulation_noise_adv, i)))) / params.config.upscale);
+        float3 coordinates = to_float3(params.config.modulation_noise_position[i]) + ((mix(to_float3(index), (uvwadv * 4096.0f - to_float3(1024.0f)), swizzle<0, 0, 0>(component(params.config.modulation_noise_adv, i)))) / params.upscale);
 
         float time_offset = (float(component(params.config.modulation_noise_seed, i) & 0xFFFF));
         float frequency   = 1.0f;
@@ -323,7 +325,7 @@ namespace pyro {
         float3 original_volume_size = volume_size;
         int3 index                  = to_int3((make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
 
-        original_volume_size = volume_size / params.config.upscale;
+        original_volume_size = volume_size / params.upscale;
         float3 uvw           = ((to_float3(index) + to_float3(0.5f))) / volume_size;
 
         float4 val = load(params.x_input, index);
@@ -347,8 +349,8 @@ namespace pyro {
                 velocity *= 1.0f / 17.0f;
 
                 for (int i = 1; i < count + 1; i++) {
-                    float4 val1     = sample_linear(params.x_input, uvw + params.config.dt * velocity * float(i));
-                    float4 val2     = sample_linear(params.x_input, uvw - params.config.dt * velocity * float(i));
+                    float4 val1     = sample_linear(params.x_input, uvw + params.dt * velocity * float(i));
+                    float4 val2     = sample_linear(params.x_input, uvw - params.dt * velocity * float(i));
                     float4 pair     = val1 + val2;
                     sumval_weighted = make_float4(__fmaf_rn(pair.x, gaussian[i], sumval_weighted.x), __fmaf_rn(pair.y, gaussian[i], sumval_weighted.y), __fmaf_rn(pair.z, gaussian[i], sumval_weighted.z), __fmaf_rn(pair.w, gaussian[i], sumval_weighted.w));
                     sumval += val1 + val2;
@@ -376,7 +378,7 @@ namespace pyro {
                     blurred += sample_linear(params.x_input, uvw + make_float3(coords.z, -coords.y, coords.x)) * 1.91f;
                     blurred += sample_linear(params.x_input, uvw + make_float3(-coords.z, coords.y, -coords.x)) * 1.91f;
                     blurred /= (3.4641f + 6.0f * 1.91f);
-                    val = max(to_float4(0.0f), mix(val, blurred, params.config.weight_sharpen / params.config.upscale));
+                    val = max(to_float4(0.0f), mix(val, blurred, params.config.weight_sharpen / params.upscale));
                 }
             }
 
@@ -447,7 +449,7 @@ namespace pyro {
 
         float modulation_mask = 1.0f;
 
-        int3 sindex = to_int3((to_float3(index) + to_float3(0.5f)) / params.config.upscale);
+        int3 sindex = to_int3((to_float3(index) + to_float3(0.5f)) / params.upscale);
         if (params.config.num_shapes > 0) {
 
             float localmask = 1.0f;
@@ -599,7 +601,7 @@ namespace pyro {
         store(params.x_output, index, val);
     }
 
-    void finalize_scalars(Grid& grid, const Scene& scene, const OutputConfig& config, float time, ::cuda::stream_ref stream) {
+    void finalize_scalars(Grid& grid, const Scene& scene, const OutputConfig& config, float timestep, float time, ::cuda::stream_ref stream) {
         OutputParameters params;
         params.x_input                 = grid.state.scalars;
         params.velocity_input          = grid.next.velocity;
@@ -617,7 +619,8 @@ namespace pyro {
         params.ops_masks               = scene.mask_storage.data();
         params.part                    = scene.particle_storage.data();
         params.config                  = config;
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<24, 48, 32>(), ::cuda::block_dims<8, 8, 8>()), mask, params);
+        params.dt                      = timestep;
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), mask, params);
     }
 
 }
