@@ -5,7 +5,7 @@ FetchContent_Declare(imgui
 )
 FetchContent_MakeAvailable(imgui)
 
-add_library(pyro_imgui STATIC
+add_library(imgui STATIC
     "${imgui_SOURCE_DIR}/imgui.cpp"
     "${imgui_SOURCE_DIR}/imgui_draw.cpp"
     "${imgui_SOURCE_DIR}/imgui_tables.cpp"
@@ -13,6 +13,6 @@ add_library(pyro_imgui STATIC
     "${imgui_SOURCE_DIR}/backends/imgui_impl_win32.cpp"
     "${imgui_SOURCE_DIR}/backends/imgui_impl_vulkan.cpp"
 )
-target_include_directories(pyro_imgui PUBLIC "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends")
-target_compile_definitions(pyro_imgui PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_link_libraries(pyro_imgui PRIVATE Vulkan::Vulkan dwmapi)
+target_include_directories(imgui PUBLIC "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends")
+target_compile_definitions(imgui PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(imgui PRIVATE Vulkan::Vulkan dwmapi)

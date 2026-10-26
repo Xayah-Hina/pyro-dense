@@ -29,7 +29,7 @@ namespace pyro {
         int frame{};
         double time{};
 
-        explicit Solver(int3 size = {192, 384, 256}, int pressure_levels = 4, const Config& settings = {});
+        explicit Solver(int3 size, int pressure_levels = 4, const Config& settings = {});
         Solver(const Solver&)            = delete;
         Solver& operator=(const Solver&) = delete;
         ~Solver() noexcept;

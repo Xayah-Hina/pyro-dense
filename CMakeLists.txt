@@ -99,7 +99,7 @@ if(WIN32)
         $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=/Zc:preprocessor>
     )
     target_compile_definitions(pyro_dense_editor PRIVATE PYRO_EDITOR_SHADER_DIR="${CMAKE_CURRENT_BINARY_DIR}/editor/shaders" NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(pyro_dense_editor PRIVATE pyro_vulkan pyro_imgui pyro_dense_solver user32 gdi32 dwmapi)
+    target_link_libraries(pyro_dense_editor PRIVATE vulkan imgui pyro_dense_solver user32 gdi32 dwmapi)
     add_dependencies(pyro_dense_editor pyro_dense_editor_shaders)
     add_custom_command(TARGET pyro_dense_editor POST_BUILD
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CUDAToolkit_BIN_DIR}/x64/cudart64_13.dll" "$<TARGET_FILE_DIR:pyro_dense_editor>"
