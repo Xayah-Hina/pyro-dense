@@ -1,4 +1,5 @@
 module;
+#include <Windows.h>
 #include <imgui.h>
 #include <imgui_impl_vulkan.h>
 #include <imgui_impl_win32.h>
@@ -23,6 +24,14 @@ namespace editor {
         style.FontScaleDpi     = dpi;
         style.ScaleAllSizes(dpi);
         ImGui_ImplWin32_Init(window);
+        ImGui::GetPlatformIO().Platform_CreateVkSurface = [](ImGuiViewport* viewport, ImU64 vk_instance, const void* vk_allocator, ImU64* out_surface) -> int {
+            VkWin32SurfaceCreateInfoKHR surface_info{
+                .sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR,
+                .hinstance = GetModuleHandleW(nullptr),
+                .hwnd = static_cast<HWND>(viewport->PlatformHandleRaw),
+            };
+            return static_cast<int>(vkCreateWin32SurfaceKHR(reinterpret_cast<VkInstance>(vk_instance), &surface_info, static_cast<const VkAllocationCallbacks*>(vk_allocator), reinterpret_cast<VkSurfaceKHR*>(out_surface)));
+        };
         VkFormat color = VK_FORMAT_B8G8R8A8_UNORM;
         ImGui_ImplVulkan_InitInfo info{};
         info.ApiVersion                                   = VK_API_VERSION_1_4;
@@ -57,7 +66,8 @@ namespace editor {
         ImGui::NewFrame();
         auto* canvas = ImGui::GetForegroundDrawList();
         float margin = 30 * dpi;
-        for (int letter = 0; letter < 4; ++letter) canvas->AddText(title, 19 * dpi, {margin + letter * 17 * dpi, 25 * dpi}, IM_COL32(221, 226, 233, 255), "PYRO" + letter, "PYRO" + letter + 1);
+        static constexpr char title_text[] = "PYRO";
+        for (int letter = 0; letter < 4; ++letter) canvas->AddText(title, 19 * dpi, {margin + letter * 17 * dpi, 25 * dpi}, IM_COL32(221, 226, 233, 255), title_text + letter, title_text + letter + 1);
         canvas->AddRectFilled({margin, 57 * dpi}, {margin + 18 * dpi, 59 * dpi}, IM_COL32(224, 156, 91, 230), dpi);
         canvas->AddText(body, 11 * dpi, {margin + 27 * dpi, 51 * dpi}, IM_COL32(134, 145, 159, 255), "DEFAULT FLAME");
         float status_font_size = 12 * dpi;

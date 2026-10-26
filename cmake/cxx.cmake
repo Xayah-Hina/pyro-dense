@@ -1,3 +1,5 @@
+include_guard(GLOBAL)
+
 enable_language(CXX)
 
 # Avoid treating CMake's generated standard-library archive as a response file.

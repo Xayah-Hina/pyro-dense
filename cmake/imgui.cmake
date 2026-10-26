@@ -1,3 +1,5 @@
+include_guard(GLOBAL)
+
 include(FetchContent)
 FetchContent_Declare(imgui
     URL https://github.com/ocornut/imgui/archive/d88f238d1d363ef387382b2e29ad12cf96f826ac.zip

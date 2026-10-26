@@ -1,1 +1,3 @@
+include_guard(GLOBAL)
+
 find_program(SLANG_COMPILER slangc REQUIRED PATHS "$ENV{VULKAN_SDK}/Bin" NO_DEFAULT_PATH)

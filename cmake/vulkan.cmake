@@ -1,3 +1,5 @@
+include_guard(GLOBAL)
+
 find_package(Vulkan 1.4.357 REQUIRED)
 
 add_library(vulkan STATIC)

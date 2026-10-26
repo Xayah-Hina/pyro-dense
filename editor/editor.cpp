@@ -188,15 +188,15 @@ namespace editor {
             std::uint64_t completed_frames;
         };
         std::deque<PerformanceSample> samples;
-        auto previous        = std::chrono::steady_clock::now();
-        auto next_frame      = previous;
-        auto next_statistics = previous + std::chrono::milliseconds(250);
-        double simulation_ms = -1;
-        double render_ms     = -1;
-        double fps           = -1;
-        double accumulator   = 0;
+        constexpr auto frame_period = std::chrono::nanoseconds(16666667);
+        auto previous               = std::chrono::steady_clock::now();
+        auto next_frame             = previous;
+        auto next_statistics        = previous + std::chrono::milliseconds(250);
+        double simulation_ms        = -1;
+        double render_ms            = -1;
+        double fps                  = -1;
+        double accumulator          = 0;
         while (app.running) {
-            auto begin = std::chrono::steady_clock::now();
             MSG message;
             while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
                 if (message.message == WM_QUIT) app.running = false;
@@ -217,13 +217,15 @@ namespace editor {
                 accumulator   = 0;
                 continue;
             }
+            auto begin = std::chrono::steady_clock::now();
             if (begin < next_frame) {
                 LARGE_INTEGER due{.QuadPart = -std::max(1ll, std::chrono::duration_cast<std::chrono::nanoseconds>(next_frame - begin).count() / 100)};
                 SetWaitableTimerEx(app.pacing, &due, 0, nullptr, nullptr, nullptr, 0);
                 MsgWaitForMultipleObjectsEx(1, &app.pacing, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
                 continue;
             }
-            next_frame = begin + std::chrono::nanoseconds(16666667);
+            next_frame += frame_period;
+            if (next_frame <= begin) next_frame += frame_period * ((begin - next_frame) / frame_period + 1);
             if (app.resize_requested || renderer.resize_requested) {
                 if (app.width != renderer.extent.width || app.height != renderer.extent.height || renderer.resize_requested) renderer.resize(app.width, app.height);
                 app.resize_requested = false;
