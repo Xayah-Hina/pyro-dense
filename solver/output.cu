@@ -6,6 +6,9 @@ namespace pyro {
     struct OutputParameters {
         Field<Format::half4> x_input{};
         Field<Format::half4> velocity_input{};
+
+        Field<Format::half4> x_output{};
+
         Field<Format::float1> curves_texture{};
         Field<Format::half4> animation_sdf_velocity0{};
         Field<Format::half4> animation_sdf_velocity1{};
@@ -15,12 +18,14 @@ namespace pyro {
         Field<Format::unorm4> animation_mask1{};
         Field<Format::unorm4> animation_mask2{};
         Field<Format::unorm4> animation_mask3{};
-        Field<Format::half4> x_output{};
-        float time_in_seconds{};
+
         const DistanceOp* ops_masks{};
         const Particle* part{};
+
         float dt{};
+        float time_in_seconds{};
         float upscale{1.f};
+
         OutputConfig config;
     };
 
@@ -615,11 +620,11 @@ namespace pyro {
         params.animation_mask2         = scene.animation_mask[2];
         params.animation_sdf_velocity3 = scene.animation_velocity[3];
         params.animation_mask3         = scene.animation_mask[3];
-        params.time_in_seconds         = time;
         params.ops_masks               = scene.mask_storage.data();
         params.part                    = scene.particle_storage.data();
-        params.config                  = config;
         params.dt                      = timestep;
+        params.time_in_seconds         = time;
+        params.config                  = config;
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), mask, params);
     }
 

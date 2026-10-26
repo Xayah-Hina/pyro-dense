@@ -64,16 +64,19 @@ namespace pyro {
 
     struct Grid {
         const int3 size;
+
         Fields state;
         Fields next;
+
         Field<Format::half1> extra_divergence;
+
         Field<Format::half4> velocity_coarse;
         Field<Format::half4> vorticity_coarse;
-        Field<Format::word_uint> collision_groups;
-        Field<Format::word_uint> collision_tiles;
 
         Field<Format::unorm1> voxelization_mask;
         Field<Format::unorm1> voxelization_groups;
+        Field<Format::word_uint> collision_groups;
+        Field<Format::word_uint> collision_tiles;
 
         Grid(int3 size, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool);
         Grid(const Grid&)            = delete;

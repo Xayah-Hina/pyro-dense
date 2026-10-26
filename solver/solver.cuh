@@ -8,31 +8,36 @@
 #include <cuda/memory_pool>
 namespace pyro {
     struct Config {
-        unsigned int boundary_mask{};
+        double timestep{1.0 / 60.0};
         int diffusion_interval{2};
+        unsigned int boundary_mask{};
+
         AdvectionConfig advection;
         SourceConfig source;
-        OutputConfig output;
-        VorticityConfig vorticity;
         std::array<DiffusionConfig, 3> diffusion;
+        VorticityConfig vorticity;
         PressureConfig pressure;
-        double timestep{1.0 / 60.0};
+        OutputConfig output;
     };
+
     struct Solver {
-        Config config;
+        int frame{};
+        double time{};
+
         ::cuda::device_ref device;
         ::cuda::device_memory_pool pool;
         ::cuda::stream stream;
+
+        Config config;
         Grid grid;
         Scene scene;
         Pressure pressure;
-        int frame{};
-        double time{};
 
         explicit Solver(int3 size, int pressure_levels = 4, const Config& settings = {});
         Solver(const Solver&)            = delete;
         Solver& operator=(const Solver&) = delete;
         ~Solver() noexcept;
+
         void reset();
         template <bool profiling = false>
         void advance(const cudaEvent_t* stages = nullptr);

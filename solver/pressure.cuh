@@ -6,16 +6,16 @@
 
 namespace pyro {
 
+    struct PressureConfig {
+        int coarse_iterations{12};
+        float omega{1.f};
+    };
+
     struct PressureLevel {
         Field<Format::half1> solution;
         Field<Format::half1> temporary;
         Field<Format::half1> rhs;
         Field<Format::byte_uint> obstacles;
-    };
-
-    struct PressureConfig {
-        int coarse_iterations{12};
-        float omega{1.f};
     };
 
     struct Pressure {
@@ -25,16 +25,19 @@ namespace pyro {
         Pressure(const Pressure&)            = delete;
         Pressure& operator=(const Pressure&) = delete;
         ~Pressure() noexcept;
+
         void reset();
         void project(Grid& grid, unsigned int boundary_mask, const PressureConfig& config);
 
     private:
         ::cuda::stream_ref stream;
+
         std::vector<FieldStorage> storage;
-        PressureConfig captured_config;
+
         std::array<cudaGraphExec_t, 2> graphs{};
         cudaSurfaceObject_t first_velocity{};
         unsigned int captured_boundary_mask{};
+        PressureConfig captured_config;
     };
 
 }

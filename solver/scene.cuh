@@ -99,26 +99,31 @@ namespace pyro {
     struct Scene {
         std::array<Emitter, 8> emitters{};
         int emitter_count{};
+
         std::array<Collider, 8> colliders{};
         int collider_count{};
+
         std::vector<DistanceOp> emission_shapes;
         std::vector<DistanceOp> collision_shapes;
         std::vector<DistanceOp> mask_shapes;
         std::vector<Force> forces;
         std::vector<Particle> particles;
-        Field<Format::float4> vector_field;
-        std::array<Field<Format::half4>, 4> animation_velocity{};
-        std::array<Field<Format::unorm4>, 4> animation_mask{};
-        Field<Format::float1> curves;
+
         ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> emission_storage;
         ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> collision_storage;
         ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> mask_storage;
         ::cuda::buffer<Force, ::cuda::mr::device_accessible> force_storage;
         ::cuda::buffer<Particle, ::cuda::mr::device_accessible> particle_storage;
 
+        Field<Format::float1> curves;
+        Field<Format::float4> vector_field;
+        std::array<Field<Format::half4>, 4> animation_velocity{};
+        std::array<Field<Format::unorm4>, 4> animation_mask{};
+
         Scene(::cuda::device_memory_pool& pool, ::cuda::stream_ref stream);
         Scene(const Scene&)            = delete;
         Scene& operator=(const Scene&) = delete;
+
         void upload();
         void upload_curves(int2 size, ::cuda::std::span<const float> values);
         void upload_vector_field(int3 size, ::cuda::std::span<const float4> values);
@@ -127,6 +132,7 @@ namespace pyro {
     private:
         ::cuda::device_memory_pool& pool;
         ::cuda::stream_ref stream;
+
         FieldStorage curve_storage;
         FieldStorage vector_storage;
         std::array<FieldStorage, 4> animation_velocity_storage;

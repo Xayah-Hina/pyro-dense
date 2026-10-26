@@ -5,81 +5,90 @@
 
 namespace pyro {
     struct DivergenceParameters {
-
         Field<Format::half4> velocity_input{};
         Field<Format::half1> extra_divergence_input{};
         Field<Format::byte_uint> collision_input{};
+
         Field<Format::half1> divergence_output{};
         Field<Format::half1> pressure_output{};
+
         bool is_pre_divergence   = true;
         bool initialize_pressure = true;
     };
 
     struct GradientParameters {
-
         Field<Format::half4> velocity_input{};
         Field<Format::half1> pressure_input{};
         Field<Format::byte_uint> collision_mask_input{};
         Field<Format::word_uint> wg_collision_mask_8_input{};
+
         Field<Format::half4> velocity_output{};
+
         int3 size{};
     };
 
     struct RestrictParameters {
-
         Field<Format::half1> r_input{};
+
         Field<Format::half1> b_output{};
         Field<Format::half1> x_output{};
     };
 
     struct ProlongateParameters {
-
         Field<Format::half1> e_input{};
         Field<Format::half1> x_input{};
+
         Field<Format::half1> x_output{};
+
         int3 size{};
         unsigned int bbox_collision_mask{};
     };
 
     template <bool top_level>
     struct CornerSorParameters {
+        static constexpr bool is_top_level = top_level;
 
         Field<Format::half1> x_input{};
         Field<Format::half1> b_input{};
         Field<Format::byte_uint> o_input{};
         Field<Format::word_uint> wg_collision_mask_16_input{};
+
         Field<Format::half1> x_output{};
+
         int3 size{};
-        float omega                        = 1.0f;
-        static constexpr bool is_top_level = top_level;
+        float omega = 1.0f;
         uint3 wid_lower{};
         uint3 wid_upper{};
     };
 
     template <bool top_level>
     struct CornerResidualParameters {
+        static constexpr bool is_top_level = top_level;
 
         Field<Format::half1> x_input{};
         Field<Format::half1> b_input{};
         Field<Format::byte_uint> o_input{};
         Field<Format::word_uint> wg_collision_mask_16_input{};
+
         Field<Format::half1> x_output{};
+
         int3 size{};
-        static constexpr bool is_top_level = top_level;
         uint3 wid_lower{};
         uint3 wid_upper{};
     };
 
     template <bool top_level>
     struct VertexCorrectionParameters {
+        static constexpr bool is_top_level = top_level;
 
         Field<Format::half1> x_input{};
         Field<Format::half1> b_input{};
         Field<Format::byte_uint> o_input{};
         Field<Format::word_uint> wg_collision_mask_16_input{};
+
         Field<Format::half1> x_output{};
+
         uint3 size{};
-        static constexpr bool is_top_level = top_level;
         uint3 wid_lower{};
         uint3 wid_upper{};
     };

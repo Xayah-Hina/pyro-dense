@@ -83,17 +83,21 @@ namespace pyro {
         : size(dimensions),
           group_storage(::cuda::make_buffer<unsigned int>(stream, pool.as_ref(), static_cast<std::size_t>((size.x + 7) / 8) * ((size.y + 7) / 8) * ((size.z + 7) / 8), ::cuda::no_init)),
           tile_storage(::cuda::make_buffer<unsigned int>(stream, pool.as_ref(), static_cast<std::size_t>((size.x + 15) / 16) * ((size.y + 15) / 16) * ((size.z + 15) / 16), ::cuda::no_init)) {
-        state.velocity      = create_field<Format::half4>(storage[0], size);
-        next.velocity       = create_field<Format::half4>(storage[1], size);
-        state.scalars       = create_field<Format::half4>(storage[2], size, true);
-        next.scalars        = create_field<Format::half4>(storage[3], size, true);
-        extra_divergence    = create_field<Format::half1>(storage[4], size);
-        velocity_coarse     = create_field<Format::half4>(storage[5], (size + 3) / 4, true);
-        vorticity_coarse    = create_field<Format::half4>(storage[6], (size + 3) / 4, true);
+        state.velocity = create_field<Format::half4>(storage[0], size);
+        state.scalars  = create_field<Format::half4>(storage[2], size, true);
+        next.velocity  = create_field<Format::half4>(storage[1], size);
+        next.scalars   = create_field<Format::half4>(storage[3], size, true);
+
+        extra_divergence = create_field<Format::half1>(storage[4], size);
+
+        velocity_coarse  = create_field<Format::half4>(storage[5], (size + 3) / 4, true);
+        vorticity_coarse = create_field<Format::half4>(storage[6], (size + 3) / 4, true);
+
         voxelization_mask   = create_field<Format::unorm1>(storage[7], (size + 1) / 2, true);
         voxelization_groups = create_field<Format::unorm1>(storage[8], (size + 7) / 8, true);
         collision_groups    = {group_storage.data(), (size + 7) / 8};
         collision_tiles     = {tile_storage.data(), (size + 15) / 16};
+
         clear_field(voxelization_mask, make_float4(0, 0, 0, 0), stream);
     }
     void initialize_grid(Grid& grid, ::cuda::stream_ref stream) {

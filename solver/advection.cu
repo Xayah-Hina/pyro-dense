@@ -5,16 +5,19 @@ namespace pyro {
     struct AdvectParameters {
         Field<Format::half4> velocity_input{};
         Field<Format::half4> voxel_input{};
+
         Field<Format::half4> velocity_output{};
         Field<Format::half4> voxel_output{};
+
         int3 num_velocity_voxels{};
         int3 num_voxel_voxels{};
-        float3 dt_scaled{};
         float dt{};
+        float3 dt_scaled{};
         float3 advection_offset_scaled{};
         float3 uvw_scale{};
         float upscale_scale{1.f};
         float inverse_upscale_scale{1.f};
+
         AdvectionConfig config;
     };
 

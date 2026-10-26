@@ -4,27 +4,34 @@
 #include "shape.cuh"
 namespace pyro {
     struct CollisionReduceParameters {
-
         Field<Format::unorm1> input_2x2x2_input{};
         Field<Format::unorm1> output_8x8x8_output{};
+
         float3 isize{};
     };
 
     struct WorkgroupCollisionParameters {
-
         Field<Format::unorm1> voxelization_collider_mask_8_input{};
+
         Field<Format::word_uint> wg_collision_mask_8_output{};
         Field<Format::word_uint> wg_collision_mask_16_output{};
-        float time_in_seconds{};
+
         Collider collider[8]{};
         int collider_count{};
-        unsigned int bbox_collision_mask{};
-        int3 size{};
         const DistanceOp* ops_collide{};
         const Particle* part{};
+
+        int3 size{};
+        float time_in_seconds{};
+        unsigned int bbox_collision_mask{};
     };
 
     struct PrepareCollisionParameters {
+        Field<Format::word_uint> wg_collision_mask_input{};
+
+        Field<Format::half4> velocity_output{};
+        Field<Format::byte_uint> collision0_output{};
+
         Field<Format::half4> animation_sdf_velocity0{};
         Field<Format::half4> animation_sdf_velocity1{};
         Field<Format::half4> animation_sdf_velocity2{};
@@ -33,22 +40,22 @@ namespace pyro {
         Field<Format::unorm4> animation_mask1{};
         Field<Format::unorm4> animation_mask2{};
         Field<Format::unorm4> animation_mask3{};
-        Field<Format::word_uint> wg_collision_mask_input{};
-        Field<Format::half4> velocity_output{};
-        Field<Format::byte_uint> collision0_output{};
-        float time_in_seconds{};
+
         Collider collider[8]{};
         int collider_count{};
         const DistanceOp* ops_collide{};
         const Particle* part{};
+
         float reciprocal_timestep{};
+        float time_in_seconds{};
     };
 
     struct CollisionBoundariesParameters {
-
         Field<Format::byte_uint> collision_input{};
+
         Field<Format::byte_uint> collision_output{};
         Field<Format::half4> velocity_output{};
+
         int offset{};
         unsigned int face_mask = 0x000000ffu;
         unsigned int dir_id{};
@@ -57,11 +64,12 @@ namespace pyro {
     };
 
     struct ExtrapolateParameters {
-
         Field<Format::half4> voxel_input{};
         Field<Format::byte_uint> collision_input{};
         Field<Format::word_uint> wg_collision_mask_8_input{};
+
         Field<Format::half4> voxel_output{};
+
         int upscale = 1;
         float fudge = 0.860000014f;
     };
@@ -824,15 +832,18 @@ namespace pyro {
         groups.voxelization_collider_mask_8_input = grid.voxelization_groups;
         groups.wg_collision_mask_8_output         = grid.collision_groups;
         groups.wg_collision_mask_16_output        = grid.collision_tiles;
-        groups.time_in_seconds                    = time;
-        groups.size                               = grid.size;
         groups.collider_count                     = scene.collider_count;
-        groups.bbox_collision_mask                = boundary_mask;
         groups.ops_collide                        = scene.collision_storage.data();
         groups.part                               = scene.particle_storage.data();
+        groups.size                               = grid.size;
+        groups.time_in_seconds                    = time;
+        groups.bbox_collision_mask                = boundary_mask;
         for (int i = 0; i < scene.collider_count; ++i) groups.collider[i] = scene.colliders[i];
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.collision_groups.size.x + 7) / 8, (grid.collision_groups.size.y + 7) / 8, (grid.collision_groups.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), workgroup_collision, groups);
         PrepareCollisionParameters params;
+        params.wg_collision_mask_input = grid.collision_groups;
+        params.velocity_output         = grid.next.velocity;
+        params.collision0_output       = levels[0].obstacles;
         params.animation_sdf_velocity0 = scene.animation_velocity[0];
         params.animation_mask0         = scene.animation_mask[0];
         params.animation_sdf_velocity1 = scene.animation_velocity[1];
@@ -841,14 +852,11 @@ namespace pyro {
         params.animation_mask2         = scene.animation_mask[2];
         params.animation_sdf_velocity3 = scene.animation_velocity[3];
         params.animation_mask3         = scene.animation_mask[3];
-        params.wg_collision_mask_input = grid.collision_groups;
-        params.velocity_output         = grid.next.velocity;
-        params.collision0_output       = levels[0].obstacles;
-        params.time_in_seconds         = time;
         params.collider_count          = scene.collider_count;
         params.ops_collide             = scene.collision_storage.data();
         params.part                    = scene.particle_storage.data();
         params.reciprocal_timestep     = reciprocal_timestep;
+        params.time_in_seconds         = time;
         for (int i = 0; i < scene.collider_count; ++i) params.collider[i] = scene.colliders[i];
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), prepare_collision_kernel, params);
         for (int level = 0; level < static_cast<int>(levels.size()); ++level) {

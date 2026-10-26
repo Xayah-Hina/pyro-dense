@@ -4,14 +4,13 @@
 
 namespace pyro {
     struct VelocityReductionParameters {
-
         Field<Format::half4> velocity_input{};
         Field<Format::half4> reduced_velocity_output{};
+
         float3 reciprocal_size{};
     };
 
     struct VorticityParameters {
-
         Field<Format::half4> velocity_input{};
         Field<Format::half4> vorticity_output{};
     };
@@ -22,9 +21,12 @@ namespace pyro {
         Field<Format::half4> voxel_input{};
         Field<Format::half4> vorticity_small_input{};
         Field<Format::half4> velocity_coarse_input{};
+
         Field<Format::half4> velocity_output{};
+
         int3 size{};
         float dt{};
+
         VorticityConfig config;
     };
 
@@ -231,6 +233,11 @@ namespace pyro {
     struct InjectionParameters {
         Field<Format::half4> velocity_input{};
         Field<Format::half4> voxel_input{};
+
+        Field<Format::half4> velocity_output{};
+        Field<Format::half4> voxel_output{};
+        Field<Format::half1> extra_divergence_output{};
+
         Field<Format::float4> vectorfield_input{};
         Field<Format::half4> animation_sdf_velocity0{};
         Field<Format::half4> animation_sdf_velocity1{};
@@ -240,18 +247,18 @@ namespace pyro {
         Field<Format::unorm4> animation_mask1{};
         Field<Format::unorm4> animation_mask2{};
         Field<Format::unorm4> animation_mask3{};
-        Field<Format::half4> velocity_output{};
-        Field<Format::half4> voxel_output{};
-        Field<Format::half1> extra_divergence_output{};
-        float time_in_seconds{};
+
         Emitter emitter[8]{};
         int emitter_count{};
         const DistanceOp* ops_emit{};
         const Force* forces{};
         const Particle* part{};
+
         int3 num_voxels{};
         float dt{};
+        float time_in_seconds{};
         float3 pressure_offset{};
+
         SourceConfig config;
     };
 
@@ -1209,11 +1216,11 @@ namespace pyro {
         params.ops_emit        = scene.emission_storage.data();
         params.forces          = scene.force_storage.data();
         params.part            = scene.particle_storage.data();
-        params.time_in_seconds = time;
-        params.config          = config;
         params.num_voxels      = grid.size;
         params.dt              = timestep;
+        params.time_in_seconds = time;
         params.pressure_offset = config.pressure_offset;
+        params.config          = config;
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 3) / 4)), ::cuda::block_dims<8, 8, 4>()), inject, params);
     }
     void apply_vorticity(Grid& grid, const VorticityConfig& config, float timestep, ::cuda::stream_ref stream) {
