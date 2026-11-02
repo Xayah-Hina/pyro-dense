@@ -1,4 +1,5 @@
 #include "grid.cuh"
+#include "grid_device.cuh"
 #include <cuda/algorithm>
 #include <cuda/launch>
 #include <stdexcept>
@@ -79,8 +80,9 @@ namespace pyro {
     template void clear_field(Field<Format::unorm1>, float4, ::cuda::stream_ref);
     template void clear_field(Field<Format::unorm4>, float4, ::cuda::stream_ref);
 
-    Grid::Grid(int3 dimensions, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool)
+    Grid::Grid(int3 dimensions, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool, int scale)
         : size(dimensions),
+          upscale(scale),
           group_storage(::cuda::make_buffer<unsigned int>(stream, pool.as_ref(), static_cast<std::size_t>((size.x + 7) / 8) * ((size.y + 7) / 8) * ((size.z + 7) / 8), ::cuda::no_init)),
           tile_storage(::cuda::make_buffer<unsigned int>(stream, pool.as_ref(), static_cast<std::size_t>((size.x + 15) / 16) * ((size.y + 15) / 16) * ((size.z + 15) / 16), ::cuda::no_init)) {
         state.velocity = create_field<Format::half4>(storage[0], size);
@@ -88,20 +90,23 @@ namespace pyro {
         next.velocity  = create_field<Format::half4>(storage[1], size);
         next.scalars   = create_field<Format::half4>(storage[3], size, true);
 
+        if (upscale > 1) {
+            upscaled_scalars[0] = create_field<Format::half4>(storage[8], size * upscale, true);
+            upscaled_scalars[1] = create_field<Format::half4>(storage[9], size * upscale, true);
+        }
         extra_divergence = create_field<Format::half1>(storage[4], size);
 
         velocity_coarse  = create_field<Format::half4>(storage[5], (size + 3) / 4, true);
         vorticity_coarse = create_field<Format::half4>(storage[6], (size + 3) / 4, true);
 
-        voxelization_mask   = create_field<Format::unorm1>(storage[7], (size + 1) / 2, true);
-        voxelization_groups = create_field<Format::unorm1>(storage[8], (size + 7) / 8, true);
+        voxelization_groups = create_field<Format::unorm1>(storage[7], (size + 7) / 8, true);
         collision_groups    = {group_storage.data(), (size + 7) / 8};
         collision_tiles     = {tile_storage.data(), (size + 15) / 16};
-
-        clear_field(voxelization_mask, make_float4(0, 0, 0, 0), stream);
     }
     void initialize_grid(Grid& grid, ::cuda::stream_ref stream) {
         for (auto field : {grid.state.velocity, grid.next.velocity, grid.state.scalars, grid.next.scalars, grid.velocity_coarse, grid.vorticity_coarse}) clear_field(field, make_float4(0, 0, 0, 0), stream);
+        if (grid.upscale > 1)
+            for (auto field : grid.upscaled_scalars) clear_field(field, make_float4(0, 0, 0, 0), stream);
         clear_field(grid.extra_divergence, make_float4(0, 0, 0, 0), stream);
         clear_field(grid.voxelization_groups, make_float4(0, 0, 0, 0), stream);
         clear_field(grid.collision_groups, make_float4(0, 0, 0, 0), stream);

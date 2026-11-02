@@ -7,7 +7,9 @@ namespace pyro {
           collision_storage(execution_stream, memory_pool.as_ref()),
           mask_storage(execution_stream, memory_pool.as_ref()),
           force_storage(execution_stream, memory_pool.as_ref()),
+          particle_force_storage(execution_stream, memory_pool.as_ref()),
           particle_storage(execution_stream, memory_pool.as_ref()),
+          particle_feedback(execution_stream, memory_pool.as_ref()),
           pool(memory_pool),
           stream(execution_stream) {
         static constexpr auto values = [] {
@@ -27,7 +29,9 @@ namespace pyro {
         upload(collision_shapes, collision_storage);
         upload(mask_shapes, mask_storage);
         upload(forces, force_storage);
+        upload(particle_forces, particle_force_storage);
         upload(particles, particle_storage);
+        if (particles.size() > particle_feedback.size()) particle_feedback = ::cuda::make_buffer<ShapeParticleFeedback>(stream, pool.as_ref(), particles.size(), ::cuda::no_init);
     }
     void Scene::upload_curves(int2 size, ::cuda::std::span<const float> values) {
         if (curves.surface != curve_storage.surface || curves.size.x != size.x || curves.size.y != size.y) {

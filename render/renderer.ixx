@@ -1,9 +1,9 @@
 module;
-#include "scene.cuh"
-export module editor.renderer;
+#include <graph.cuh>
+export module render.renderer;
 import std;
 import vulkan;
-export namespace editor {
+export namespace render {
     struct Texture {
         vk::raii::DeviceMemory memory{nullptr};
         vk::raii::Image image{nullptr};
@@ -24,13 +24,22 @@ export namespace editor {
         std::array<float, 4> right{};
         std::array<float, 4> up{};
     };
+    Camera make_camera(const node::Appearance& pose, const node::Domain& domain, const std::array<float, 4>& viewport, float& distance);
     struct Domain {
         std::array<float, 4> minimum{};
-        std::array<float, 4> size{};
+        std::array<float, 3> size{};
+        std::uint32_t colored_smoke{};
+    };
+    struct Lighting {
+        Domain domain;
+        std::array<float, 4> sun;
+        std::array<float, 4> optics;
     };
     struct View {
         Camera camera;
         Domain domain;
+        std::array<float, 4> optics;
+        std::array<float, 4> background;
     };
     struct Volume {
         Texture density;
@@ -41,21 +50,13 @@ export namespace editor {
         vk::raii::QueryPool timestamps{nullptr};
         vk::raii::CommandBuffer commands{nullptr};
         vk::raii::Fence fence{nullptr};
-        vk::raii::Semaphore acquired{nullptr};
         Texture hdr;
+        Texture color;
         bool in_flight{};
-    };
-    struct SwapImage {
-        vk::Image image;
-        vk::raii::ImageView view{nullptr};
-        vk::raii::Semaphore finished{nullptr};
-        vk::raii::Fence done{nullptr};
-        bool pending{};
     };
     struct Renderer {
         vk::raii::Context context;
         vk::raii::Instance instance{nullptr};
-        vk::raii::SurfaceKHR surface{nullptr};
         vk::raii::PhysicalDevice physical{nullptr};
         vk::raii::Device device{nullptr};
         std::uint32_t queue_family{};
@@ -71,25 +72,25 @@ export namespace editor {
         vk::raii::Pipeline composite_pipeline{nullptr};
         std::array<Volume, 2> volumes;
         std::array<Frame, 2> frames;
-        vk::raii::SwapchainKHR swapchain{nullptr};
-        std::vector<SwapImage> images;
         vk::Extent2D extent;
         vk::Extent3D lighting_size;
         Domain domain;
+        std::array<float, 4> light_direction{};
+        std::array<float, 4> light_optics{};
         std::uint64_t render_serial{};
         std::uint64_t completed_frames{};
         double total_gpu_ms{};
         float timestamp_period{};
         std::uint64_t timestamp_mask{};
         std::array<std::uint64_t, 2> last_use{};
-        bool resize_requested{};
 
-        Renderer(void* window, unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const SceneConfig& scene);
+        Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const node::Domain& scene, bool presentation = false);
         Renderer(const Renderer&)            = delete;
         Renderer& operator=(const Renderer&) = delete;
+        void set_domain(const node::Domain& scene);
         void collect();
         void wait();
         void resize(unsigned int width, unsigned int height);
-        void draw(const Camera& camera, unsigned int volume_slot, std::uint64_t publication);
+        unsigned int draw(const Camera& camera, unsigned int volume_slot, std::uint64_t publication, const node::Appearance& appearance);
     };
 }

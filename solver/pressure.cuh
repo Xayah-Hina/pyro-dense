@@ -7,8 +7,20 @@
 namespace pyro {
 
     struct PressureConfig {
-        int coarse_iterations{12};
-        float omega{1.f};
+        int solve_iterations{24};
+        int projection_iterations{1};
+        int multigrid_cycles{1};
+        int sor_iterations{1};
+        int correction_iterations{3};
+        float smooth_weight{1.f};
+        float solve_weight{1.f};
+        float sor_weight{1.f};
+        float hourglass_filter_strength{};
+        bool reuse_solution{};
+        bool prevent_velocity_leakage{};
+        float collider_removal_amplifier{.86f};
+
+        bool operator==(const PressureConfig&) const = default;
     };
 
     struct PressureLevel {
@@ -33,8 +45,11 @@ namespace pyro {
         ::cuda::stream_ref stream;
 
         std::vector<FieldStorage> storage;
+        FieldStorage accumulated_storage;
+        Field<Format::half1> accumulated;
 
-        std::array<cudaGraphExec_t, 2> graphs{};
+        std::array<cudaGraphExec_t, 4> graphs{};
+        bool solution_parity{};
         cudaSurfaceObject_t first_velocity{};
         unsigned int captured_boundary_mask{};
         PressureConfig captured_config;

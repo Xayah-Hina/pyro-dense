@@ -71,6 +71,6 @@ namespace pyro {
         float4 modulation_constant_amplitude{};
     };
 
-    void finalize_scalars(Grid& grid, const Scene& scene, const OutputConfig& config, float timestep, float time, ::cuda::stream_ref stream);
+    void finalize_scalars(Grid& grid, const Scene& scene, const OutputConfig& config, Field<Format::half4> velocity, float frames_per_second, float time, bool fast_upscaler, ::cuda::stream_ref stream);
 }
 #endif

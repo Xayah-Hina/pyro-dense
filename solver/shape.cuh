@@ -1,5 +1,6 @@
 #ifndef PYRO_SHAPE_CUH
 #define PYRO_SHAPE_CUH
+#include "grid_device.cuh"
 #include "scene.cuh"
 namespace pyro {
     __device__ __forceinline__ float hash_in4_d_out1_d(uint4 q) {
@@ -24,8 +25,10 @@ namespace pyro {
         return to_float4(-to_float3(q), q.w);
     }
     __device__ __forceinline__ float3 qrot(float3 p, float4 q) {
-
-        return p + 2.0f * cross(to_float3(q), cross(to_float3(q), p) + q.w * p);
+        float3 t = make_float3(__fmaf_rn(q.y, p.z, -__fmul_rn(q.z, p.y)), __fmaf_rn(q.z, p.x, -__fmul_rn(q.x, p.z)), __fmaf_rn(q.x, p.y, -__fmul_rn(q.y, p.x)));
+        t        = make_float3(__fmaf_rn(q.w, p.x, t.x), __fmaf_rn(q.w, p.y, t.y), __fmaf_rn(q.w, p.z, t.z));
+        float3 v = make_float3(__fmaf_rn(q.y, t.z, -__fmul_rn(q.z, t.y)), __fmaf_rn(q.z, t.x, -__fmul_rn(q.x, t.z)), __fmaf_rn(q.x, t.y, -__fmul_rn(q.y, t.x)));
+        return make_float3(__fmaf_rn(2.f, v.x, p.x), __fmaf_rn(2.f, v.y, p.y), __fmaf_rn(2.f, v.z, p.z));
     }
     __device__ __forceinline__ float signed_distance_box(float3 p, float3 b) {
         float3 d = abs(p) - b;
@@ -66,7 +69,7 @@ namespace pyro {
             float k  = op.params[0];
 
             float h = max(k - abs(d1 - d2), 0.0f);
-            dist    = min(d1, d2) - h * h * 0.25f / k;
+            dist    = __fmaf_rn(__fmul_rn(h, h) / k, -0.25f, min(d1, d2));
         } else if (op.type == 202) {
             dist = max(-input2 + 3.0f + op.params[3], input1);
         } else if (op.type == 203) {
@@ -75,7 +78,7 @@ namespace pyro {
             float k_2  = op.params[0];
 
             float h_2 = max(k_2 - abs(-d1_2 - d2_2), 0.0f);
-            dist      = max(-d1_2, d2_2) + h_2 * h_2 * 0.25f / k_2;
+            dist      = __fmaf_rn(__fmul_rn(h_2, h_2) / k_2, 0.25f, max(-d1_2, d2_2));
         } else if (op.type == 204) {
             dist = max(input1, input2);
         } else if (op.type == 205) {
@@ -84,7 +87,7 @@ namespace pyro {
             float k_3  = op.params[0];
 
             float h_3 = max(k_3 - abs(d1_3 - d2_3), 0.0f);
-            dist      = max(d1_3, d2_3) + h_3 * h_3 * 0.25f / k_3;
+            dist      = __fmaf_rn(__fmul_rn(h_3, h_3) / k_3, 0.25f, max(d1_3, d2_3));
         } else if (op.type == 206) {
 
             dist = input1 - (smoothstep(-op.params[0] * 0.5f, op.params[0] * 0.5f, input2 + op.params[3]) - 0.5f) * op.params[2];

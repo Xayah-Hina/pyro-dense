@@ -96,6 +96,31 @@ namespace pyro {
     static_assert(sizeof(Emitter) == 176);
     static_assert(sizeof(Collider) == 48);
 
+    struct SceneQueries {
+        Field<Format::float4> vector_field;
+        Field<Format::half4> animation_sdf_velocity0;
+        Field<Format::half4> animation_sdf_velocity1;
+        Field<Format::half4> animation_sdf_velocity2;
+        Field<Format::half4> animation_sdf_velocity3;
+        Field<Format::unorm4> animation_mask0;
+        Field<Format::unorm4> animation_mask1;
+        Field<Format::unorm4> animation_mask2;
+        Field<Format::unorm4> animation_mask3;
+        const DistanceOp* shape_ops{};
+        const Force* forces{};
+        const Particle* particles{};
+        float time{};
+    };
+
+    struct alignas(16) ShapeParticleFeedback {
+        float3 position;
+        float collision;
+        float3 normal;
+        float unused0;
+        float3 velocity;
+        float unused1;
+    };
+    static_assert(sizeof(ShapeParticleFeedback) == 48);
     struct Scene {
         std::array<Emitter, 8> emitters{};
         int emitter_count{};
@@ -107,13 +132,17 @@ namespace pyro {
         std::vector<DistanceOp> collision_shapes;
         std::vector<DistanceOp> mask_shapes;
         std::vector<Force> forces;
+        std::vector<Force> particle_forces;
         std::vector<Particle> particles;
 
         ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> emission_storage;
         ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> collision_storage;
         ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> mask_storage;
         ::cuda::buffer<Force, ::cuda::mr::device_accessible> force_storage;
+        ::cuda::buffer<Force, ::cuda::mr::device_accessible> particle_force_storage;
         ::cuda::buffer<Particle, ::cuda::mr::device_accessible> particle_storage;
+
+        ::cuda::buffer<ShapeParticleFeedback, ::cuda::mr::device_accessible> particle_feedback;
 
         Field<Format::float1> curves;
         Field<Format::float4> vector_field;

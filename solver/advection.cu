@@ -1,4 +1,6 @@
 #include "advection.cuh"
+#include "grid_device.cuh"
+#include <cmath>
 #include <cuda/launch>
 
 namespace pyro {
@@ -21,12 +23,6 @@ namespace pyro {
         AdvectionConfig config;
     };
 
-    struct DiffusionParameters {
-        Field<Format::half4> input{};
-        Field<Format::half4> output{};
-        int upper_bound{};
-        DiffusionConfig config;
-    };
 
     __device__ __forceinline__ float3 multiply_add(float3 a, float3 b, float3 c) {
         return make_float3(__fmaf_rn(a.x, b.x, c.x), __fmaf_rn(a.y, b.y, c.y), __fmaf_rn(a.z, b.z, c.z));
@@ -704,6 +700,38 @@ namespace pyro {
         return smoothstep(0.0f, 0.05f, dist);
     }
 
+    template <bool velocity_cubic, bool voxel_cubic, bool upscaling = false>
+    __device__ __forceinline__ void advect_texture(const AdvectParameters& params, int3 index, float3 base_uvw, float3 v) {
+        if constexpr (!upscaling) {
+            float3 advected_velocity;
+            if constexpr (velocity_cubic) advected_velocity = advect_resample_velocity_cubic_texture(params, base_uvw - (1.0f * v * params.dt_scaled));
+            else advected_velocity = to_float3(sample_linear(params.velocity_input, base_uvw - (1.0f * v * params.dt_scaled)));
+
+            advected_velocity = multiply_add(to_float3(-advect_boundary_damping(params, base_uvw - (1.0f * v * params.dt_scaled))), advected_velocity, advected_velocity);
+            store(params.velocity_output, index, to_float4(advected_velocity, 0.0f));
+        }
+
+        float4 advected_voxel;
+        if constexpr (!voxel_cubic) advected_voxel = advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.dt_scaled));
+        else if (params.config.colored_smoke_mode) {
+            advected_voxel = advect_resample_voxel_cubic_texture(params, base_uvw - (1.0f * v * params.dt_scaled));
+        } else {
+            {
+                auto selected    = xw(advect_resample_voxel_cubic_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
+                advected_voxel.x = selected.x;
+                advected_voxel.w = selected.y;
+            }
+            {
+                auto selected    = yz(advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
+                advected_voxel.y = selected.x;
+                advected_voxel.z = selected.y;
+            }
+        }
+
+        store(params.voxel_output, index, advected_voxel);
+    }
+
+    template <bool velocity_cubic, bool voxel_cubic, int backtrace_order, bool upscaling = false>
     __global__ __launch_bounds__(512) void advect_kernel(AdvectParameters params) {
         __shared__ int3 min_bounds;
         __shared__ int3 max_bounds;
@@ -721,166 +749,156 @@ namespace pyro {
 
         float3 trace_v1 = (xyz(sample_linear(params.velocity_input, base_uvw)));
 
-        float3 trace_v2 = (xyz(sample_linear(params.velocity_input, multiply_add(to_float3(-.5f), multiply_add(trace_v1, params.dt_scaled, to_float3(0.f)), base_uvw))));
-        float3 trace_v3 = (xyz(sample_linear(params.velocity_input, multiply_add(to_float3(-.5f), multiply_add(trace_v2, params.dt_scaled, to_float3(0.f)), base_uvw))));
-        float3 trace_v4 = (xyz(sample_linear(params.velocity_input, base_uvw - (1.0f * trace_v3 * params.dt_scaled))));
-        float3 v        = ((trace_v1 + 2 * trace_v2 + 2 * trace_v3 + trace_v4) / 6.0f);
+        if constexpr (upscaling && !velocity_cubic && !voxel_cubic && backtrace_order != 0) {
+            float3 sum;
+            float weight;
+            if constexpr (backtrace_order == 1) {
+                auto position = make_float3(__fmaf_rn(-trace_v1.x, params.dt_scaled.x, base_uvw.x), __fmaf_rn(-trace_v1.y, params.dt_scaled.y, base_uvw.y), __fmaf_rn(-trace_v1.z, params.dt_scaled.z, base_uvw.z));
+                auto trace_v2 = xyz(sample_linear(params.velocity_input, position));
+                sum           = trace_v1 + trace_v2;
+                weight        = .5f;
+            } else {
+                auto midpoint = [&](float3 velocity) { return make_float3(__fmaf_rn(-.5f, __fmul_rn(velocity.x, params.dt_scaled.x), base_uvw.x), __fmaf_rn(-.5f, __fmul_rn(velocity.y, params.dt_scaled.y), base_uvw.y), __fmaf_rn(-.5f, __fmul_rn(velocity.z, params.dt_scaled.z), base_uvw.z)); };
+                auto trace_v2 = xyz(sample_linear(params.velocity_input, midpoint(trace_v1)));
+                auto trace_v3 = xyz(sample_linear(params.velocity_input, midpoint(trace_v2)));
+                auto position = make_float3(__fmaf_rn(-trace_v3.x, params.dt_scaled.x, base_uvw.x), __fmaf_rn(-trace_v3.y, params.dt_scaled.y, base_uvw.y), __fmaf_rn(-trace_v3.z, params.dt_scaled.z, base_uvw.z));
+                auto trace_v4 = xyz(sample_linear(params.velocity_input, position));
+                sum           = make_float3(__fadd_rn(__fmaf_rn(trace_v3.x, 2.f, __fmaf_rn(trace_v2.x, 2.f, trace_v1.x)), trace_v4.x), __fadd_rn(__fmaf_rn(trace_v3.y, 2.f, __fmaf_rn(trace_v2.y, 2.f, trace_v1.y)), trace_v4.y), __fadd_rn(__fmaf_rn(trace_v3.z, 2.f, __fmaf_rn(trace_v2.z, 2.f, trace_v1.z)), trace_v4.z));
+                weight        = 1.f / 6.f;
+            }
+            auto position = make_float3(__fmaf_rn(-weight, __fmul_rn(sum.x, params.dt_scaled.x), base_uvw.x), __fmaf_rn(-weight, __fmul_rn(sum.y, params.dt_scaled.y), base_uvw.y), __fmaf_rn(-weight, __fmul_rn(sum.z, params.dt_scaled.z), base_uvw.z));
+            store(params.voxel_output, index, advect_resample_voxel_linear_texture(params, position));
+            return;
+        }
 
-        float3 tracing_offset = (to_float3(xyz(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z))) - params.upscale_scale * v * params.dt + params.config.advection_offset);
-        int3 start            = to_int3(floor(tracing_offset));
-
-        atomicMin(&min_bounds.x, start.x);
-        atomicMin(&min_bounds.y, start.y);
-        atomicMin(&min_bounds.z, start.z);
-
-        atomicMax(&max_bounds.x, start.x);
-        atomicMax(&max_bounds.y, start.y);
-        atomicMax(&max_bounds.z, start.z);
-        __syncthreads();
-
-        int3 s = ((max_bounds + 2) - (min_bounds - 1) + 1);
-        int c  = s.x * s.y * s.z;
-
-        if (c <= (8 * 512 - 4)) {
-
-            int3 actual_min_bounds = (min_bounds - 1);
-
-            float rxy = 1.0f / float(s.x * s.y);
-            float rx  = 1.0f / float(s.x);
+        float3 v = trace_v1;
+        if constexpr (backtrace_order != 0) {
+            if constexpr (backtrace_order == 1) {
+                auto trace_v2 = xyz(sample_linear(params.velocity_input, base_uvw - (1.f * trace_v1 * params.dt_scaled)));
+                v             = (trace_v1 + trace_v2) / 2.f;
+            } else {
+                float3 trace_v2 = (xyz(sample_linear(params.velocity_input, multiply_add(to_float3(-.5f), multiply_add(trace_v1, params.dt_scaled, to_float3(0.f)), base_uvw))));
+                float3 trace_v3 = (xyz(sample_linear(params.velocity_input, multiply_add(to_float3(-.5f), multiply_add(trace_v2, params.dt_scaled, to_float3(0.f)), base_uvw))));
+                float3 trace_v4 = (xyz(sample_linear(params.velocity_input, base_uvw - (1.0f * trace_v3 * params.dt_scaled))));
+                v               = ((trace_v1 + 2 * trace_v2 + 2 * trace_v3 + trace_v4) / 6.0f);
+            }
+        }
+        if constexpr (velocity_cubic || voxel_cubic) {
 
             float3 tracing_offset = (to_float3(xyz(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z))) - params.upscale_scale * v * params.dt + params.config.advection_offset);
             int3 start            = to_int3(floor(tracing_offset));
-            float3 t              = (fract(tracing_offset));
 
-            int3 id = (start - (min_bounds - 1));
-            int idx = id.z * s.x * s.y + id.y * s.x + id.x;
+            atomicMin(&min_bounds.x, start.x);
+            atomicMin(&min_bounds.y, start.y);
+            atomicMin(&min_bounds.z, start.z);
 
-            for (int iter = 0; iter < 8; iter++) {
-                int idx = iter * 512 + int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
-                if (idx < c) {
+            atomicMax(&max_bounds.x, start.x);
+            atomicMax(&max_bounds.y, start.y);
+            atomicMax(&max_bounds.z, start.z);
+            __syncthreads();
 
-                    int z        = int((idx + 0.5f) * rxy);
-                    int plane_xy = idx - s.x * s.y * z;
+            int3 s = ((max_bounds + 2) - (min_bounds - 1) + 1);
+            int c  = s.x * s.y * s.z;
 
-                    int y = int((plane_xy + 0.5f) * rx);
-                    int x = plane_xy - s.x * y;
+            if (c <= (8 * 512 - 4)) {
 
-                    int3 local_index = (actual_min_bounds + make_int3(x, y, z));
-                    int3 voxel_coord = (8 * (index / 8) + local_index);
+                int3 actual_min_bounds = (min_bounds - 1);
 
-                    float3 q            = (xyz(load(params.velocity_input, clamp(voxel_coord, to_int3(0), params.num_velocity_voxels - 1))));
-                    shared_inputs1[idx] = pack_half(xy(q));
-                    shared_inputs2[idx] = pack_half(make_float2(q.z, 0.0f));
+                float rxy = 1.0f / float(s.x * s.y);
+                float rx  = 1.0f / float(s.x);
+
+                float3 tracing_offset = (to_float3(xyz(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z))) - params.upscale_scale * v * params.dt + params.config.advection_offset);
+                int3 start            = to_int3(floor(tracing_offset));
+                float3 t              = (fract(tracing_offset));
+
+                int3 id = (start - (min_bounds - 1));
+                int idx = id.z * s.x * s.y + id.y * s.x + id.x;
+
+                if constexpr (!upscaling) {
+                    if constexpr (velocity_cubic) {
+                        for (int iter = 0; iter < 8; iter++) {
+                            int idx = iter * 512 + int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
+                            if (idx < c) {
+
+                                int z        = int((idx + 0.5f) * rxy);
+                                int plane_xy = idx - s.x * s.y * z;
+
+                                int y = int((plane_xy + 0.5f) * rx);
+                                int x = plane_xy - s.x * y;
+
+                                int3 local_index = (actual_min_bounds + make_int3(x, y, z));
+                                int3 voxel_coord = (8 * (index / 8) + local_index);
+
+                                float3 q            = (xyz(load(params.velocity_input, clamp(voxel_coord, to_int3(0), params.num_velocity_voxels - 1))));
+                                shared_inputs1[idx] = pack_half(xy(q));
+                                shared_inputs2[idx] = pack_half(make_float2(q.z, 0.0f));
+                            }
+                        }
+                        __syncthreads();
+
+                        float3 advected_velocity = (advect_resample_velocity_cubic_shared(params, shared_inputs1, shared_inputs2, idx, t, s));
+                        advected_velocity        = multiply_add(to_float3(-advect_boundary_damping(params, base_uvw - (1.0f * v * params.dt_scaled))), advected_velocity, advected_velocity);
+                        store(params.velocity_output, index, to_float4(advected_velocity, 0.0f));
+                        __syncthreads();
+
+                    } else {
+                        auto velocity = to_float3(sample_linear(params.velocity_input, base_uvw - (1.0f * v * params.dt_scaled)));
+                        velocity      = multiply_add(to_float3(-advect_boundary_damping(params, base_uvw - (1.0f * v * params.dt_scaled))), velocity, velocity);
+                        store(params.velocity_output, index, to_float4(velocity, 0.f));
+                    }
                 }
-            }
-            __syncthreads();
+                if constexpr (voxel_cubic) {
+                    for (int iter = 0; iter < 8; iter++) {
+                        int idx = iter * 512 + int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
+                        if (idx < c) {
+                            int z        = int((idx + 0.5f) * rxy);
+                            int plane_xy = idx - s.x * s.y * z;
 
-            float3 advected_velocity = (advect_resample_velocity_cubic_shared(params, shared_inputs1, shared_inputs2, idx, t, s));
-            advected_velocity        = multiply_add(to_float3(-advect_boundary_damping(params, base_uvw - (1.0f * v * params.dt_scaled))), advected_velocity, advected_velocity);
-            store(params.velocity_output, index, to_float4(advected_velocity, 0.0f));
-            __syncthreads();
+                            int y = int((plane_xy + 0.5f) * rx);
+                            int x = plane_xy - s.x * y;
 
-            for (int iter = 0; iter < 8; iter++) {
-                int idx = iter * 512 + int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
-                if (idx < c) {
-                    int z        = int((idx + 0.5f) * rxy);
-                    int plane_xy = idx - s.x * s.y * z;
+                            int3 local_index = (actual_min_bounds + make_int3(x, y, z));
+                            int3 voxel_coord = (8 * (index / 8) + local_index);
 
-                    int y = int((plane_xy + 0.5f) * rx);
-                    int x = plane_xy - s.x * y;
+                            float4 q = (load(params.voxel_input, voxel_coord));
+                            if (any(less(voxel_coord, to_int3(0))) || any(greater_equal(voxel_coord, params.num_voxel_voxels))) q = to_float4(0.0f);
+                            shared_inputs1[idx] = pack_half(yz(q));
+                            shared_inputs2[idx] = pack_half(xw(q));
+                        }
+                    }
+                    __syncthreads();
 
-                    int3 local_index = (actual_min_bounds + make_int3(x, y, z));
-                    int3 voxel_coord = (8 * (index / 8) + local_index);
+                    float4 advected_voxel;
+                    if (params.config.colored_smoke_mode) {
+                        advected_voxel = zxyw(advect_resample_voxel_cubic_shared(params, shared_inputs1, shared_inputs2, idx, t, s));
+                    } else {
+                        {
+                            auto selected    = advect_resample_smoke_flames_cubic_shared(params, shared_inputs2, idx, t, s);
+                            advected_voxel.x = selected.x;
+                            advected_voxel.w = selected.y;
+                        }
+                        {
+                            auto selected    = yz(advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
+                            advected_voxel.y = selected.x;
+                            advected_voxel.z = selected.y;
+                        }
+                    }
 
-                    float4 q = (load(params.voxel_input, voxel_coord));
-                    if (any(less(voxel_coord, to_int3(0))) || any(greater_equal(voxel_coord, params.num_voxel_voxels))) q = to_float4(0.0f);
-                    shared_inputs1[idx] = pack_half(yz(q));
-                    shared_inputs2[idx] = pack_half(xw(q));
+                    store(params.voxel_output, index, advected_voxel);
+                } else {
+                    store(params.voxel_output, index, advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
                 }
-            }
-            __syncthreads();
 
-            float4 advected_voxel;
-            if (params.config.colored_smoke_mode) {
-                advected_voxel = zxyw(advect_resample_voxel_cubic_shared(params, shared_inputs1, shared_inputs2, idx, t, s));
             } else {
-                {
-                    auto selected    = advect_resample_smoke_flames_cubic_shared(params, shared_inputs2, idx, t, s);
-                    advected_voxel.x = selected.x;
-                    advected_voxel.w = selected.y;
-                }
-                {
-                    auto selected    = yz(advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
-                    advected_voxel.y = selected.x;
-                    advected_voxel.z = selected.y;
-                }
-            }
 
-            store(params.voxel_output, index, advected_voxel);
+                advect_texture<velocity_cubic, voxel_cubic, upscaling>(params, index, base_uvw, v);
+            }
         } else {
-
-            float3 advected_velocity = (advect_resample_velocity_cubic_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
-
-            advected_velocity = multiply_add(to_float3(-advect_boundary_damping(params, base_uvw - (1.0f * v * params.dt_scaled))), advected_velocity, advected_velocity);
-            store(params.velocity_output, index, to_float4(advected_velocity, 0.0f));
-
-            float4 advected_voxel;
-            if (params.config.colored_smoke_mode) {
-                advected_voxel = advect_resample_voxel_cubic_texture(params, base_uvw - (1.0f * v * params.dt_scaled));
-            } else {
-                {
-                    auto selected    = xw(advect_resample_voxel_cubic_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
-                    advected_voxel.x = selected.x;
-                    advected_voxel.w = selected.y;
-                }
-                {
-                    auto selected    = yz(advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
-                    advected_voxel.y = selected.x;
-                    advected_voxel.z = selected.y;
-                }
-            }
-
-            store(params.voxel_output, index, advected_voxel);
+            advect_texture<false, false, upscaling>(params, index, base_uvw, v);
         }
     }
 
-    template <int axis>
-    __global__ void diffuse_kernel(DiffusionParameters params) {
-        __shared__ uint2 values[axis == 2 ? 16 : 8][axis == 1 ? 16 : 8][axis == 0 ? 16 : 8];
-        __shared__ uint2 weights[5];
-        uint3 local         = make_uint3(threadIdx.x, threadIdx.y, threadIdx.z);
-        int3 index          = make_int3(blockIdx.x * 8 + threadIdx.x, blockIdx.y * 8 + threadIdx.y, blockIdx.z * 8 + threadIdx.z);
-        unsigned int thread = threadIdx.x + 8 * (threadIdx.y + 8 * threadIdx.z);
-        for (int i = 0; i <= 1; ++i) {
-            int3 input = index;
-            component(input, axis) += -4 + 8 * i;
-            uint3 tile = local;
-            component(tile, axis) += 8 * i;
-            if (i * 8 < 4 && component(input, axis) < 0) values[tile.z][tile.y][tile.x] = make_uint2(0, 0);
-            else if (i * 8 > 4 && component(input, axis) >= params.upper_bound) values[tile.z][tile.y][tile.x] = make_uint2(0, 0);
-            else {
-                float4 value                   = load(params.input, input);
-                values[tile.z][tile.y][tile.x] = make_uint2(pack_half(to_float2(value)), pack_half(swizzle<2, 3>(value)));
-            }
-        }
-        if (thread < 5) {
-            float4 weight   = params.config.reciprocal_total_weight * exp(float(thread * thread) * params.config.negative_reciprocal_half_sigma_squared);
-            weights[thread] = make_uint2(pack_half(to_float2(weight)), pack_half(swizzle<2, 3>(weight)));
-        }
-        __threadfence_block();
-        __syncthreads();
-        float4 sum = make_float4(0, 0, 0, 0);
-        for (int i = -4; i <= 4; ++i) {
-            uint3 tile = local;
-            component(tile, axis) += 4 + i;
-            uint2 weight = weights[abs(i)];
-            uint2 value  = values[tile.z][tile.y][tile.x];
-            sum += to_float4(unpack_half(weight.x), unpack_half(weight.y)) * to_float4(unpack_half(value.x), unpack_half(value.y));
-        }
-        store(params.output, index, sum);
-    }
-
-    void advect(Grid& grid, const AdvectionConfig& config, float timestep, ::cuda::stream_ref stream) {
+    void advect(Grid& grid, const AdvectionConfig& config, float timestep, float voxel_size, bool fast_upscaler, ::cuda::stream_ref stream) {
         AdvectParameters params;
         params.velocity_input          = grid.state.velocity;
         params.voxel_input             = grid.next.scalars;
@@ -888,18 +906,40 @@ namespace pyro {
         params.voxel_output            = grid.state.scalars;
         params.num_velocity_voxels     = grid.size;
         params.num_voxel_voxels        = grid.size;
-        params.dt                      = timestep * 100.f;
-        params.dt_scaled               = to_float3(params.dt) / to_float3(grid.size);
-        params.uvw_scale               = to_float3(1.f) / to_float3(grid.size);
-        params.advection_offset_scaled = config.advection_offset / to_float3(grid.size);
+        double dt_scaled = static_cast<double>(timestep) * 100.0;
+        std::array<double, 3> offset{static_cast<double>(config.advection_offset.x) * timestep / voxel_size, static_cast<double>(config.advection_offset.y) * timestep / voxel_size, static_cast<double>(config.advection_offset.z) * timestep / voxel_size};
+        params.dt                      = static_cast<float>(dt_scaled);
+        params.dt_scaled               = make_float3(static_cast<float>(dt_scaled * (1.0 / grid.size.x)), static_cast<float>(dt_scaled * (1.0 / grid.size.y)), static_cast<float>(dt_scaled * (1.0 / grid.size.z)));
+        params.uvw_scale               = make_float3(static_cast<float>(1.0 / grid.size.x), static_cast<float>(1.0 / grid.size.y), static_cast<float>(1.0 / grid.size.z));
+        params.advection_offset_scaled = make_float3(static_cast<float>(offset[0] / grid.size.x), static_cast<float>(offset[1] / grid.size.y), static_cast<float>(offset[2] / grid.size.z));
         params.config                  = config;
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), advect_kernel, params);
-    }
-    void diffuse(Grid& grid, const std::array<DiffusionConfig, 3>& config, ::cuda::stream_ref stream) {
-        dim3 blocks((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8);
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), diffuse_kernel<0>, DiffusionParameters{grid.state.scalars, grid.next.scalars, grid.size.x, config[0]});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), diffuse_kernel<1>, DiffusionParameters{grid.next.scalars, grid.state.scalars, grid.size.y, config[1]});
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), diffuse_kernel<2>, DiffusionParameters{grid.state.scalars, grid.next.scalars, grid.size.z, config[2]});
-        std::swap(grid.state.scalars, grid.next.scalars);
+        params.config.advection_offset = make_float3(static_cast<float>(offset[0]), static_cast<float>(offset[1]), static_cast<float>(offset[2]));
+        auto launch                    = [&]<bool velocity_cubic, bool voxel_cubic, bool upscaling>() {
+            auto configuration = ::cuda::make_config(::cuda::grid_dims(dim3((params.num_voxel_voxels.x + 7) / 8, (params.num_voxel_voxels.y + 7) / 8, (params.num_voxel_voxels.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>());
+            switch (config.backtrace_order) {
+            case 0: ::cuda::launch(stream, configuration, advect_kernel<velocity_cubic, voxel_cubic, 0, upscaling>, params); break;
+            case 1: ::cuda::launch(stream, configuration, advect_kernel<velocity_cubic, voxel_cubic, 1, upscaling>, params); break;
+            case 2: ::cuda::launch(stream, configuration, advect_kernel<velocity_cubic, voxel_cubic, 2, upscaling>, params); break;
+            }
+        };
+        auto dispatch = [&]<bool upscaling>() {
+            if (config.velocity_interpolation == 1) {
+                if (config.voxel_interpolation == 1) launch.template operator()<true, true, upscaling>();
+                else launch.template operator()<true, false, upscaling>();
+            } else {
+                if (config.voxel_interpolation == 1) launch.template operator()<false, true, upscaling>();
+                else launch.template operator()<false, false, upscaling>();
+            }
+        };
+        dispatch.template operator()<false>();
+        if (grid.upscale > 1 && !fast_upscaler) {
+            params.voxel_input           = grid.upscaled_scalars[1];
+            params.voxel_output          = grid.upscaled_scalars[0];
+            params.num_voxel_voxels      = grid.upscaled_scalars[0].size;
+            params.upscale_scale         = static_cast<float>(grid.upscale);
+            params.inverse_upscale_scale = 1.f / params.upscale_scale;
+            params.config.advection_offset = make_float3(static_cast<float>(grid.upscale * offset[0]), static_cast<float>(grid.upscale * offset[1]), static_cast<float>(grid.upscale * offset[2]));
+            dispatch.template operator()<true>();
+        }
     }
 }

@@ -5,8 +5,9 @@
 namespace pyro {
     struct SourceConfig {
         int advection_mode = 3;
+        bool colored_smoke_mode{};
 
-        float buoyancy        = 0.400000006f;
+        float buoyancy = 0.400000006f;
         float smoke_weight{};
         float fuel_weight{};
         float overall_gravity = 0.0500000007f;
@@ -21,11 +22,11 @@ namespace pyro {
         float wind_chaos{};
         float3 wind_randomization = make_float3(0.200000003f, 1.0f, 0.0f);
 
-        float temperature_cooling    = 0.993592918f;
+        float temperature_cooling = 0.993592918f;
         float smoke_dissipation{};
-        float smoke_dissipation_rate  = 0.997193694f;
+        float smoke_dissipation_rate = 0.997193694f;
         float fuel_dissipation{};
-        float fuel_dissipation_rate   = 1.0f;
+        float fuel_dissipation_rate = 1.0f;
         float flames_dissipation{};
         float flames_dissipation_rate = 1.0f;
 
@@ -68,7 +69,7 @@ namespace pyro {
         float vorticity_ramp                    = 999.999939f;
     };
 
-    void apply_sources(Grid& grid, const Scene& scene, const SourceConfig& config, float timestep, float time, ::cuda::stream_ref stream);
+    void apply_sources(Grid& grid, const Scene& scene, const SourceConfig& config, float timestep, float time, bool fast_upscaler, ::cuda::stream_ref stream);
     void apply_vorticity(Grid& grid, const VorticityConfig& config, float timestep, ::cuda::stream_ref stream);
 }
 #endif

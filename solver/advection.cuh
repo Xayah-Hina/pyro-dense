@@ -8,13 +8,11 @@ namespace pyro {
         bool colored_smoke_mode{};
         bool limit_voxels{};
         bool limit_velocity{};
-    };
-    struct DiffusionConfig {
-        float4 negative_reciprocal_half_sigma_squared = make_float4(-49.9999962f, -6.32484484f, -49.9999962f, -49.9999962f);
-        float4 reciprocal_total_weight                = make_float4(1.0f, 0.996430337f, 1.0f, 1.0f);
+        int velocity_interpolation{1};
+        int voxel_interpolation{1};
+        int backtrace_order{2};
     };
 
-    void advect(Grid& grid, const AdvectionConfig& config, float timestep, ::cuda::stream_ref stream);
-    void diffuse(Grid& grid, const std::array<DiffusionConfig, 3>& config, ::cuda::stream_ref stream);
+    void advect(Grid& grid, const AdvectionConfig& config, float timestep, float voxel_size, bool fast_upscaler, ::cuda::stream_ref stream);
 }
 #endif

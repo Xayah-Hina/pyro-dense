@@ -1,15 +1,8 @@
 #include "collision.cuh"
 #include <cuda/launch>
 
-#include "shape.cuh"
+#include "scene_device.cuh"
 namespace pyro {
-    struct CollisionReduceParameters {
-        Field<Format::unorm1> input_2x2x2_input{};
-        Field<Format::unorm1> output_8x8x8_output{};
-
-        float3 isize{};
-    };
-
     struct WorkgroupCollisionParameters {
         Field<Format::unorm1> voxelization_collider_mask_8_input{};
 
@@ -74,87 +67,7 @@ namespace pyro {
         float fudge = 0.860000014f;
     };
 
-    __global__ void collision_reduce(CollisionReduceParameters params) {
-
-        uint3 gid  = (make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z));
-        float mask = 0.0f;
-        mask += sample_linear(params.input_2x2x2_input, to_float3(gid + make_uint3(0, 0, 0)) * params.isize).x;
-        mask += sample_linear(params.input_2x2x2_input, to_float3(gid + make_uint3(1, 0, 0)) * params.isize).x;
-        mask += sample_linear(params.input_2x2x2_input, to_float3(gid + make_uint3(0, 1, 0)) * params.isize).x;
-        mask += sample_linear(params.input_2x2x2_input, to_float3(gid + make_uint3(1, 1, 0)) * params.isize).x;
-        mask += sample_linear(params.input_2x2x2_input, to_float3(gid + make_uint3(0, 0, 1)) * params.isize).x;
-        mask += sample_linear(params.input_2x2x2_input, to_float3(gid + make_uint3(1, 0, 1)) * params.isize).x;
-        mask += sample_linear(params.input_2x2x2_input, to_float3(gid + make_uint3(0, 1, 1)) * params.isize).x;
-        mask += sample_linear(params.input_2x2x2_input, to_float3(gid + make_uint3(1, 1, 1)) * params.isize).x;
-
-        if (mask != 0.0f) store(params.output_8x8x8_output, to_int3(gid / 2), make_float4(1, 0, 0, 0));
-    }
-
     static __device__ const Matrix3 workgroup_collision_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
-
-    static __device__ __forceinline__ float workgroup_collision_signed_distance_particles_impact(const WorkgroupCollisionParameters& params, float3 p, int part_offset, int part_count) {
-        float dist = 1e9f;
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            if (params.part[i].impact_size <= 0.0f) continue;
-            float3 part_pos = params.part[i].impact_position;
-            dist            = min(dist, length(part_pos - p) - params.part[i].impact_size);
-        }
-        return dist;
-    }
-    static __device__ __forceinline__ float workgroup_collision_signed_distance_particles(const WorkgroupCollisionParameters& params, float3 p, int part_offset, int part_count) {
-        float dist = 1e9f;
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos = params.part[i].position;
-
-            dist = min(dist, length(part_pos - p) - params.part[i].size);
-        }
-        return dist;
-    }
-    static __device__ __forceinline__ float workgroup_collision_signed_distance_particles_capsule(const WorkgroupCollisionParameters& params, float3 p, int part_offset, int part_count, float stretching) {
-        float dist = 1e9f;
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos  = params.part[i].position;
-            float3 part_pos2 = part_pos - params.part[i].velocity * stretching;
-            dist             = min(dist, signed_distance_capsule(p, part_pos, part_pos2, params.part[i].size));
-        }
-
-        return dist;
-    }
-    static __device__ __forceinline__ float workgroup_collision_signed_distance_particles_and_speed(const WorkgroupCollisionParameters& params, float3 p, int part_offset, int part_count, float3& extra_speed) {
-        float dist  = 1e9f;
-        extra_speed = to_float3(0.0f);
-
-        float dist_check     = 1.0f;
-        float inv_dist_check = 1.0f / dist_check;
-
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos  = params.part[i].position;
-            float local_dist = length(part_pos - p) - params.part[i].size;
-
-            float local_influence = 1.0f - clamp(local_dist, 0.0f, dist_check) * inv_dist_check;
-            extra_speed += local_influence * ((params.part[i].velocity + qrot(part_pos - p, params.part[i].rotational_speed)) - (part_pos - p));
-
-            dist = min(dist, local_dist);
-        }
-        return dist;
-    }
-    static __device__ __forceinline__ float workgroup_collision_signed_distance_particles_capsule_and_speed(const WorkgroupCollisionParameters& params, float3 p, int part_offset, int part_count, float3& extra_speed, float stretching) {
-        float dist  = 1e9f;
-        extra_speed = to_float3(0.0f);
-
-        float dist_check     = 1.0f;
-        float inv_dist_check = 1.0f / dist_check;
-
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos  = params.part[i].position;
-            float local_dist = signed_distance_capsule(p, part_pos, part_pos - params.part[i].velocity * stretching, params.part[i].size);
-
-            float local_influence = 1.0f - clamp(local_dist, 0.0f, dist_check) * inv_dist_check;
-            extra_speed += local_influence * ((params.part[i].velocity + qrot(part_pos - p, params.part[i].rotational_speed)) - (part_pos - p));
-            dist = min(dist, local_dist);
-        }
-        return dist;
-    }
 
     static __device__ __forceinline__ float workgroup_collision_signed_distance_distance_op(const WorkgroupCollisionParameters& params, float3 p, DistanceOp op, bool get_speed, float3& extra_speed, float& extra_mask_weight) {
         extra_mask_weight = 1.0f;
@@ -198,13 +111,13 @@ namespace pyro {
         } else if (op.type == 12) {
             dist = signed_distance_spiral(p, size.x, max(0.01f, size.y), size.z, size.w);
         } else if (op.type == 13) {
-            dist = get_speed ? workgroup_collision_signed_distance_particles_and_speed(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed) : workgroup_collision_signed_distance_particles(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
+            dist = get_speed ? distance_particles_with_velocity(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed) : distance_particles(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
             extra_speed *= op.params[5];
         } else if (op.type == 14) {
-            dist = get_speed ? workgroup_collision_signed_distance_particles_capsule_and_speed(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed, op.params[6]) : workgroup_collision_signed_distance_particles_capsule(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF, op.params[6]);
+            dist = get_speed ? distance_particle_capsules_with_velocity(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed, op.params[6]) : distance_particle_capsules(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, op.params[6]);
             extra_speed *= op.params[5];
         } else if (op.type == 17) {
-            dist = workgroup_collision_signed_distance_particles_impact(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
+            dist = distance_particle_impacts(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
             extra_speed *= op.params[5];
         } else if (op.type == 22) {
             float dist1 = signed_distance_cylinder(p, to_float2(size));
@@ -356,70 +269,6 @@ namespace pyro {
 
     static __device__ const Matrix3 prepare_collision_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
 
-    static __device__ __forceinline__ float prepare_collision_signed_distance_particles_impact(const PrepareCollisionParameters& params, float3 p, int part_offset, int part_count) {
-        float dist = 1e9f;
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            if (params.part[i].impact_size <= 0.0f) continue;
-            float3 part_pos = params.part[i].impact_position;
-            dist            = min(dist, length(part_pos - p) - params.part[i].impact_size);
-        }
-        return dist;
-    }
-    static __device__ __forceinline__ float prepare_collision_signed_distance_particles(const PrepareCollisionParameters& params, float3 p, int part_offset, int part_count) {
-        float dist = 1e9f;
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos = params.part[i].position;
-
-            dist = min(dist, length(part_pos - p) - params.part[i].size);
-        }
-        return dist;
-    }
-    static __device__ __forceinline__ float prepare_collision_signed_distance_particles_capsule(const PrepareCollisionParameters& params, float3 p, int part_offset, int part_count, float stretching) {
-        float dist = 1e9f;
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos  = params.part[i].position;
-            float3 part_pos2 = part_pos - params.part[i].velocity * stretching;
-            dist             = min(dist, signed_distance_capsule(p, part_pos, part_pos2, params.part[i].size));
-        }
-
-        return dist;
-    }
-    static __device__ __forceinline__ float prepare_collision_signed_distance_particles_and_speed(const PrepareCollisionParameters& params, float3 p, int part_offset, int part_count, float3& extra_speed) {
-        float dist  = 1e9f;
-        extra_speed = to_float3(0.0f);
-
-        float dist_check     = 1.0f;
-        float inv_dist_check = 1.0f / dist_check;
-
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos  = params.part[i].position;
-            float local_dist = length(part_pos - p) - params.part[i].size;
-
-            float local_influence = 1.0f - clamp(local_dist, 0.0f, dist_check) * inv_dist_check;
-            extra_speed += local_influence * ((params.part[i].velocity + qrot(part_pos - p, params.part[i].rotational_speed)) - (part_pos - p));
-
-            dist = min(dist, local_dist);
-        }
-        return dist;
-    }
-    static __device__ __forceinline__ float prepare_collision_signed_distance_particles_capsule_and_speed(const PrepareCollisionParameters& params, float3 p, int part_offset, int part_count, float3& extra_speed, float stretching) {
-        float dist  = 1e9f;
-        extra_speed = to_float3(0.0f);
-
-        float dist_check     = 1.0f;
-        float inv_dist_check = 1.0f / dist_check;
-
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos  = params.part[i].position;
-            float local_dist = signed_distance_capsule(p, part_pos, part_pos - params.part[i].velocity * stretching, params.part[i].size);
-
-            float local_influence = 1.0f - clamp(local_dist, 0.0f, dist_check) * inv_dist_check;
-            extra_speed += local_influence * ((params.part[i].velocity + qrot(part_pos - p, params.part[i].rotational_speed)) - (part_pos - p));
-            dist = min(dist, local_dist);
-        }
-        return dist;
-    }
-
     static __device__ __forceinline__ float prepare_collision_signed_distance_distance_op(const PrepareCollisionParameters& params, float3 p, DistanceOp op, bool get_speed, float3& extra_speed, float& extra_mask_weight) {
         extra_mask_weight = 1.0f;
         extra_speed       = to_float3(0.0f);
@@ -463,13 +312,13 @@ namespace pyro {
         } else if (op.type == 12) {
             dist = signed_distance_spiral(p, size.x, max(0.01f, size.y), size.z, size.w);
         } else if (op.type == 13) {
-            dist = get_speed ? prepare_collision_signed_distance_particles_and_speed(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed) : prepare_collision_signed_distance_particles(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
+            dist = get_speed ? distance_particles_with_velocity(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed) : distance_particles(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
             extra_speed *= op.params[5];
         } else if (op.type == 14) {
-            dist = get_speed ? prepare_collision_signed_distance_particles_capsule_and_speed(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed, op.params[6]) : prepare_collision_signed_distance_particles_capsule(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF, op.params[6]);
+            dist = get_speed ? distance_particle_capsules_with_velocity(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed, op.params[6]) : distance_particle_capsules(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, op.params[6]);
             extra_speed *= op.params[5];
         } else if (op.type == 17) {
-            dist = prepare_collision_signed_distance_particles_impact(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
+            dist = distance_particle_impacts(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
             extra_speed *= op.params[5];
         } else if (op.type == 22) {
             float dist1 = signed_distance_cylinder(p, to_float2(size));
@@ -818,12 +667,12 @@ namespace pyro {
         store(params.voxel_output, gid, voxel_data);
     }
 
-    void reduce_collision(Grid& grid, ::cuda::stream_ref stream) {
-        clear_field(grid.voxelization_groups, make_float4(0, 0, 0, 0), stream);
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.velocity_coarse.size.x + 7) / 8, (grid.velocity_coarse.size.y + 7) / 8, (grid.velocity_coarse.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), collision_reduce, CollisionReduceParameters{grid.voxelization_mask, grid.voxelization_groups, to_float3(1.f) / to_float3((grid.size + 3) / 4)});
-    }
-    void extrapolate_scalars(Grid& grid, Field<Format::byte_uint> obstacles, ::cuda::stream_ref stream) {
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), extrapolate, ExtrapolateParameters{grid.state.scalars, obstacles, grid.collision_groups, grid.next.scalars, 1, .86f});
+    void extrapolate_scalars(Grid& grid, Field<Format::byte_uint> obstacles, float collider_removal_amplifier, ::cuda::stream_ref stream) {
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), extrapolate, ExtrapolateParameters{grid.state.scalars, obstacles, grid.collision_groups, grid.next.scalars, 1, collider_removal_amplifier});
+        if (grid.upscale > 1) {
+            auto size = grid.upscaled_scalars[0].size;
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), extrapolate, ExtrapolateParameters{grid.upscaled_scalars[0], obstacles, grid.collision_groups, grid.upscaled_scalars[1], grid.upscale, collider_removal_amplifier});
+        }
     }
     void prepare_collision(Grid& grid, std::span<PressureLevel> levels, const Scene& scene, float reciprocal_timestep, unsigned int boundary_mask, float time, ::cuda::stream_ref stream) {
         clear_field(grid.collision_groups, make_float4(0, 0, 0, 0), stream);

@@ -1,7 +1,7 @@
 #include "output.cuh"
 #include <cuda/launch>
 
-#include "shape.cuh"
+#include "scene_device.cuh"
 namespace pyro {
     struct OutputParameters {
         Field<Format::half4> x_input{};
@@ -30,70 +30,6 @@ namespace pyro {
     };
 
     static __device__ const Matrix3 mask_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
-
-    static __device__ __forceinline__ float mask_signed_distance_particles_impact(const OutputParameters& params, float3 p, int part_offset, int part_count) {
-        float dist = 1e9f;
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            if (params.part[i].impact_size <= 0.0f) continue;
-            float3 part_pos = params.part[i].impact_position;
-            dist            = min(dist, length(part_pos - p) - params.part[i].impact_size);
-        }
-        return dist;
-    }
-    static __device__ __forceinline__ float mask_signed_distance_particles(const OutputParameters& params, float3 p, int part_offset, int part_count) {
-        float dist = 1e9f;
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos = params.part[i].position;
-
-            dist = min(dist, length(part_pos - p) - params.part[i].size);
-        }
-        return dist;
-    }
-    static __device__ __forceinline__ float mask_signed_distance_particles_capsule(const OutputParameters& params, float3 p, int part_offset, int part_count, float stretching) {
-        float dist = 1e9f;
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos  = params.part[i].position;
-            float3 part_pos2 = part_pos - params.part[i].velocity * stretching;
-            dist             = min(dist, signed_distance_capsule(p, part_pos, part_pos2, params.part[i].size));
-        }
-
-        return dist;
-    }
-    static __device__ __forceinline__ float mask_signed_distance_particles_and_speed(const OutputParameters& params, float3 p, int part_offset, int part_count, float3& extra_speed) {
-        float dist  = 1e9f;
-        extra_speed = to_float3(0.0f);
-
-        float dist_check     = 1.0f;
-        float inv_dist_check = 1.0f / dist_check;
-
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos  = params.part[i].position;
-            float local_dist = length(part_pos - p) - params.part[i].size;
-
-            float local_influence = 1.0f - clamp(local_dist, 0.0f, dist_check) * inv_dist_check;
-            extra_speed += local_influence * ((params.part[i].velocity + qrot(part_pos - p, params.part[i].rotational_speed)) - (part_pos - p));
-
-            dist = min(dist, local_dist);
-        }
-        return dist;
-    }
-    static __device__ __forceinline__ float mask_signed_distance_particles_capsule_and_speed(const OutputParameters& params, float3 p, int part_offset, int part_count, float3& extra_speed, float stretching) {
-        float dist  = 1e9f;
-        extra_speed = to_float3(0.0f);
-
-        float dist_check     = 1.0f;
-        float inv_dist_check = 1.0f / dist_check;
-
-        for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos  = params.part[i].position;
-            float local_dist = signed_distance_capsule(p, part_pos, part_pos - params.part[i].velocity * stretching, params.part[i].size);
-
-            float local_influence = 1.0f - clamp(local_dist, 0.0f, dist_check) * inv_dist_check;
-            extra_speed += local_influence * ((params.part[i].velocity + qrot(part_pos - p, params.part[i].rotational_speed)) - (part_pos - p));
-            dist = min(dist, local_dist);
-        }
-        return dist;
-    }
 
     static __device__ __forceinline__ float mask_signed_distance_distance_op(const OutputParameters& params, float3 p, DistanceOp op, bool get_speed, float3& extra_speed, float& extra_mask_weight) {
         extra_mask_weight = 1.0f;
@@ -138,13 +74,13 @@ namespace pyro {
         } else if (op.type == 12) {
             dist = signed_distance_spiral(p, size.x, max(0.01f, size.y), size.z, size.w);
         } else if (op.type == 13) {
-            dist = get_speed ? mask_signed_distance_particles_and_speed(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed) : mask_signed_distance_particles(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
+            dist = get_speed ? distance_particles_with_velocity(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed) : distance_particles(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
             extra_speed *= op.params[5];
         } else if (op.type == 14) {
-            dist = get_speed ? mask_signed_distance_particles_capsule_and_speed(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed, op.params[6]) : mask_signed_distance_particles_capsule(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF, op.params[6]);
+            dist = get_speed ? distance_particle_capsules_with_velocity(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed, op.params[6]) : distance_particle_capsules(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, op.params[6]);
             extra_speed *= op.params[5];
         } else if (op.type == 17) {
-            dist = mask_signed_distance_particles_impact(params, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
+            dist = distance_particle_impacts(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
             extra_speed *= op.params[5];
         } else if (op.type == 22) {
             float dist1 = signed_distance_cylinder(p, to_float2(size));
@@ -324,16 +260,58 @@ namespace pyro {
         noise *= 0.5f;
         return noise;
     }
+    __device__ __forceinline__ float4 mask_sample_tricubic(Field<Format::half4> field, float3 uvw, float3 resolution) {
+        float3 inverse     = 1.f / resolution;
+        float3 grid        = make_float3(__fmaf_rn(uvw.x, resolution.x, -.5f), __fmaf_rn(uvw.y, resolution.y, -.5f), __fmaf_rn(uvw.z, resolution.z, -.5f));
+        float3 index       = floor(grid);
+        float3 fraction    = grid - index;
+        float3 one         = 1.f - fraction;
+        float3 one_squared = one * one;
+        float3 squared     = fraction * fraction;
+        float3 g0, g1, h0, h1;
+#pragma unroll
+        for (int i = 0; i < 3; ++i) {
+            float w1         = __fmaf_rn(-.5f, __fmul_rn(component(squared, i), 2.f - component(fraction, i)), 2.f / 3.f);
+            float w3         = __fmul_rn(1.f / 6.f, __fmul_rn(component(squared, i), component(fraction, i)));
+            component(g0, i) = __fmaf_rn(__fmul_rn(component(one_squared, i), component(one, i)), 1.f / 6.f, w1);
+            component(g1, i) = __fadd_rn(__fmaf_rn(-.5f, __fmul_rn(component(one_squared, i), 2.f - component(one, i)), w3), 2.f / 3.f);
+            component(h0, i) = __fadd_rn(__fmaf_rn(w1, native_reciprocal(component(g0, i)), component(index, i)), -.5f);
+            component(h1, i) = __fadd_rn(__fmaf_rn(w3, native_reciprocal(component(g1, i)), component(index, i)), 1.5f);
+        }
+        float4 v000 = sample_linear(field, h0 * inverse);
+        float4 v111 = sample_linear(field, h1 * inverse);
+        float4 v100 = sample_linear(field, make_float3(h1.x, h0.y, h0.z) * inverse);
+        float4 v011 = sample_linear(field, make_float3(h0.x, h1.y, h1.z) * inverse);
+        float4 v010 = sample_linear(field, make_float3(h0.x, h1.y, h0.z) * inverse);
+        float4 v101 = sample_linear(field, make_float3(h1.x, h0.y, h1.z) * inverse);
+        float4 v110 = sample_linear(field, make_float3(h1.x, h1.y, h0.z) * inverse);
+        float4 v001 = sample_linear(field, make_float3(h0.x, h0.y, h1.z) * inverse);
+        v000        = mix(v010, v000, g0.y);
+        v100        = mix(v110, v100, g0.y);
+        v001        = mix(v011, v001, g0.y);
+        v101        = mix(v111, v101, g0.y);
+        v000        = mix(v100, v000, g0.x);
+        v001        = mix(v101, v001, g0.x);
+        return mix(v001, v000, g0.z);
+    }
+    template <bool fast_upscaling>
     __global__ void mask(OutputParameters params) {
 
         float3 volume_size          = to_float3(params.x_input.size);
         float3 original_volume_size = volume_size;
         int3 index                  = to_int3((make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
 
-        original_volume_size = volume_size / params.upscale;
-        float3 uvw           = ((to_float3(index) + to_float3(0.5f))) / volume_size;
-
-        float4 val = load(params.x_input, index);
+        float3 uvw;
+        float4 val;
+        if constexpr (fast_upscaling) {
+            volume_size *= params.upscale;
+            uvw = (to_float3(index) + .5f * params.upscale) / volume_size;
+            val = mask_sample_tricubic(params.x_input, uvw, original_volume_size);
+        } else {
+            original_volume_size = volume_size / params.upscale;
+            uvw                  = (to_float3(index) + .5f) / volume_size;
+            val                  = load(params.x_input, index);
+        }
 
         float4 pre_processed_val = val;
 
@@ -368,8 +346,38 @@ namespace pyro {
             }
             break;
         case 2:
-
-            {
+            if constexpr (fast_upscaling) {
+                float3 pixel_size = 2.0f / original_volume_size;
+                float4 blurred    = val * 3.0f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(pixel_size.x, 0, 0)) * 2.25f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(-pixel_size.x, 0, 0)) * 2.25f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(0, pixel_size.y, 0)) * 2.25f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(0, -pixel_size.y, 0)) * 2.25f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(0, 0, pixel_size.z)) * 2.25f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(0, 0, -pixel_size.z)) * 2.25f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(pixel_size.x, 0, pixel_size.z)) * 1.5f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(-pixel_size.x, 0, pixel_size.z)) * 1.5f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(0, pixel_size.y, pixel_size.z)) * 1.5f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(0, -pixel_size.y, pixel_size.z)) * 1.5f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(pixel_size.x, pixel_size.y, 0)) * 1.5f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(-pixel_size.x, pixel_size.y, 0)) * 1.5f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(pixel_size.x, -pixel_size.y, 0)) * 1.5f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(-pixel_size.x, -pixel_size.y, 0)) * 1.5f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(pixel_size.x, 0, -pixel_size.z)) * 1.5f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(-pixel_size.x, 0, -pixel_size.z)) * 1.5f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(0, pixel_size.y, -pixel_size.z)) * 1.5f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(0, -pixel_size.y, -pixel_size.z)) * 1.5f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(pixel_size.x, pixel_size.y, pixel_size.z)) * .75f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(-pixel_size.x, pixel_size.y, pixel_size.z)) * .75f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(pixel_size.x, -pixel_size.y, pixel_size.z)) * .75f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(-pixel_size.x, -pixel_size.y, pixel_size.z)) * .75f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(pixel_size.x, pixel_size.y, -pixel_size.z)) * .75f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(-pixel_size.x, pixel_size.y, -pixel_size.z)) * .75f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(pixel_size.x, -pixel_size.y, -pixel_size.z)) * .75f;
+                blurred += sample_linear(params.x_input, uvw + make_float3(-pixel_size.x, -pixel_size.y, -pixel_size.z)) * .75f;
+                blurred /= (0.75f * 8 + 1.5f * 12 + 6 * 2.25f + 3.0f);
+                val = max(to_float4(0.f), mix(val, blurred, params.config.weight_sharpen));
+            } else {
 
                 {
 
@@ -393,34 +401,43 @@ namespace pyro {
                 float4 mval = val;
 
                 float3 pixel_size_2 = 1.0f / volume_size;
-                float3 coords_2     = make_float3(1.41f, 1.168f, 1.168f) * pixel_size_2 * 0.75f;
+                if constexpr (fast_upscaling) {
+                    for (float3 offset : {make_float3(1.0575f, .876f, .876f), make_float3(1.76249993f, 1.46000004f, 1.46000004f)}) {
+                        float3 coordinates = offset * pixel_size_2;
+                        mval               = max(mval, mask_sample_tricubic(params.x_input, uvw + coordinates, original_volume_size));
+                        mval               = max(mval, mask_sample_tricubic(params.x_input, uvw - coordinates, original_volume_size));
+                        mval               = max(mval, mask_sample_tricubic(params.x_input, uvw + make_float3(-coordinates.y, coordinates.x, coordinates.z), original_volume_size));
+                        mval               = max(mval, mask_sample_tricubic(params.x_input, uvw + make_float3(coordinates.y, -coordinates.x, -coordinates.z), original_volume_size));
+                        mval               = max(mval, mask_sample_tricubic(params.x_input, uvw + make_float3(coordinates.z, -coordinates.y, coordinates.x), original_volume_size));
+                        mval               = max(mval, mask_sample_tricubic(params.x_input, uvw + make_float3(-coordinates.z, coordinates.y, -coordinates.x), original_volume_size));
+                    }
+                } else {
+                    float weight_diag    = max(0, mix(1.0f, .75f, params.config.dilate_softness));
+                    float weight_n_neigh = max(0, mix(1.0f, .5f, params.config.dilate_softness));
 
-                float weight_diag    = max(0, mix(1.0f, .75f, params.config.dilate_softness));
-                float weight_n_neigh = max(0, mix(1.0f, .5f, params.config.dilate_softness));
+                    mval = max(mval, load(params.x_input, index + make_int3(1, 0, 0)));
+                    mval = max(mval, load(params.x_input, index + make_int3(0, 1, 0)));
+                    mval = max(mval, load(params.x_input, index + make_int3(0, -1, 0)));
+                    mval = max(mval, load(params.x_input, index + make_int3(0, 0, 1)));
+                    mval = max(mval, load(params.x_input, index + make_int3(-1, 0, 0)));
+                    mval = max(mval, load(params.x_input, index + make_int3(0, 0, -1)));
 
-                mval = max(mval, load(params.x_input, index + make_int3(1, 0, 0)));
-                mval = max(mval, load(params.x_input, index + make_int3(0, 1, 0)));
-                mval = max(mval, load(params.x_input, index + make_int3(0, -1, 0)));
-                mval = max(mval, load(params.x_input, index + make_int3(0, 0, 1)));
-                mval = max(mval, load(params.x_input, index + make_int3(-1, 0, 0)));
-                mval = max(mval, load(params.x_input, index + make_int3(0, 0, -1)));
+                    mval = max(mval, load(params.x_input, index + make_int3(1, 1, 1)) * weight_diag);
+                    mval = max(mval, load(params.x_input, index + make_int3(-1, 1, 1)) * weight_diag);
+                    mval = max(mval, load(params.x_input, index + make_int3(1, -1, 1)) * weight_diag);
+                    mval = max(mval, load(params.x_input, index + make_int3(-1, -1, 1)) * weight_diag);
+                    mval = max(mval, load(params.x_input, index + make_int3(1, 1, -1)) * weight_diag);
+                    mval = max(mval, load(params.x_input, index + make_int3(-1, 1, -1)) * weight_diag);
+                    mval = max(mval, load(params.x_input, index + make_int3(1, -1, -1)) * weight_diag);
+                    mval = max(mval, load(params.x_input, index + make_int3(-1, -1, -1)) * weight_diag);
 
-                mval = max(mval, load(params.x_input, index + make_int3(1, 1, 1)) * weight_diag);
-                mval = max(mval, load(params.x_input, index + make_int3(-1, 1, 1)) * weight_diag);
-                mval = max(mval, load(params.x_input, index + make_int3(1, -1, 1)) * weight_diag);
-                mval = max(mval, load(params.x_input, index + make_int3(-1, -1, 1)) * weight_diag);
-                mval = max(mval, load(params.x_input, index + make_int3(1, 1, -1)) * weight_diag);
-                mval = max(mval, load(params.x_input, index + make_int3(-1, 1, -1)) * weight_diag);
-                mval = max(mval, load(params.x_input, index + make_int3(1, -1, -1)) * weight_diag);
-                mval = max(mval, load(params.x_input, index + make_int3(-1, -1, -1)) * weight_diag);
-
-                mval = max(mval, load(params.x_input, index + make_int3(2, 0, 0)) * weight_n_neigh);
-                mval = max(mval, load(params.x_input, index + make_int3(-2, 0, 0)) * weight_n_neigh);
-                mval = max(mval, load(params.x_input, index + make_int3(0, 2, 0)) * weight_n_neigh);
-                mval = max(mval, load(params.x_input, index + make_int3(0, -2, 0)) * weight_n_neigh);
-                mval = max(mval, load(params.x_input, index + make_int3(0, 0, 2)) * weight_n_neigh);
-                mval = max(mval, load(params.x_input, index + make_int3(0, 0, -2)) * weight_n_neigh);
-
+                    mval = max(mval, load(params.x_input, index + make_int3(2, 0, 0)) * weight_n_neigh);
+                    mval = max(mval, load(params.x_input, index + make_int3(-2, 0, 0)) * weight_n_neigh);
+                    mval = max(mval, load(params.x_input, index + make_int3(0, 2, 0)) * weight_n_neigh);
+                    mval = max(mval, load(params.x_input, index + make_int3(0, -2, 0)) * weight_n_neigh);
+                    mval = max(mval, load(params.x_input, index + make_int3(0, 0, 2)) * weight_n_neigh);
+                    mval = max(mval, load(params.x_input, index + make_int3(0, 0, -2)) * weight_n_neigh);
+                }
                 val = max(mix(val, mval, params.config.weight_dilate), to_float4(0.0f));
             }
             break;
@@ -606,10 +623,10 @@ namespace pyro {
         store(params.x_output, index, val);
     }
 
-    void finalize_scalars(Grid& grid, const Scene& scene, const OutputConfig& config, float timestep, float time, ::cuda::stream_ref stream) {
+    void finalize_scalars(Grid& grid, const Scene& scene, const OutputConfig& config, Field<Format::half4> velocity, float frames_per_second, float time, bool fast_upscaler, ::cuda::stream_ref stream) {
         OutputParameters params;
         params.x_input                 = grid.state.scalars;
-        params.velocity_input          = grid.next.velocity;
+        params.velocity_input          = velocity;
         params.x_output                = grid.next.scalars;
         params.curves_texture          = scene.curves;
         params.animation_sdf_velocity0 = scene.animation_velocity[0];
@@ -622,10 +639,21 @@ namespace pyro {
         params.animation_mask3         = scene.animation_mask[3];
         params.ops_masks               = scene.mask_storage.data();
         params.part                    = scene.particle_storage.data();
-        params.dt                      = timestep;
+        params.dt                      = 1.f / frames_per_second;
         params.time_in_seconds         = time;
         params.config                  = config;
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), mask, params);
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), mask<false>, params);
+        if (grid.upscale > 1) {
+            params.x_input  = grid.upscaled_scalars[0];
+            params.x_output = grid.upscaled_scalars[1];
+            params.upscale  = static_cast<float>(grid.upscale);
+            auto size       = params.x_output.size;
+            auto launch     = ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>());
+            if (fast_upscaler) {
+                params.x_input = grid.state.scalars;
+                ::cuda::launch(stream, launch, mask<true>, params);
+            } else ::cuda::launch(stream, launch, mask<false>, params);
+        }
     }
 
 }

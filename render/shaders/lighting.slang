@@ -3,7 +3,7 @@ import view;
 [[vk::binding(1, 0)]] SamplerState linear_sampler;
 [[vk::binding(2, 0), vk::image_format("rg16f")]] RWTexture3D<float2> lighting;
 
-[[vk::push_constant]] ConstantBuffer<Domain> domain;
+[[vk::push_constant]] ConstantBuffer<Lighting> settings;
 
 groupshared float occupancy[34 * 34 * 10];
 
@@ -12,13 +12,13 @@ void main(uint3 index : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 loc
     uint volume_width, volume_height, volume_depth;
     volume.GetDimensions(volume_width, volume_height, volume_depth);
     uint3 volume_size = uint3(volume_width, volume_height, volume_depth);
-    float voxel_size = domain.minimum.w;
+    float voxel_size = settings.domain.minimum.w;
     [loop]
     for (uint offset = lane; offset < 34 * 34 * 10; offset += 128) {
         int3 p = int3(group * uint3(32, 32, 8)) + int3(offset % 34, (offset / 34) % 34, offset / (34 * 34)) - 1;
         p = clamp(p, int3(0), int3(volume_size) - 1);
         float4 v = volume.Load(int4(p, 0));
-        occupancy[offset] = max(v.x, v.w);
+        occupancy[offset] = settings.domain.colored_smoke != 0 ? v.x : max(v.x, v.w);
     }
     GroupMemoryBarrierWithGroupSync();
     uint width, height, depth;
@@ -35,15 +35,15 @@ void main(uint3 index : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 loc
                 uint3 p = local * 4 + uint3(x, y, z);
                 maximum = max(maximum, occupancy[p.x + 34 * (p.y + 34 * p.z)]);
             }
-    float3 direction = normalize(float3(-0.5, -0.45, 0.73));
-    float3 step_uv = direction * (4.0 * voxel_size) / domain.size.xyz;
+    float3 direction = normalize(settings.sun.xyz);
+    float3 step_uv = direction * (4.0 * voxel_size) / settings.domain.size;
     float tau = 0;
     [loop]
     for (int sample = 1; sample <= 24; ++sample) {
         float3 p = uv + step_uv * sample;
         if (any(p < 0) || any(p > 1)) break;
-        tau += volume.SampleLevel(linear_sampler, p, 0).x * (smoke_extinction * 4.0 * voxel_size);
+        tau += volume.SampleLevel(linear_sampler, p, 0).x * (settings.optics.x * 4.0 * voxel_size);
         if (tau > 9) break;
     }
-    lighting[index] = float2(exp(-tau), maximum);
+    lighting[index] = float2(exp(-tau) * settings.sun.w, maximum);
 }

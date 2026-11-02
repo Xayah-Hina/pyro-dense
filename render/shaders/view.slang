@@ -9,14 +9,18 @@ public struct Camera {
 
 public struct Domain {
     public float4 minimum;
-    public float4 size;
+    public float3 size;
+    public uint colored_smoke;
 };
 
 public struct View {
     public Camera camera;
     public Domain domain;
+    public float4 optics;
+    public float4 background;
 };
-
-public static const float top_fade = 0.085;
-public static const float smoke_extinction = 18.0;
-public static const float flame_emission = 10.0;
+public struct Lighting {
+    public Domain domain;
+    public float4 sun;
+    public float4 optics;
+};

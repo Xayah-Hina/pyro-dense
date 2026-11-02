@@ -9,6 +9,7 @@ target_sources(vulkan PUBLIC
     FILES "${Vulkan_INCLUDE_DIR}/vulkan/vulkan.cppm"
 )
 target_compile_features(vulkan PUBLIC cxx_std_23)
+target_compile_options(vulkan PRIVATE /W4 /permissive- /Zc:preprocessor)
 set_target_properties(vulkan PROPERTIES CXX_MODULE_STD ON)
 target_include_directories(vulkan PUBLIC "${Vulkan_INCLUDE_DIR}")
 target_compile_definitions(vulkan PUBLIC VK_USE_PLATFORM_WIN32_KHR VULKAN_HPP_NO_STRUCT_CONSTRUCTORS NOMINMAX WIN32_LEAN_AND_MEAN)
