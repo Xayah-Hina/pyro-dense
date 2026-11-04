@@ -1,5 +1,82 @@
 #include <Windows.h>
+#include <fcntl.h>
+#include <io.h>
+#include <objbase.h>
+#include <shellapi.h>
+#include <stdio.h>
+import std;
 import editor;
+
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
-    return editor::run();
+    bool command_mode   = false;
+    HRESULT initialized = E_FAIL;
+    int result          = 0;
+    try {
+        int argc;
+        std::unique_ptr<wchar_t*, decltype(&LocalFree)> argv(CommandLineToArgvW(GetCommandLineW(), &argc), &LocalFree);
+        auto arguments = std::span(argv.get(), static_cast<std::size_t>(argc));
+        command_mode   = std::ranges::any_of(arguments, [](const auto* argument) { return std::wstring_view(argument) == L"--headless" || std::wstring_view(argument) == L"--help"; });
+        if (command_mode) {
+            for (auto [file, identifier] : std::array{std::pair{stdout, STD_OUTPUT_HANDLE}, std::pair{stderr, STD_ERROR_HANDLE}}) {
+                auto source = GetStdHandle(identifier);
+                if (!source || source == INVALID_HANDLE_VALUE) continue;
+                HANDLE pipe;
+                if (!DuplicateHandle(GetCurrentProcess(), source, GetCurrentProcess(), &pipe, 0, false, DUPLICATE_SAME_ACCESS)) throw std::runtime_error("Cannot duplicate the command output handle");
+                auto descriptor = _open_osfhandle(reinterpret_cast<std::intptr_t>(pipe), _O_WRONLY | _O_TEXT);
+                FILE* redirected;
+                if (freopen_s(&redirected, "NUL", "w", file) || _dup2(descriptor, _fileno(file))) throw std::runtime_error("Cannot bind the command output stream");
+                _close(descriptor);
+            }
+        }
+        editor::BatchOptions options{.scene = PYRO_DEFAULT_PROJECT};
+        bool headless = false;
+        for (int i = 1; i < argc; ++i) {
+            std::wstring_view option(arguments[i]);
+            if (option == L"--headless") {
+                headless = true;
+                continue;
+            }
+            if (option == L"--help") {
+                std::println("editor [file.pyro | --scene file.pyro]\n"
+                             "  --headless --output DIRECTORY --width 1280 --height 720\n"
+                             "  --start-frame 0 --end-frame 0 --frame-step 1\n"
+                             "  --camera NAME --hdr 0\n"
+                             "Without --headless, opens the interactive Editor.\n"
+                             "Headless mode creates no window and exits when the frame range is complete.\n"
+                             "The inclusive frame range starts after the scene warmup.\n"
+                             "Frame-step skips output only; every simulation step is executed.\n"
+                             "Output: frame_NNNNNN.png and frames.csv.\n"
+                             "--hdr 1 also writes linear pre-tonemap RGBA32F, bottom row first.");
+                return 0;
+            }
+            if (!option.starts_with(L"--")) {
+                options.scene = option;
+                continue;
+            }
+            if (++i == argc) throw std::runtime_error("Missing option value");
+            std::wstring_view value(arguments[i]);
+            if (option == L"--scene") options.scene = value;
+            else if (option == L"--output") options.output = value;
+            else if (option == L"--width") options.width = std::stoul(std::wstring(value));
+            else if (option == L"--height") options.height = std::stoul(std::wstring(value));
+            else if (option == L"--start-frame") options.start_frame = std::stoul(std::wstring(value));
+            else if (option == L"--end-frame") options.end_frame = std::stoul(std::wstring(value));
+            else if (option == L"--frame-step") options.frame_step = std::stoul(std::wstring(value));
+            else if (option == L"--hdr") options.linear_output = std::stoul(std::wstring(value)) != 0;
+            else if (option == L"--camera") {
+                auto utf8 = std::filesystem::path(value).u8string();
+                options.camera.assign(utf8.begin(), utf8.end());
+            } else throw std::runtime_error("Unknown option: " + std::filesystem::path(option).string());
+        }
+        initialized = CoInitializeEx(nullptr, headless ? COINIT_MULTITHREADED : COINIT_APARTMENTTHREADED);
+        if (FAILED(initialized)) throw std::runtime_error("Cannot initialize COM");
+        if (headless) editor::Application::run_batch(options);
+        else editor::Application::run_interactive(options.scene);
+    } catch (const std::exception& error) {
+        if (command_mode) std::println(stderr, "{}", error.what());
+        else MessageBoxA(nullptr, error.what(), "Pyro", MB_OK | MB_ICONERROR);
+        result = 1;
+    }
+    if (SUCCEEDED(initialized)) CoUninitialize();
+    return result;
 }

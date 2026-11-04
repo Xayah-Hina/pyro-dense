@@ -8,7 +8,7 @@ AlignEscapedNewlines: Left
 AlignOperands: AlignAfterOperator
 AlignTrailingComments:
   Kind: Never
-AllowShortFunctionsOnASingleLine: Empty
+AllowShortFunctionsOnASingleLine: All
 BreakTemplateDeclarations: Yes
 BreakBeforeBinaryOperators: NonAssignment
 BreakConstructorInitializers: BeforeColon

@@ -1,0 +1,44 @@
+module;
+#include <graph.cuh>
+#include <imgui.h>
+export module editor.ui;
+import std;
+import render.renderer;
+import editor.presentation;
+import editor.nodes;
+import editor.project;
+import editor.layout;
+import editor.details;
+export namespace editor {
+    struct ViewportStatistics {
+        node::Domain domain;
+        int frame{};
+        int stage_frame{};
+        double time{};
+        double simulation_ms{-1};
+        double render_ms{-1};
+        double cpu_ms{-1};
+        double fps{-1};
+        std::array<double, 6> stage_ms{};
+        double stage_step_ms{-1};
+        double stage_age{};
+        bool viewport_idle{};
+    };
+    struct Ui {
+        ImGuiContext* context{};
+        ImFont* body{};
+        ImFont* title{};
+        ImFont* brand{};
+        float dpi{1};
+        NodeEditor nodes;
+        Inspector inspector;
+        Layout layout;
+        bool performance_details{true};
+        bool new_requested{}, open_requested{}, save_requested{}, save_as_requested{}, reset_requested{}, step_requested{};
+        Ui(render::Renderer& renderer, Presentation& viewport, void* window, float scale);
+        Ui(const Ui&)            = delete;
+        Ui& operator=(const Ui&) = delete;
+        ~Ui();
+        void draw(Project& project, const node::Evaluation* evaluated, float scale, bool paused, const ViewportStatistics& statistics, double timeline_time, const std::string& error, std::string_view project_name);
+    };
+}

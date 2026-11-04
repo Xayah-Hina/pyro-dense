@@ -1,4 +1,19 @@
 export module editor;
+import std;
 export namespace editor {
-    int run();
+    struct BatchOptions {
+        std::filesystem::path scene;
+        std::filesystem::path output{"frames"};
+        unsigned int width{1280};
+        unsigned int height{720};
+        unsigned int start_frame{};
+        unsigned int end_frame{};
+        unsigned int frame_step{1};
+        std::string camera;
+        bool linear_output{};
+    };
+    struct Application {
+        static void run_interactive(const std::filesystem::path& scene);
+        static void run_batch(const BatchOptions& options);
+    };
 }
