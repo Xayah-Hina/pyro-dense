@@ -23,7 +23,6 @@ export namespace editor {
         std::vector<SwapImage> images;
         std::array<PresentFrame, 2> frames;
         bool resize_requested{};
-
         Presentation(render::Renderer& renderer, void* window, unsigned int width, unsigned int height);
         Presentation(const Presentation&)            = delete;
         Presentation& operator=(const Presentation&) = delete;

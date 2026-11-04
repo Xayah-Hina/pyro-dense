@@ -10,7 +10,6 @@
 #include <numbers>
 #include <stdexcept>
 namespace node {
-
     Runtime::Runtime(const Graph& graph) {
         plan = graph.compile();
         values.evaluate(graph, plan, 0, true);
@@ -211,7 +210,6 @@ namespace node {
         append_shape = [&](std::size_t index, std::vector<pyro::DistanceOp>& destination, float3 parent_position, float4 parent_rotation, float3 previous_parent_position, float4 previous_parent_rotation, bool parent_animated, std::uint64_t instance) {
             const auto& item = graph.nodes[index];
             bool active      = item.enabled && std::get<bool>(values.parameters[index][&item.parameter("shape_active") - item.parameters.data()]);
-
             if (!active && (item.kind == Kind::shape || item.kind == Kind::shape_noise || item.kind == Kind::shape_transform || item.kind == Kind::shape_burst)) return;
             instance = (instance * 1099511628211ull) ^ item.id;
             if (item.kind == Kind::shape_transform && active) {
@@ -460,11 +458,10 @@ namespace node {
                         if (shape.target == edge.source && !shape.is_parameter && shape.port == Port::first && graph.nodes[shape.source].enabled) source_shapes.push_back(shape.source);
                     unsigned int count = static_cast<unsigned int>(std::max(std::size_t(1), source_shapes.size()));
                     for (unsigned int source_index = 0; source_index < count; ++source_index) {
-                        auto shape_index     = source_shapes.empty() ? edge.source : source_shapes[source_index];
-                        const auto* shape    = source_shapes.empty() ? nullptr : &graph.nodes[shape_index];
-                        auto shape_transform = shape && shape->kind == Kind::shape ? values.evaluate_transform(graph, shape_index) : Transform{};
-                        auto source          = SceneCompiler::compile_particle_source(graph.nodes[edge.source], values.parameters[edge.source], values.evaluate_transform(graph, edge.source), shape, values.parameters[shape_index], shape_transform, count);
-
+                        auto shape_index           = source_shapes.empty() ? edge.source : source_shapes[source_index];
+                        const auto* shape          = source_shapes.empty() ? nullptr : &graph.nodes[shape_index];
+                        auto shape_transform       = shape && shape->kind == Kind::shape ? values.evaluate_transform(graph, shape_index) : Transform{};
+                        auto source                = SceneCompiler::compile_particle_source(graph.nodes[edge.source], values.parameters[edge.source], values.evaluate_transform(graph, edge.source), shape, values.parameters[shape_index], shape_transform, count);
                         auto masks                 = append_inputs(edge.source, Port::shapes, core.particles.shapes);
                         source.spawn.start_shapes  = masks.first;
                         source.spawn.num_shapes    = masks.second;
@@ -661,7 +658,7 @@ namespace node {
                 ++publication;
                 continue;
             }
-            auto timing = std::ranges::find_if(timings, [](const auto& sample) { return sample.frame == 0; });
+            auto timing   = std::ranges::find_if(timings, [](const auto& sample) { return sample.frame == 0; });
             bool profiled = profile_stages && timing != timings.end();
             if (timing != timings.end()) {
                 timing->profiled = profiled;
@@ -720,7 +717,7 @@ namespace node {
             }
             if (timing.profiled && timing.frame > stage_frame) {
                 const auto& events = *timing.stages;
-                stage_step_ms = timing.frame == timed_frame ? gpu_ms : static_cast<double>((timing.end - timing.begin).count()) * 1e-6;
+                stage_step_ms      = timing.frame == timed_frame ? gpu_ms : static_cast<double>((timing.end - timing.begin).count()) * 1e-6;
                 for (std::size_t stage = 0; stage < stage_ms.size(); ++stage) stage_ms[stage] = static_cast<double>((events[stage + 1] - events[stage]).count()) * 1e-6;
                 stage_frame      = timing.frame;
                 stage_sampled_at = timing.sampled_at;

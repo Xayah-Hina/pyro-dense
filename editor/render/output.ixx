@@ -15,7 +15,6 @@ export namespace render {
         void* pixels{};
         double readback_ms{};
         double encode_ms{};
-
         explicit ImageWriter(Renderer& renderer);
         ImageWriter(const ImageWriter&)            = delete;
         ImageWriter& operator=(const ImageWriter&) = delete;

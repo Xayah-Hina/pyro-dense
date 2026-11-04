@@ -18,7 +18,6 @@ namespace node {
         double qz = (cx * 0.0 - sx * sy) + 0.0 * 0.0 + cy * 0.0;
         return make_float4(static_cast<float>(((qx * cz + 0.0 * w) - sz * qy) + 0.0 * qz), static_cast<float>((sz * qx + 0.0 * w + cz * qy) - 0.0 * qz), static_cast<float>((sz * w - 0.0 * qx) + 0.0 * qy + cz * qz), static_cast<float>(((w * cz - 0.0 * qx) - 0.0 * qy) - qz * sz));
     }
-
     inline float4 quaternion_product(float4 a, float4 b) { return make_float4(((a.x * b.w + a.w * b.x) - a.z * b.y) + a.y * b.z, (a.y * b.w + a.z * b.x + a.w * b.y) - a.x * b.z, (a.z * b.w - a.y * b.x) + a.x * b.y + a.w * b.z, ((a.w * b.w - a.x * b.x) - a.y * b.y) - a.z * b.z); }
     inline float3 rotate_position(float3 position, float4 rotation) {
         float x = position.z * (rotation.y + rotation.y) - position.y * (rotation.z + rotation.z);

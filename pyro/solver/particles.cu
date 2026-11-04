@@ -44,46 +44,35 @@ namespace pyro {
         return to_float3(result);
     }
     static __device__ __forceinline__ float3 catmull_rom_spline(float x, float3 v0, float3 v1, float3 v2, float3 v3) {
-
         float3 c1, c2, c3, c4;
-
         c1 = (1.0f) * v1;
         c2 = (-0.5f) * v0 + (0.5f) * v2;
         c3 = (1.0f) * v0 + (-2.5f) * v1 + (2.0f) * v2 + (-0.5f) * v3;
         c4 = (-0.5f) * v0 + (1.5f) * v1 + (-1.5f) * v2 + (0.5f) * v3;
-
         return (((c4 * x + c3) * x + c2) * x + c1);
     }
-
     static __device__ __forceinline__ float3 continuous_hash(unsigned int n, int group) {
         unsigned int base = n / group;
         float sub_pos     = float(n % group) / float(group);
-
         float3 spawn_posa = particle_hash(base);
         float3 spawn_posb = particle_hash(base + 1);
         float3 spawn_posc = particle_hash(base + 2);
         float3 spawn_posd = particle_hash(base + 3);
-
         return catmull_rom_spline(sub_pos, spawn_posa, spawn_posb, spawn_posc, spawn_posd);
     }
-
     static __device__ __forceinline__ float3 clump_hash(const ParticleSpawnParameters& params, unsigned int n, int group, unsigned int& clump_id) {
         unsigned int base    = n / group;
         clump_id             = base;
         float3 spawn_pos     = particle_hash(base);
         float3 spawn_pos_sec = particle_normalize(particle_hash(n) - to_float3(0.5f));
-
-        spawn_pos = mix(spawn_pos, to_float3(0.5f), params.config.clumped_size);
-
+        spawn_pos            = mix(spawn_pos, to_float3(0.5f), params.config.clumped_size);
         return spawn_pos + spawn_pos_sec * params.config.clumped_size * 0.5f;
     }
-
     static __device__ __forceinline__ float signed_distance_rounded_box(const ParticleSpawnParameters& params, float3 pos) {
         float3 b = params.config.emission_box_size - to_float3(params.config.emission_box_bevel * (1.4142135623731f));
         float3 d = abs(pos) - b;
         return length(max(d, 0.0f)) + min(max(d.x, max(d.y, d.z)), 0.0f) - 2 * params.config.emission_box_bevel;
     }
-
     static __device__ __forceinline__ float signed_distance_capsule_particles(const ParticleSpawnParameters& params, float3 pos, float offset_z = 0.f) {
         float3 a  = make_float3(0, 0, -0.5f * params.config.emission_box_size.x);
         float3 b  = make_float3(0, 0, 0.5f * params.config.emission_box_size.x);
@@ -93,12 +82,10 @@ namespace pyro {
         float3 delta = pa - ba * h;
         return length(delta) - r;
     }
-
     static __device__ __forceinline__ float signed_distance_rounded_cylinder(const ParticleSpawnParameters& params, float3 pos) {
         float2 d = abs(make_float2(length(swizzle<0, 1>(pos)), pos.z)) - (swizzle<0, 1>(params.config.emission_box_size) - params.config.emission_box_size.z);
         return min(max(d.x, d.y), 0.0f) + length(max(d, 0.0f)) - params.config.emission_box_size.z;
     }
-
     static __device__ __forceinline__ float signed_distance_cone(const ParticleSpawnParameters& params, float3 pos) {
         float r1  = params.config.emission_box_size.x;
         float r2  = params.config.emission_box_size.y;
@@ -111,78 +98,60 @@ namespace pyro {
         float s   = (cb.x < 0.0f && ca.y < 0.0f) ? -1.0f : 1.0f;
         return s * sqrtf(min(dot(ca, ca), dot(cb, cb)));
     }
-
     static __device__ __forceinline__ float signed_distance_cone_rounded(const ParticleSpawnParameters& params, float3 pos) {
         float r1 = params.config.emission_box_size.x;
         float r2 = params.config.emission_box_size.y;
         float h  = params.config.emission_box_size.z;
-
         float2 q = make_float2(length(swizzle<0, 1>(pos)), pos.z);
-
-        float b = (r1 - r2) / h;
-        float a = sqrtf(1.0f - b * b);
-        float k = dot(q, make_float2(-b, a));
-
+        float b  = (r1 - r2) / h;
+        float a  = sqrtf(1.0f - b * b);
+        float k  = dot(q, make_float2(-b, a));
         if (k < 0.0f) return length(q) - r1;
         if (k > a * h) return length(q - make_float2(0.0f, h)) - r2;
-
         return dot(q, make_float2(a, b)) - r1;
     }
-
     static __device__ __forceinline__ bool get_spawned_pos_rounded_box(const ParticleSpawnParameters& params, float3& spawn_pos, float3 rand3) {
-        spawn_pos = (rand3 - to_float3(0.5f)) * 2.0f;
-
+        spawn_pos         = (rand3 - to_float3(0.5f)) * 2.0f;
         float max_dim     = max(params.config.emission_box_size.x, max(params.config.emission_box_size.y, params.config.emission_box_size.z));
         float ratio_bevel = 1.0f - clamp((params.config.emission_box_bevel - max_dim) / (max_dim * 3), 0, 1);
         spawn_pos         = spawn_pos * (params.config.emission_box_size * 2 * ratio_bevel);
-
-        float sd = signed_distance_rounded_box(params, spawn_pos);
+        float sd          = signed_distance_rounded_box(params, spawn_pos);
         if (sd <= 0.0f) return true;
         return false;
     }
-
     static __device__ __forceinline__ bool get_spawned_pos_capsule(const ParticleSpawnParameters& params, float3& spawn_pos, float3 rand3) {
         spawn_pos = (rand3 - to_float3(0.5f)) * 2.0f;
         spawn_pos = spawn_pos * (to_float3(swizzle<0, 0>(params.config.emission_box_size) * 1.5f, (params.config.emission_box_size.x + params.config.emission_box_size.y) * 1.5f));
-
-        float sd = signed_distance_capsule(spawn_pos, make_float3(0, 0, -0.5f * params.config.emission_box_size.x), make_float3(0, 0, 0.5f * params.config.emission_box_size.x), params.config.emission_box_size.y);
+        float sd  = signed_distance_capsule(spawn_pos, make_float3(0, 0, -0.5f * params.config.emission_box_size.x), make_float3(0, 0, 0.5f * params.config.emission_box_size.x), params.config.emission_box_size.y);
         if (sd <= 0.0f) return true;
         return false;
     }
-
     static __device__ __forceinline__ bool get_spawned_pos_rounded_cylinder(const ParticleSpawnParameters& params, float3& spawn_pos, float3 rand3) {
-
         spawn_pos         = (rand3 - to_float3(0.5f)) * 2.0f;
         float max_dim     = max(params.config.emission_box_size.x, params.config.emission_box_size.y);
         float ratio_bevel = 1.0f - clamp((params.config.emission_box_size.z - max_dim) / (max_dim * 2), 0, 1);
         spawn_pos         = spawn_pos * (to_float3(swizzle<0, 0>(params.config.emission_box_size), (params.config.emission_box_size.x + params.config.emission_box_size.y)) * ratio_bevel);
-
-        float sd = signed_distance_rounded_cylinder(params, spawn_pos);
+        float sd          = signed_distance_rounded_cylinder(params, spawn_pos);
         if (sd <= 0.0f) return true;
         return false;
     }
-
     static __device__ __forceinline__ bool get_spawned_pos_cone(const ParticleSpawnParameters& params, float3& spawn_pos, float3 rand3) {
         spawn_pos    = (rand3 - to_float3(0.5f)) * 2.0f;
         float radius = max(params.config.emission_box_size.x, params.config.emission_box_size.y);
         spawn_pos    = spawn_pos * (to_float3(to_float2(radius), (params.config.emission_box_size.z)));
-
-        float sd = signed_distance_cone(params, spawn_pos);
+        float sd     = signed_distance_cone(params, spawn_pos);
         if (sd <= 0.0f) return true;
         return false;
     }
-
     static __device__ __forceinline__ bool get_spawned_pos_cone_rounded(const ParticleSpawnParameters& params, float3& spawn_pos, float3 rand3) {
         spawn_pos     = (rand3 - to_float3(0.5f)) * 2.0f;
         float radius  = max(params.config.emission_box_size.x, params.config.emission_box_size.y);
         float max_dim = max(radius, params.config.emission_box_size.z);
         spawn_pos     = spawn_pos * (to_float3(to_float2(radius), (params.config.emission_box_size.z)) + to_float3(max_dim));
-
-        float sd = signed_distance_cone_rounded(params, spawn_pos);
+        float sd      = signed_distance_cone_rounded(params, spawn_pos);
         if (sd <= 0.0f) return true;
         return false;
     }
-
     static __device__ __forceinline__ void spawn_on_surface_rounded_box(const ParticleSpawnParameters& params, float3& spawn_pos) {
         spawn_pos = spawn_pos * (1.5f);
         for (int i = 0; i < 5; i++) {
@@ -263,7 +232,6 @@ namespace pyro {
             spawn_pos -= normal * sd0;
         }
     }
-
     static __device__ __forceinline__ void get_spawned_pos_rounded_box_entangled(const ParticleSpawnParameters& params, float3& spawn_pos, int q, int n, bool& keepit) {
         for (int i = 0; i < (1000); i++) {
             unsigned int base = n / params.config.entangled_count + 777 * i + q;
@@ -319,41 +287,32 @@ namespace pyro {
             }
         }
     }
-
     __global__ void spawn_particles_kernel(ParticleSpawnParameters params) {
-        int index = int(blockIdx.x * blockDim.x + threadIdx.x) * params.config.part_trail_group;
-
+        int index                 = int(blockIdx.x * blockDim.x + threadIdx.x) * params.config.part_trail_group;
         int first_spawned_dynamic = int(params.config.new_particles_emission_start);
         int last_spawned_dynamic  = int(params.config.new_particles_emission_end);
-
         if (((index < first_spawned_dynamic)) || (index > last_spawned_dynamic)) return;
-
         unsigned int clump_id = index;
-
-        int i_index = index - first_spawned_dynamic;
+        int i_index           = index - first_spawned_dynamic;
         if (i_index < 0) i_index += params.config.pool_size;
-        float relative_pos = abs(particle_mod(float(i_index) / float(params.config.emission_count), 1.0f));
-
+        float relative_pos                 = abs(particle_mod(float(i_index) / float(params.config.emission_count), 1.0f));
         float3 spawn_previous_position_adj = mix(params.config.spawn_penultimate_position, params.config.spawn_previous_position, relative_pos);
         float4 spawn_previous_rotation_adj = mix(params.config.spawn_penultimate_rotation, params.config.spawn_previous_rotation, relative_pos);
         float3 spawn_position_adj          = mix(params.config.spawn_previous_position, params.config.spawn_position, relative_pos);
         float4 spawn_rotation_adj          = mix(params.config.spawn_previous_rotation, params.config.spawn_rotation, relative_pos);
-
-        SimulationParticle pt = params.particles[index];
-        int index_rand        = params.config.new_particles_infinite + index - first_spawned_dynamic + int(int(params.config.time_in_seconds * 60.0f)) + params.config.emitter_seed * 7151;
-
-        float3 spawn_pos            = to_float3(0.0f);
-        float3 prev_spawn_pos       = to_float3(0.0f);
-        float3 lspawn_pos           = to_float3(0.0f);
-        float3 per_particle_random1 = particle_hash(index_rand + 10000);
-        float3 per_particle_random2 = particle_hash(index_rand + 15000);
-        float3 per_particle_random3 = particle_hash(index_rand + 25000);
-        float3 per_particle_random4 = particle_hash(index_rand + 35000);
-        float3 random_init2         = per_particle_random1;
+        SimulationParticle pt              = params.particles[index];
+        int index_rand                     = params.config.new_particles_infinite + index - first_spawned_dynamic + int(int(params.config.time_in_seconds * 60.0f)) + params.config.emitter_seed * 7151;
+        float3 spawn_pos                   = to_float3(0.0f);
+        float3 prev_spawn_pos              = to_float3(0.0f);
+        float3 lspawn_pos                  = to_float3(0.0f);
+        float3 per_particle_random1        = particle_hash(index_rand + 10000);
+        float3 per_particle_random2        = particle_hash(index_rand + 15000);
+        float3 per_particle_random3        = particle_hash(index_rand + 25000);
+        float3 per_particle_random4        = particle_hash(index_rand + 35000);
+        float3 random_init2                = per_particle_random1;
         per_particle_random1 -= to_float3(0.5f);
-        per_particle_random1 = per_particle_random1 * (2.0f);
-        float3 velocity_temp = to_float3(0.0f);
-
+        per_particle_random1      = per_particle_random1 * (2.0f);
+        float3 velocity_temp      = to_float3(0.0f);
         float3 clumped_random1    = to_float3(0.0f);
         float3 clumped_random2    = to_float3(0.0f);
         float3 clumped_random2bis = to_float3(0.0f);
@@ -373,10 +332,8 @@ namespace pyro {
             clumped_random2bis = clumped_random2 = clump_hash(params, index_rand + 30000 + time_offset, params.config.clumped_count, clump_id);
             break;
         }
-
         float injected_velocity_magnitude = 0.0f;
-
-        bool keepit = true;
+        bool keepit                       = true;
         {
             switch (params.config.emission_type) {
             case (9):
@@ -391,10 +348,8 @@ namespace pyro {
             case (1):
                 {
                     spawn_pos = (clumped_random1 - to_float3(0.5f)) * 2.0f;
-
                     if (params.config.emission_surface) {
                         float3 abs_spawn_pos = abs(spawn_pos);
-
                         if (abs_spawn_pos.x > abs_spawn_pos.y && abs_spawn_pos.x > abs_spawn_pos.z) spawn_pos.x = ((spawn_pos.x > 0.f) ? 1.f : ((spawn_pos.x < 0.f) ? -1.f : 0.f));
                         else if (abs_spawn_pos.y > abs_spawn_pos.x && abs_spawn_pos.y > abs_spawn_pos.z) spawn_pos.y = ((spawn_pos.y > 0.f) ? 1.f : ((spawn_pos.y < 0.f) ? -1.f : 0.f));
                         else spawn_pos.z = ((spawn_pos.z > 0.f) ? 1.f : ((spawn_pos.z < 0.f) ? -1.f : 0.f));
@@ -437,7 +392,6 @@ namespace pyro {
                     prev_spawn_pos = qrot(spawn_pos, spawn_previous_rotation_adj) + spawn_previous_position_adj;
                     spawn_pos      = lspawn_pos + spawn_position_adj;
                 }
-
                 break;
             case (5):
                 {
@@ -488,13 +442,11 @@ namespace pyro {
                     spawn_pos.x         = (params.config.emission_torus_major_radius + random_radius * cosf(phi)) * cosf(theta);
                     spawn_pos.y         = (params.config.emission_torus_major_radius + random_radius * cosf(phi)) * sinf(theta);
                     spawn_pos.z         = random_radius * sinf(phi);
-
-                    lspawn_pos     = qrot(spawn_pos, spawn_rotation_adj);
-                    prev_spawn_pos = qrot(spawn_pos, spawn_previous_rotation_adj) + spawn_previous_position_adj;
-                    spawn_pos      = lspawn_pos + spawn_position_adj;
+                    lspawn_pos          = qrot(spawn_pos, spawn_rotation_adj);
+                    prev_spawn_pos      = qrot(spawn_pos, spawn_previous_rotation_adj) + spawn_previous_position_adj;
+                    spawn_pos           = lspawn_pos + spawn_position_adj;
                 }
                 break;
-
             case (10):
                 do {
                     switch (params.config.emission_style) {
@@ -766,19 +718,15 @@ namespace pyro {
                 } while (false);
                 break;
             }
-
             float3 injected_velocity = (spawn_pos - prev_spawn_pos) * params.config.units_scale;
             float3 jitter            = (per_particle_random4 - to_float3(0.5f)) * 2.0f;
             float jitter_magnitude   = fract((per_particle_random4.x + per_particle_random4.y + per_particle_random4.z) * 15.0f);
             jitter                   = particle_normalize(jitter) * sqrtf(jitter_magnitude);
-
             spawn_pos += jitter * params.config.emission_jitter;
-
             switch (params.config.part_initial_velocity_type) {
             case (1):
                 {
-                    float3 randomization = mix(per_particle_random3, clumped_random2bis, params.config.particles_force_rnd_coherent);
-
+                    float3 randomization          = mix(per_particle_random3, clumped_random2bis, params.config.particles_force_rnd_coherent);
                     float3 per_particle_random5_n = params.config.part_extreme_speed ? particle_normalize(randomization) : randomization;
                     velocity_temp                 = params.config.part_min_speed + per_particle_random5_n * (params.config.part_max_speed - params.config.part_min_speed);
                     velocity_temp                 = qrot(velocity_temp * params.config.part_speed_scale, params.config.spawn_rotation);
@@ -796,25 +744,20 @@ namespace pyro {
                     float x             = __fmul_rn(radius, cosf(phi));
                     float y             = __fmul_rn(radius, sinf(phi));
                     float speed         = params.config.part_emit_min + randomization * (params.config.part_emit_max - params.config.part_emit_min);
-
-                    float3 cone_dir = params.config.part_cone_inherited ? injected_velocity : params.config.part_cone_direction;
-
+                    float3 cone_dir     = params.config.part_cone_inherited ? injected_velocity : params.config.part_cone_direction;
                     if (length(cone_dir) > 0.0f) {
                         float3 tangent   = cross(cone_dir, make_float3(-cone_dir.z, cone_dir.x, cone_dir.y));
                         float3 bitangent = particle_normalize(cross(cone_dir, tangent));
                         tangent          = cross(cone_dir, bitangent);
-
-                        velocity_temp = make_float3(__fmaf_rn(z, cone_dir.x, __fmaf_rn(x, tangent.x, __fmul_rn(y, bitangent.x))), __fmaf_rn(z, cone_dir.y, __fmaf_rn(x, tangent.y, __fmul_rn(y, bitangent.y))), __fmaf_rn(z, cone_dir.z, __fmaf_rn(x, tangent.z, __fmul_rn(y, bitangent.z)))) * speed;
-                        velocity_temp = qrot(velocity_temp * params.config.part_speed_scale, params.config.spawn_rotation);
+                        velocity_temp    = make_float3(__fmaf_rn(z, cone_dir.x, __fmaf_rn(x, tangent.x, __fmul_rn(y, bitangent.x))), __fmaf_rn(z, cone_dir.y, __fmaf_rn(x, tangent.y, __fmul_rn(y, bitangent.y))), __fmaf_rn(z, cone_dir.z, __fmaf_rn(x, tangent.z, __fmul_rn(y, bitangent.z)))) * speed;
+                        velocity_temp    = qrot(velocity_temp * params.config.part_speed_scale, params.config.spawn_rotation);
                     } else keepit = false;
                 }
                 break;
             case (3):
                 {
                     if (any(spawn_pos)) {
-
-                        float randomization = mix(per_particle_random3.x, clumped_random2bis.y, params.config.particles_force_rnd_coherent);
-
+                        float randomization  = mix(per_particle_random3.x, clumped_random2bis.y, params.config.particles_force_rnd_coherent);
                         float speed          = params.config.part_emit_min + randomization * (params.config.part_emit_max - params.config.part_emit_min);
                         float3 direction     = lspawn_pos - params.config.pos_force_offset;
                         float inverse_length = rsqrtf(dot(direction, direction));
@@ -824,9 +767,7 @@ namespace pyro {
                 }
                 break;
             }
-
             injected_velocity_magnitude = length(injected_velocity);
-
             switch (params.config.emission_cond) {
             case 0: break;
             case 1: keepit = keepit && injected_velocity_magnitude > params.config.reference_velocity; break;
@@ -852,30 +793,24 @@ namespace pyro {
             }
             velocity_temp = make_float3(__fmaf_rn(injected_velocity.x, params.config.particles_velocity_transfer, velocity_temp.x), __fmaf_rn(injected_velocity.y, params.config.particles_velocity_transfer, velocity_temp.y), __fmaf_rn(injected_velocity.z, params.config.particles_velocity_transfer, velocity_temp.z));
         }
-
         if (params.config.particles_time_rnd > 0.0f) {
             float3 coord        = (spawn_pos - params.config.min_bounds) / (params.config.max_bounds - params.config.min_bounds);
             float4 sim_velocity = sample_linear(params.velocity, coord);
             spawn_pos           = make_float3(__fmaf_rn(__fmul_rn(__fmul_rn(params.config.particles_time_rnd, sim_velocity.x), per_particle_random1.z), .1f, spawn_pos.x), __fmaf_rn(__fmul_rn(__fmul_rn(params.config.particles_time_rnd, sim_velocity.y), per_particle_random1.z), .1f, spawn_pos.y), __fmaf_rn(__fmul_rn(__fmul_rn(params.config.particles_time_rnd, sim_velocity.z), per_particle_random1.z), .1f, spawn_pos.z));
         }
-
-        pt.position          = spawn_pos;
-        pt.previous_position = spawn_pos;
-        pt.size_timeoffset   = pack_half(make_float2(__fmaf_rn(__fmul_rn(per_particle_random1.y, params.config.particles_size_rnd), params.config.particles_size, params.config.particles_size), unpack_half(pt.size_timeoffset).y));
-        float mass           = __fmaf_rn(__fmul_rn(per_particle_random1.y, params.config.particles_mass_rnd), params.config.particles_mass, params.config.particles_mass);
-        float physics        = __fmaf_rn(__fmul_rn(per_particle_random1.x, params.config.particles_physics_rnd), params.config.particles_physics, params.config.particles_physics);
-        pt.mass_physics      = pack_half(make_float2(mass, physics));
-
+        pt.position                  = spawn_pos;
+        pt.previous_position         = spawn_pos;
+        pt.size_timeoffset           = pack_half(make_float2(__fmaf_rn(__fmul_rn(per_particle_random1.y, params.config.particles_size_rnd), params.config.particles_size, params.config.particles_size), unpack_half(pt.size_timeoffset).y));
+        float mass                   = __fmaf_rn(__fmul_rn(per_particle_random1.y, params.config.particles_mass_rnd), params.config.particles_mass, params.config.particles_mass);
+        float physics                = __fmaf_rn(__fmul_rn(per_particle_random1.x, params.config.particles_physics_rnd), params.config.particles_physics, params.config.particles_physics);
+        pt.mass_physics              = pack_half(make_float2(mass, physics));
         pt.smoke_flames              = pack_half(make_float2(clamp(params.config.part_inject_smoke, 0.0f, 65000.0f), unpack_half(pt.smoke_flames).y));
         pt.smoke_flames              = pack_half(make_float2(unpack_half(pt.smoke_flames).x, clamp(params.config.part_inject_flames, 0.0f, 65000.0f)));
         pt.temperature_velocityscale = pack_half(make_float2(unpack_half(pt.temperature_velocityscale).x, clamp(params.config.part_inject_velocity, 0.0f, 65000.0f)));
         pt.velocityz_fuel            = pack_half(make_float2(unpack_half(pt.velocityz_fuel).x, clamp(params.config.part_inject_fuel, 0.0f, 65000.0f)));
-
-        float4 init_color = params.config.particles_initial_color;
-
-        pt.velocity_xy    = pack_half(swizzle<0, 1>(velocity_temp));
-        pt.velocityz_fuel = pack_half(make_float2(velocity_temp.z, unpack_half(pt.velocityz_fuel).y));
-
+        float4 init_color            = params.config.particles_initial_color;
+        pt.velocity_xy               = pack_half(swizzle<0, 1>(velocity_temp));
+        pt.velocityz_fuel            = pack_half(make_float2(velocity_temp.z, unpack_half(pt.velocityz_fuel).y));
         {
             float ramp_index = -1;
             switch (params.config.particles_initial_temperature_type) {
@@ -910,7 +845,6 @@ namespace pyro {
                 }
                 break;
             }
-
             ramp_index                   = clamp(ramp_index, 1 / 256.0f, 255 / 256.0f);
             float value                  = sample_curve(params.curves, ramp_index, params.config.part_inject_temperature_ramp);
             float temperature_tmp        = mix(params.config.part_inject_temperature_min, params.config.part_inject_temperature_max, clamp(value, 0.0f, 1.0f));
@@ -956,7 +890,6 @@ namespace pyro {
             pt.color_xy = pack_half(swizzle<0, 1>(to_float4(swizzle<0, 1, 2>(init_color), init_color.w * params.config.particles_alpha)));
             pt.color_zw = pack_half(swizzle<2, 3>(to_float4(swizzle<0, 1, 2>(init_color), init_color.w * params.config.particles_alpha)));
         }
-
         unsigned int packed_data_tmp = params.config.emitter_index & 0xFF | ((random_init2.x >= params.config.particles_fading_probability) ? (1 << 13) : 0) | ((params.config.inject_components) ? (1 << 14) : 0) | ((params.config.emit_frozen) ? (1 << 15) : 0);
         pt.packed_bounciness_sliding = (pt.packed_bounciness_sliding & 0xFFFF0000) | packed_data_tmp;
         pt.lifetime                  = keepit ? __fmaf_rn(__fmul_rn(per_particle_random1.x, params.config.particles_lifetime_rnd), params.config.particles_lifetime, params.config.particles_lifetime) : -1.0f;
@@ -967,9 +900,8 @@ namespace pyro {
         pt.packed_bounciness_sliding = (pt.packed_bounciness_sliding & 0x00FFFFFF) | (int(clamp(sliding_tmp, 0.0f, 1.0f) * 255.0f) << 24);
         pt.size_timeoffset           = pack_half(make_float2(unpack_half(pt.size_timeoffset).x, relative_pos));
         pt.occlusion_displaysize     = pack_half(make_float2(params.config.particles_occlusion, unpack_half(pt.occlusion_displaysize).y));
-
-        pt.display_color_xy = pack_half(swizzle<0, 1>(to_float4(0.0f)));
-        pt.display_color_zw = pack_half(swizzle<2, 3>(to_float4(0.0f)));
+        pt.display_color_xy          = pack_half(swizzle<0, 1>(to_float4(0.0f)));
+        pt.display_color_zw          = pack_half(swizzle<2, 3>(to_float4(0.0f)));
         for (int i = 0; i < params.config.part_trail_group; i++) {
             unsigned int new_id         = 1 + atomicAdd(params.counter, 1u);
             pt.id                       = new_id;
@@ -1007,29 +939,22 @@ namespace pyro {
         float x               = cosf(theta) * sinf(phi);
         float y               = sinf(theta) * sinf(phi);
         float z               = cosf(phi);
-
         return make_float3(x, y, z) * radius;
     }
-
     __global__ void update_particles_kernel(ParticleDynamicsParameters params) {
         int index = int(blockIdx.x * blockDim.x + threadIdx.x) * params.config.part_trail_group;
         if (index >= params.count) return;
         SimulationParticle pt = params.particles[index];
-
-        float adj_delta_time = params.config.delta_time * (1.0f - max(0.0f, unpack_half(pt.size_timeoffset).y));
-
+        float adj_delta_time  = params.config.delta_time * (1.0f - max(0.0f, unpack_half(pt.size_timeoffset).y));
         {
             pt.size_timeoffset   = pack_half(make_float2(unpack_half(pt.size_timeoffset).x, -1.0f + fract(unpack_half(pt.size_timeoffset).y)));
             pt.previous_position = pt.position;
         }
-
         if (pt.lifetime > 0) {
-
             unsigned int emitter_index   = (pt.packed_bounciness_sliding & 0xFF);
             bool frozen                  = (((pt.packed_bounciness_sliding >> 15) & 1) != 0);
             ParticleEmitter emitter_data = params.emitters[emitter_index];
             int index_rand               = index + int(particle_hash_uint(int(params.config.time_in_seconds * 999) + emitter_data.seed * 7151));
-
             float mass;
             float physics;
             float2 mass_physics         = unpack_half(pt.mass_physics);
@@ -1037,70 +962,53 @@ namespace pyro {
             physics                     = mass_physics.y;
             float3 velocity_temp        = to_float3(swizzle<0, 1>(unpack_half(pt.velocity_xy)), unpack_half(pt.velocityz_fuel).x);
             float current_lifetime_orig = pt.current_lifetime;
-
             {
                 float damping      = min(1.f, __fmul_rn(emitter_data.part_velocity_damping, adj_delta_time));
                 velocity_temp      = make_float3(__fmaf_rn(-damping, velocity_temp.x, velocity_temp.x), __fmaf_rn(-damping, velocity_temp.y, velocity_temp.y), __fmaf_rn(-damping, velocity_temp.z, velocity_temp.z));
                 float gravity_step = __fmul_rn(__fmul_rn(emitter_data.part_gravity_intensity, adj_delta_time), mass);
                 velocity_temp.z    = __fmaf_rn(-gravity_step, physics, velocity_temp.z);
-
                 float3 coord       = (pt.position - params.config.min_bounds) / (params.config.max_bounds - params.config.min_bounds);
                 float3 volume_size = to_float3(params.velocity.size);
                 float3 findex      = coord * volume_size;
-
-                float3 input_mask = to_float3(0.0f);
+                float3 input_mask  = to_float3(0.0f);
                 {
                     float velocity = length(velocity_temp);
                     if (velocity > 0.0f) velocity = log2f(velocity + 1.0f);
                     input_mask.z = velocity;
                 }
-
                 float4 forces     = sum_forces(params.queries, findex + to_float3(0.5f), 0, params.config.forces_count, params.config.time_in_seconds + fract(unpack_half(pt.size_timeoffset).y) * params.config.delta_time, input_mask);
                 float3 force_step = swizzle<0, 1, 2>(forces) * adj_delta_time * physics * params.config.units_scale;
                 force_step        = make_float3(__fmaf_rn(-emitter_data.part_tightness, force_step.x, force_step.x), __fmaf_rn(-emitter_data.part_tightness, force_step.y, force_step.y), __fmaf_rn(-emitter_data.part_tightness, force_step.z, force_step.z));
                 velocity_temp += force_step;
                 if (length(swizzle<0, 1, 2>(forces)) > emitter_data.part_unfreeze_min_particles_force) frozen = false;
-
                 for (int collider_id = 0; collider_id < params.collider_count; collider_id++) {
-                    Collider e = params.colliders[collider_id];
-
-                    float width        = 0.75f;
-                    int closest        = -1;
-                    float3 extra_speed = to_float3(0.0f);
-                    float dist         = collider_closest<2>(params, findex + 0.5f, collider_id, closest, extra_speed);
-
+                    Collider e               = params.colliders[collider_id];
+                    float width              = 0.75f;
+                    int closest              = -1;
+                    float3 extra_speed       = to_float3(0.0f);
+                    float dist               = collider_closest<2>(params, findex + 0.5f, collider_id, closest, extra_speed);
                     float distance_in_voxels = width - dist;
                     float distance_in_unit   = __fmaf_rn(distance_in_voxels, __frcp_rn(params.config.units_scale), __fmul_rn(unpack_half(pt.size_timeoffset).x, 2.0f));
-
                     if ((e.collider_active > 0.0f) && ((e.flags & ((1 << 5))) != 0)) {
-
                         float repulse_distance = emitter_data.part_colliders_repulsion_distance;
-
                         if (distance_in_unit + repulse_distance > 0) {
                             float3 collider_vel = (collider_velocity(params, findex + 0.5f, collider_id, closest) + extra_speed) * e.velocity_transfer_particle;
                             float3 normal       = collider_gradient<2>(params, findex + 0.5f, collider_id);
-
                             float3 target_position;
                             float3 target_velocity;
-
                             if ((e.flags & ((1 << 5))) != 0) {
-                                target_position = pt.position - ((length(velocity_temp) != 0.0f) ? particle_normalize(velocity_temp) * distance_in_unit * 1.25f : to_float3(0.0f));
-
+                                target_position            = pt.position - ((length(velocity_temp) != 0.0f) ? particle_normalize(velocity_temp) * distance_in_unit * 1.25f : to_float3(0.0f));
                                 float velocity_magnitude   = length(velocity_temp);
                                 float3 normalized_velocity = velocity_temp / (velocity_magnitude + 0.0001f);
                                 float dot_prod             = min(0.0f, dot(normal, normalized_velocity));
-
-                                float3 bounce = -dot_prod * normal * velocity_magnitude;
-                                float3 slide  = velocity_temp + bounce;
-
-                                float bounce_amount = float((pt.packed_bounciness_sliding >> 16) & 0xFF);
-                                float slide_amount  = float((pt.packed_bounciness_sliding >> 24) & 0xFF);
-                                target_velocity     = make_float3(__fmul_rn(__fmaf_rn(bounce_amount, bounce.x, __fmul_rn(slide_amount, slide.x)), 1.f / 255.f), __fmul_rn(__fmaf_rn(bounce_amount, bounce.y, __fmul_rn(slide_amount, slide.y)), 1.f / 255.f), __fmul_rn(__fmaf_rn(bounce_amount, bounce.z, __fmul_rn(slide_amount, slide.z)), 1.f / 255.f));
-                                target_velocity.z   = __fmaf_rn(-gravity_step, physics, target_velocity.z);
+                                float3 bounce              = -dot_prod * normal * velocity_magnitude;
+                                float3 slide               = velocity_temp + bounce;
+                                float bounce_amount        = float((pt.packed_bounciness_sliding >> 16) & 0xFF);
+                                float slide_amount         = float((pt.packed_bounciness_sliding >> 24) & 0xFF);
+                                target_velocity            = make_float3(__fmul_rn(__fmaf_rn(bounce_amount, bounce.x, __fmul_rn(slide_amount, slide.x)), 1.f / 255.f), __fmul_rn(__fmaf_rn(bounce_amount, bounce.y, __fmul_rn(slide_amount, slide.y)), 1.f / 255.f), __fmul_rn(__fmaf_rn(bounce_amount, bounce.z, __fmul_rn(slide_amount, slide.z)), 1.f / 255.f));
+                                target_velocity.z          = __fmaf_rn(-gravity_step, physics, target_velocity.z);
                                 target_velocity += collider_vel * 0.1f;
-
                                 if ((emitter_data.flags & (512)) != 0) frozen = false;
-
                                 if (distance_in_unit > 0) {
                                     float velen                = length(target_velocity);
                                     float3 per_particle_random = particle_bounce_noise(index_rand + 7000 + int(pt.lifetime * 4096));
@@ -1117,18 +1025,14 @@ namespace pyro {
                         }
                     }
                 }
-
                 float3 force_displacement = swizzle<0, 1, 2>(forces) * adj_delta_time * emitter_data.part_tightness * physics * params.config.units_scale;
                 float3 displacement       = make_float3(__fmaf_rn(velocity_temp.x, adj_delta_time, force_displacement.x), __fmaf_rn(velocity_temp.y, adj_delta_time, force_displacement.y), __fmaf_rn(velocity_temp.z, adj_delta_time, force_displacement.z));
                 pt.position += displacement;
                 pt.current_lifetime += adj_delta_time;
                 if (pt.current_lifetime >= pt.lifetime) pt.lifetime = -1;
-
-                float clp_relative_life = clamp(pt.current_lifetime / pt.lifetime, 0.0f, 1.0f);
-
+                float clp_relative_life  = clamp(pt.current_lifetime / pt.lifetime, 0.0f, 1.0f);
                 float display_size_tmp   = unpack_half(pt.size_timeoffset).x * sample_curve(params.curves, clp_relative_life, emitter_data.size_curve);
                 pt.occlusion_displaysize = pack_half(make_float2(unpack_half(pt.occlusion_displaysize).x, display_size_tmp));
-
                 if (params.config.part_trail_group > 1) {
                     switch (params.config.part_trail_type) {
                     case (1):
@@ -1138,13 +1042,11 @@ namespace pyro {
                             float len_delta         = length(delta_dir);
                             float3 normal_delta_dir = delta_dir / (len_delta + 0.0001f);
                             float stretch           = radius * max(1.0f, params.config.part_trail_sphere_stretch * len_delta / radius);
-
                             for (int i = 1; i < params.config.part_trail_group; i++) {
-                                SimulationParticle current = params.particles[index + i];
-                                float3 prev_pos            = current.position;
-                                current                    = pt;
-                                current.previous_position  = prev_pos;
-
+                                SimulationParticle current  = params.particles[index + i];
+                                float3 prev_pos             = current.position;
+                                current                     = pt;
+                                current.previous_position   = prev_pos;
                                 float3 random_point         = fib_sphere(i, params.config.part_trail_group, 1.0f);
                                 float projection            = dot(normal_delta_dir, random_point);
                                 float3 projected_point      = make_float3(__fmaf_rn(-projection, normal_delta_dir.x, random_point.x), __fmaf_rn(-projection, normal_delta_dir.y, random_point.y), __fmaf_rn(-projection, normal_delta_dir.z, random_point.z));
@@ -1158,10 +1060,8 @@ namespace pyro {
                     }
                 }
             }
-
             float3 coord             = (pt.position - params.config.min_bounds) / (params.config.max_bounds - params.config.min_bounds);
             float3 relative_position = abs(coord - to_float3(0.5f));
-
             if ((relative_position.x <= .5f && relative_position.y <= .5f && relative_position.z <= .5f)) {
                 float4 full_sim_velocity = sample_linear(params.velocity, coord) * params.config.part_simulation_connected;
                 float3 sim_velocity      = swizzle<0, 1, 2>(full_sim_velocity);
@@ -1177,7 +1077,6 @@ namespace pyro {
                     case (1):
                         pt.lifetime = -1;
                         pt.position = make_float3(1000000, 1000000, 1000000);
-
                         break;
                     case (2):
                         if (current_lifetime_orig == 0) {
@@ -1187,7 +1086,6 @@ namespace pyro {
                             pt.position.z = params.config.min_bounds.z;
                             velocity_temp = to_float3(0.0f);
                         }
-
                         break;
                     case (3):
                         {
@@ -1212,7 +1110,6 @@ namespace pyro {
                     case (1):
                         pt.lifetime = -1;
                         pt.position = make_float3(1000000, 1000000, 1000000);
-
                         break;
                     case (2):
                         if (current_lifetime_orig == 0) {
@@ -1222,7 +1119,6 @@ namespace pyro {
                             pt.position   = clamp(pt.position, params.config.min_bounds, params.config.max_bounds);
                             velocity_temp = to_float3(0.0f);
                         }
-
                         break;
                     case (3):
                         {
@@ -1234,7 +1130,6 @@ namespace pyro {
                                 if (abs(relative_position.x) > 0.5f) velocity_temp = velocity_temp * (make_float3(-((1.0f / 255.0f) * float((pt.packed_bounciness_sliding >> 16) & 0xFF)), ((1.0f / 255.0f) * float((pt.packed_bounciness_sliding >> 16) & 0xFF)), ((1.0f / 255.0f) * float((pt.packed_bounciness_sliding >> 16) & 0xFF))));
                                 if (abs(relative_position.y) > 0.5f) velocity_temp = velocity_temp * (make_float3(((1.0f / 255.0f) * float((pt.packed_bounciness_sliding >> 16) & 0xFF)), -((1.0f / 255.0f) * float((pt.packed_bounciness_sliding >> 16) & 0xFF)), ((1.0f / 255.0f) * float((pt.packed_bounciness_sliding >> 16) & 0xFF))));
                                 if (abs(relative_position.z) > 0.5f) velocity_temp = velocity_temp * (make_float3(((1.0f / 255.0f) * float((pt.packed_bounciness_sliding >> 16) & 0xFF)), ((1.0f / 255.0f) * float((pt.packed_bounciness_sliding >> 16) & 0xFF)), -((1.0f / 255.0f) * float((pt.packed_bounciness_sliding >> 16) & 0xFF))));
-
                                 float velen                = length(velocity_temp);
                                 float3 per_particle_random = particle_bounce_noise(index_rand + 7000 + int(pt.lifetime * 4096));
                                 float amplitude            = __fmul_rn(emitter_data.part_bounce_randomization, velen);
@@ -1246,7 +1141,6 @@ namespace pyro {
                     }
                 }
             }
-
             if (frozen && ((emitter_data.flags & (1024)) != 0)) {
                 float3 coord       = (pt.position - params.config.min_bounds) / (params.config.max_bounds - params.config.min_bounds);
                 float3 volume_size = to_float3(params.velocity.size);
@@ -1254,7 +1148,6 @@ namespace pyro {
                 float distance     = particle_mask(params, coord, emitter_data.start_shape, emitter_data.num_shapes);
                 frozen             = !(distance < 0.0f);
             }
-
             if (frozen) {
                 pt.position          = params.particles[index].position;
                 pt.previous_position = params.particles[index].previous_position;
@@ -1263,43 +1156,34 @@ namespace pyro {
                     pt.current_lifetime = params.particles[index].current_lifetime;
                     pt.lifetime         = params.particles[index].lifetime;
                 }
-
             } else {
                 unsigned int packed_data_tmp = (pt.packed_bounciness_sliding & 0xFFFF) & ~(1 << 15);
                 pt.packed_bounciness_sliding = (pt.packed_bounciness_sliding & 0xFFFF0000) | packed_data_tmp;
             }
-
-            pt.velocity_xy    = pack_half(swizzle<0, 1>(velocity_temp));
-            pt.velocityz_fuel = pack_half(make_float2(velocity_temp.z, unpack_half(pt.velocityz_fuel).y));
-
+            pt.velocity_xy          = pack_half(swizzle<0, 1>(velocity_temp));
+            pt.velocityz_fuel       = pack_half(make_float2(velocity_temp.z, unpack_half(pt.velocityz_fuel).y));
             params.particles[index] = pt;
         }
-
         if (params.config.part_trail_group > 1) {
             switch (params.config.part_trail_type) {
             case (0):
                 {
                     SimulationParticle leader = params.particles[index];
-
-                    int master_group_size = params.config.part_trail_group;
-                    int subgroup_size     = 1;
-
-                    master_group_size = max(1, params.config.part_trail_group / params.config.part_trail_folding);
-                    subgroup_size     = max(1, params.config.part_trail_folding);
-
+                    int master_group_size     = params.config.part_trail_group;
+                    int subgroup_size         = 1;
+                    master_group_size         = max(1, params.config.part_trail_group / params.config.part_trail_folding);
+                    subgroup_size             = max(1, params.config.part_trail_folding);
                     for (int i = master_group_size - 1; i > 0; i--) {
                         SimulationParticle previous_one = params.particles[index + i - 1];
                         float fraction                  = float(i) / float(master_group_size);
                         float relative_weight           = __fadd_rn(__fmaf_rn(__fmul_rn(fraction, -params.config.part_trail_inverted_ramp), 2.f, fraction), params.config.part_trail_inverted_ramp);
                         previous_one.position += to_float3(swizzle<0, 1>(unpack_half(previous_one.velocity_xy)), unpack_half(previous_one.velocityz_fuel).x) * relative_weight * params.config.part_trail_inertia * adj_delta_time;
                         params.particles[index + i] = previous_one;
-
-                        float3 lprev_pos = params.particles[index + min(i + 1, master_group_size - 1)].position;
+                        float3 lprev_pos            = params.particles[index + min(i + 1, master_group_size - 1)].position;
                         if (i == master_group_size - 1) {
                             lprev_pos -= to_float3(swizzle<0, 1>(unpack_half(previous_one.velocity_xy)), unpack_half(previous_one.velocityz_fuel).x) * adj_delta_time;
                         }
                         float3 lnext_pos = previous_one.position;
-
                         for (int j = 1; j < subgroup_size; j++) {
                             float sub_pos                                       = float(j) / float(subgroup_size);
                             previous_one.position                               = mix(lprev_pos, lnext_pos, sub_pos);
@@ -1309,7 +1193,6 @@ namespace pyro {
                     for (int i = 1; i < params.config.part_trail_group; i++) {
                         params.particles[index + i].lifetime = leader.lifetime;
                     }
-
                     break;
                 }
             case (1):
@@ -1329,7 +1212,6 @@ namespace pyro {
         unsigned int groups = (params.count / params.config.part_trail_group + 255u) / 256u;
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(groups)), ::cuda::block_dims<256>()), update_particles_kernel, params);
     }
-
     __global__ void select_particles_kernel(ParticleCompactionParameters params) {
         __shared__ unsigned int indices[1024];
         __shared__ unsigned int subgroup_counts[32];
@@ -1510,7 +1392,6 @@ namespace pyro {
             ::cuda::launch(stream, apply, apply_particle_injection_kernel<false>, fields, grid.upscaled_scalars[0], params.accumulation, upscale > 1 ? upscale : 0);
         }
     }
-
     __global__ void initialize_particles_kernel(SimulationParticle* particles, unsigned int first, unsigned int count) {
         unsigned int index = first + blockIdx.x * 256 + threadIdx.x;
         if (index >= count) return;

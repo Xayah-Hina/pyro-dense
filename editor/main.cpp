@@ -6,7 +6,6 @@
 #include <stdio.h>
 import std;
 import editor;
-
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     bool command_mode   = false;
     HRESULT initialized = E_FAIL;

@@ -86,7 +86,6 @@ namespace render {
             std::memcpy(target + 32, &collider.start_shapes, 12);
             std::memcpy(target + 44, &appearance.collider_surfaces[i].flags, 4);
         }
-
         if (version && publication == runtime.publication) return;
         publication = runtime.publication;
         ++version;

@@ -6,7 +6,6 @@ module editor.presentation;
 import std;
 import vulkan;
 import render.renderer;
-
 namespace editor {
     Presentation::Presentation(render::Renderer& core, void* window, unsigned int width, unsigned int height)
         : renderer(core) {

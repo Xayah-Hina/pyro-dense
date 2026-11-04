@@ -14,10 +14,8 @@ namespace pyro {
         double timestep{1.0 / 60.0};
         int upscale{1};
         bool fast_upscaler{};
-
         float voxel_size{.5f};
         unsigned int boundary_mask{};
-
         AdvectionConfig advection;
         SourceConfig source;
         DiffusionConfig diffusion;
@@ -25,15 +23,12 @@ namespace pyro {
         PressureConfig pressure;
         OutputConfig output;
     };
-
     struct Solver {
         int frame{};
         double time{};
-
         ::cuda::device_ref device;
         ::cuda::device_memory_pool pool;
         ::cuda::stream stream;
-
         Config config;
         Grid grid;
         Scene scene;
@@ -41,12 +36,10 @@ namespace pyro {
         Pressure pressure;
         Diffusion diffusion;
         std::vector<Vorticles> vorticles;
-
         explicit Solver(int3 size, int pressure_levels = 4, const Config& settings = {});
         Solver(const Solver&)            = delete;
         Solver& operator=(const Solver&) = delete;
         ~Solver() noexcept;
-
         void reset();
         template <bool profiling = false>
         void advance(const cudaEvent_t* stages = nullptr);

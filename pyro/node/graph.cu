@@ -1132,7 +1132,6 @@ namespace node {
             bind("fuel_density_scale", 100.0);
             bind("fuel_density_min", 5.0);
             break;
-
         default: break;
         }
         if (kind == Kind::emitter || kind == Kind::collider || kind == Kind::shape_transform) {
@@ -1839,7 +1838,6 @@ namespace node {
     }
     Change Definition::parameter_change(Kind kind, std::string_view key) {
         if ((kind == Kind::emitter && (key == "emitter_albedo" || key == "emitter_emissive" || key == "emitter_emit_light" || key == "emitter_emissive_intensity")) || (kind == Kind::collider && (key == "show_collider" || key == "shadow_caster" || key.starts_with("collider_albedo") || key.starts_with("collider_emissive") || key == "collider_emit_light"))) return Change::rendering;
-
         if (kind == Kind::simulation && (key == "grid_size" || key == "upscale" || key == "voxel_size" || key.starts_with("zero_position_") || key == "warmup_steps")) return Change::reset;
         if (kind == Kind::shading && (key == "smoke_density_scale" || key == "smoke_density_min" || key == "smoke_density_clamp" || key == "flames_density_scale" || key == "flames_density_min" || key == "fuel_density_scale" || key == "fuel_density_min" || key == "element_fuel_level")) return Change::simulation;
         if (kind == Kind::camera || kind == Kind::light || kind == Kind::shading || kind == Kind::scene || kind == Kind::render || kind == Kind::light_ambient || kind == Kind::light_point || kind == Kind::light_spot || kind == Kind::skybox || kind == Kind::ground) return Change::rendering;
@@ -2061,7 +2059,6 @@ namespace node {
             double time;
             Evaluation& result;
             std::vector<std::vector<unsigned char>> ready;
-
             EvaluationContext(const Graph& graph, const Plan& plan, double time, Evaluation& result)
                 : graph(graph),
                   plan(plan),
@@ -2101,7 +2098,6 @@ namespace node {
                             ready[index][parameter_index]             = 1;
                             return result.parameters[index][parameter_index];
                         }
-
                         auto cached = std::ranges::find(result.signals, edge.source, &SignalSample::index);
                         std::array<double, 3> signal;
                         if (cached == result.signals.end()) {
@@ -2646,7 +2642,6 @@ namespace node {
         if (item.kind == Kind::scene && key == "hdr_tonemapping_mode") return {"HDR Tonemapping", "Settings", "Linear|ACES|Hable|Reinhard|Reinhard2|Reinhard Jodie|Hejl|Uchimura|Lottes|ACES fitted", {}, 1, Widget::choice};
         if (item.kind == Kind::light && key == "light_dir_definition") return {"Direction definition", "Settings", "Angles|Positions", {}, 1, Widget::choice};
         if (item.kind == Kind::light_spot && key == "light_dir_definition") return {"Direction definition", "Settings", "Angles|Positions", {}, 1, Widget::choice};
-
         if (item.kind == Kind::shading) {
             if (key == "adv_parameters.shadowing_intensity") return {"Volumetric shadow intensity", "Multiple scattering", {}, "%", 1, Widget::number};
             if (key == "adv_parameters.shapes_shadowing_intensity") return {"Shapes shadow intensity", "Multiple scattering", {}, "%", 1, Widget::number};

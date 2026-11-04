@@ -59,7 +59,6 @@ namespace node {
         double timeline_time{};
         double simulation_time{};
         bool curves_pending{true};
-
         explicit Runtime(const Graph& graph);
         Runtime(const Runtime&)            = delete;
         Runtime& operator=(const Runtime&) = delete;

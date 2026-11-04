@@ -216,7 +216,6 @@ namespace editor {
         }
         ImGui::PopID();
     }
-
     void Inspector::draw(Project& project, NodeEditor& nodes, const node::Evaluation* evaluated, const Rectangle& rectangle, float dpi, ImFont* heading_font, double time) {
         auto& graph          = project.graph;
         auto& state          = *this;
@@ -360,16 +359,15 @@ namespace editor {
                 }
                 return true;
             });
-
             auto& view = views[item.id];
             if (std::ranges::find(groups, view.group) == groups.end()) {
                 view.group = groups.empty() ? "" : groups.front();
             }
             if (node_changed || std::ranges::find(groups, view.destination) == groups.end()) view.destination.clear();
-            float footer         = project.pending.empty() ? 0 : 50 * dpi;
-            float body_height    = std::max(1.f, ImGui::GetContentRegionAvail().y - footer);
-            float category_width = std::clamp(rectangle.width * .18f, 128 * dpi, 168 * dpi);
-            auto directory       = ImGui::GetCursorScreenPos();
+            float footer          = project.pending.empty() ? 0 : 50 * dpi;
+            float body_height     = std::max(1.f, ImGui::GetContentRegionAvail().y - footer);
+            float category_width  = std::clamp(rectangle.width * .18f, 128 * dpi, 168 * dpi);
+            auto directory        = ImGui::GetCursorScreenPos();
             bool category_hovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseHoveringRect(directory, {directory.x + category_width, directory.y + body_height});
             ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, category_hovered ? ImGui::GetStyleColorVec4(ImGuiCol_ScrollbarGrab) : ImVec4{0, 0, 0, 0});
             ImGui::BeginChild("Categories", {category_width, body_height});
@@ -409,7 +407,7 @@ namespace editor {
             if (node_changed) ImGui::SetNextWindowScroll({0, view.scroll * dpi});
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 4 * dpi});
             auto parameters_position = ImGui::GetCursorScreenPos();
-            bool parameters_hovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseHoveringRect(parameters_position, {parameters_position.x + ImGui::GetContentRegionAvail().x, parameters_position.y + body_height});
+            bool parameters_hovered  = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseHoveringRect(parameters_position, {parameters_position.x + ImGui::GetContentRegionAvail().x, parameters_position.y + body_height});
             ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, parameters_hovered ? ImGui::GetStyleColorVec4(ImGuiCol_ScrollbarGrab) : ImVec4{0, 0, 0, 0});
             ImGui::BeginChild("Parameters", {0, body_height}, ImGuiChildFlags_AlwaysUseWindowPadding);
             ImGui::PopStyleColor();
@@ -574,7 +572,6 @@ namespace editor {
                         ImGui::EndCombo();
                     }
                 }
-
                 std::vector<std::pair<int, std::size_t>> parameters;
                 bool projection = item.kind == node::Kind::simulation && group_name == "Projection";
                 for (std::size_t p = 0; p < item.parameters.size(); ++p) {

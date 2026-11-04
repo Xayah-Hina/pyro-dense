@@ -4,7 +4,6 @@
 #include <cuda/launch>
 #include <cuda/std/cstring>
 #include <utility>
-
 namespace pyro {
     __global__ void hourglass_filter(Field<Format::half4> input, Field<Format::half4> output, float strength) {
         __shared__ ushort4 tile[10][10][10];
@@ -35,91 +34,68 @@ namespace pyro {
         Field<Format::half4> velocity_input{};
         Field<Format::half1> extra_divergence_input{};
         Field<Format::byte_uint> collision_input{};
-
         Field<Format::half1> divergence_output{};
         Field<Format::half1> pressure_output{};
-
         bool is_pre_divergence   = true;
         bool initialize_pressure = true;
     };
-
     struct GradientParameters {
         Field<Format::half4> velocity_input{};
         Field<Format::half1> pressure_input{};
         Field<Format::byte_uint> collision_mask_input{};
         Field<Format::word_uint> wg_collision_mask_8_input{};
-
         Field<Format::half4> velocity_output{};
-
         int3 size{};
     };
-
     struct RestrictParameters {
         Field<Format::half1> r_input{};
-
         Field<Format::half1> b_output{};
         Field<Format::half1> x_output{};
     };
-
     struct ProlongateParameters {
         Field<Format::half1> e_input{};
         Field<Format::half1> x_input{};
-
         Field<Format::half1> x_output{};
-
         int3 size{};
         unsigned int bbox_collision_mask{};
     };
-
     template <bool top_level>
     struct CornerSorParameters {
         static constexpr bool is_top_level = top_level;
-
         Field<Format::half1> x_input{};
         Field<Format::half1> b_input{};
         Field<Format::byte_uint> o_input{};
         Field<Format::word_uint> wg_collision_mask_16_input{};
-
         Field<Format::half1> x_output{};
-
         int3 size{};
         float omega = 1.0f;
         uint3 wid_lower{};
         uint3 wid_upper{};
     };
-
     template <bool top_level>
     struct CornerResidualParameters {
         static constexpr bool is_top_level = top_level;
-
         Field<Format::half1> x_input{};
         Field<Format::half1> b_input{};
         Field<Format::byte_uint> o_input{};
         Field<Format::word_uint> wg_collision_mask_16_input{};
-
         Field<Format::half1> x_output{};
-
         int3 size{};
         uint3 wid_lower{};
         uint3 wid_upper{};
     };
-
     template <bool top_level>
     struct VertexCorrectionParameters {
         static constexpr bool is_top_level = top_level;
-
         Field<Format::half1> x_input{};
         Field<Format::half1> b_input{};
         Field<Format::byte_uint> o_input{};
         Field<Format::word_uint> wg_collision_mask_16_input{};
-
         Field<Format::half1> x_output{};
-
         uint3 size{};
         uint3 wid_lower{};
         uint3 wid_upper{};
     };
-
     static __device__ __forceinline__ uint2 divergence_fetch_and_encode(const DivergenceParameters& params, int3 idx) {
         float3 v = to_float3(load(params.velocity_input, idx));
         return make_uint2(pack_half(to_float2(v)), pack_half(make_float2(v.z, 0.0f)));
@@ -139,10 +115,9 @@ namespace pyro {
     }
     __global__ void divergence(DivergenceParameters params) {
         __shared__ uint2 shared_v[17][17][17];
-        int3 lid   = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
-        int3 wid   = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
-        int lindex = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
-
+        int3 lid                                              = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
+        int3 wid                                              = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
+        int lindex                                            = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
         shared_v[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 0] = divergence_fetch_and_encode2(params, 16 * wid + lid + make_int3(0, 0, 0));
         shared_v[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 8] = divergence_fetch_and_encode2(params, 16 * wid + lid + make_int3(8, 0, 0));
         shared_v[1 + lid.z + 0][1 + lid.y + 8][1 + lid.x + 0] = divergence_fetch_and_encode2(params, 16 * wid + lid + make_int3(0, 8, 0));
@@ -151,7 +126,6 @@ namespace pyro {
         shared_v[1 + lid.z + 8][1 + lid.y + 0][1 + lid.x + 8] = divergence_fetch_and_encode2(params, 16 * wid + lid + make_int3(8, 0, 8));
         shared_v[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 0] = divergence_fetch_and_encode2(params, 16 * wid + lid + make_int3(0, 8, 8));
         shared_v[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 8] = divergence_fetch_and_encode2(params, 16 * wid + lid + make_int3(8, 8, 8));
-
         if (lindex < 256) {
             int2 lid_2                            = make_int2(lindex % 16, lindex / 16);
             shared_v[1 + lid_2.y][0][1 + lid_2.x] = divergence_fetch_and_encode(params, 16 * wid + make_int3(lid_2.x, -1, lid_2.y));
@@ -159,7 +133,6 @@ namespace pyro {
         } else {
             int2 lid_3                            = make_int2(lindex % 16, (lindex / 16) - 16);
             shared_v[0][1 + lid_3.y][1 + lid_3.x] = divergence_fetch_and_encode(params, 16 * wid + make_int3(lid_3.x, lid_3.y, -1));
-
             if (lindex < 256 + 1 * 64) {
                 if (lindex < 256 + 0 * 64 + 16) {
                     int lid_4                 = lindex % 16;
@@ -179,47 +152,39 @@ namespace pyro {
                 if (lindex < 256 + 3 * 64 + 1) shared_v[0][0][0] = divergence_fetch_and_encode(params, 16 * wid + make_int3(-1, -1, -1));
             }
         }
-
         __threadfence_block();
         __syncthreads();
-
         for (int k = 0; k < 2; k++)
             for (int j = 0; j < 2; j++)
                 for (int i = 0; i < 2; i++) {
-                    int3 lid_7 = lid + 8 * make_int3(i, j, k);
-                    int3 index = 16 * wid + lid_7;
-
-                    float4 v_enu = (divergence_decode4(1 + lid_7 + make_int3(0, 0, 0), shared_v));
-                    float3 v_wnu = (divergence_decode(1 + lid_7 + make_int3(-1, 0, 0), shared_v));
-                    float3 v_esu = (divergence_decode(1 + lid_7 + make_int3(0, -1, 0), shared_v));
-                    float3 v_wsu = (divergence_decode(1 + lid_7 + make_int3(-1, -1, 0), shared_v));
-                    float3 v_end = (divergence_decode(1 + lid_7 + make_int3(0, 0, -1), shared_v));
-                    float3 v_wnd = (divergence_decode(1 + lid_7 + make_int3(-1, 0, -1), shared_v));
-                    float3 v_esd = (divergence_decode(1 + lid_7 + make_int3(0, -1, -1), shared_v));
-                    float3 v_wsd = (divergence_decode(1 + lid_7 + make_int3(-1, -1, -1), shared_v));
-
-                    float v_e = 0.25f * (v_enu.x + v_esu.x + v_end.x + v_esd.x);
-                    float v_w = 0.25f * (v_wnu.x + v_wsu.x + v_wnd.x + v_wsd.x);
-                    float v_n = 0.25f * (v_enu.y + v_wnu.y + v_end.y + v_wnd.y);
-                    float v_s = 0.25f * (v_esu.y + v_wsu.y + v_esd.y + v_wsd.y);
-                    float v_u = 0.25f * (v_enu.z + v_wnu.z + v_esu.z + v_wsu.z);
-                    float v_d = 0.25f * (v_end.z + v_wnd.z + v_esd.z + v_wsd.z);
-
+                    int3 lid_7       = lid + 8 * make_int3(i, j, k);
+                    int3 index       = 16 * wid + lid_7;
+                    float4 v_enu     = (divergence_decode4(1 + lid_7 + make_int3(0, 0, 0), shared_v));
+                    float3 v_wnu     = (divergence_decode(1 + lid_7 + make_int3(-1, 0, 0), shared_v));
+                    float3 v_esu     = (divergence_decode(1 + lid_7 + make_int3(0, -1, 0), shared_v));
+                    float3 v_wsu     = (divergence_decode(1 + lid_7 + make_int3(-1, -1, 0), shared_v));
+                    float3 v_end     = (divergence_decode(1 + lid_7 + make_int3(0, 0, -1), shared_v));
+                    float3 v_wnd     = (divergence_decode(1 + lid_7 + make_int3(-1, 0, -1), shared_v));
+                    float3 v_esd     = (divergence_decode(1 + lid_7 + make_int3(0, -1, -1), shared_v));
+                    float3 v_wsd     = (divergence_decode(1 + lid_7 + make_int3(-1, -1, -1), shared_v));
+                    float v_e        = 0.25f * (v_enu.x + v_esu.x + v_end.x + v_esd.x);
+                    float v_w        = 0.25f * (v_wnu.x + v_wsu.x + v_wnd.x + v_wsd.x);
+                    float v_n        = 0.25f * (v_enu.y + v_wnu.y + v_end.y + v_wnd.y);
+                    float v_s        = 0.25f * (v_esu.y + v_wsu.y + v_esd.y + v_wsd.y);
+                    float v_u        = 0.25f * (v_enu.z + v_wnu.z + v_esu.z + v_wsu.z);
+                    float v_d        = 0.25f * (v_end.z + v_wnd.z + v_esd.z + v_wsd.z);
                     float divergence = (v_e - v_w) + (v_n - v_s) + (v_u - v_d);
                     float extra      = v_enu.w;
                     divergence       = (-divergence + extra);
-
                     if (any(equal(index, to_int3(0)))) divergence = 0.0f;
                     if (!params.is_pre_divergence) {
                         unsigned int c = load_uint(params.collision_input, index).x;
                         if ((c & 1) == 0) divergence = 0.0f;
                     }
-
                     store(params.divergence_output, index, make_float4(divergence, 0.0f, 0.0f, 0.0f));
                     if (params.initialize_pressure) store(params.pressure_output, index, make_float4(8.0f / 9.0f * divergence / 8.0f, 0.0f, 0.0f, 0.0f));
                 }
     }
-
     static __device__ __forceinline__ float gradient_fetch_and_encode(const GradientParameters& params, int3 idx) {
         float p = load(params.pressure_input, idx).x;
         return p;
@@ -227,10 +192,9 @@ namespace pyro {
     static __device__ __forceinline__ float gradient_decode(int3 idx, float (&shared_v)[17][17][17]) { return shared_v[idx.z][idx.y][idx.x]; }
     __global__ void gradient(GradientParameters params) {
         __shared__ float shared_v[17][17][17];
-        int3 lid   = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
-        int3 wid   = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
-        int lindex = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
-
+        int3 lid                                  = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
+        int3 wid                                  = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
+        int lindex                                = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
         shared_v[lid.z + 0][lid.y + 0][lid.x + 0] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 0, 0));
         shared_v[lid.z + 0][lid.y + 0][lid.x + 8] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 0, 0));
         shared_v[lid.z + 0][lid.y + 8][lid.x + 0] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 8, 0));
@@ -239,7 +203,6 @@ namespace pyro {
         shared_v[lid.z + 8][lid.y + 0][lid.x + 8] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 0, 8));
         shared_v[lid.z + 8][lid.y + 8][lid.x + 0] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 8, 8));
         shared_v[lid.z + 8][lid.y + 8][lid.x + 8] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 8, 8));
-
         if (lindex < 256) {
             int2 lid_2                     = make_int2(lindex % 16, lindex / 16);
             shared_v[lid_2.y][16][lid_2.x] = gradient_fetch_and_encode(params, 16 * wid + make_int3(lid_2.x, 16, lid_2.y));
@@ -247,7 +210,6 @@ namespace pyro {
         } else {
             int2 lid_3                     = make_int2(lindex % 16, (lindex / 16) - 16);
             shared_v[16][lid_3.y][lid_3.x] = gradient_fetch_and_encode(params, 16 * wid + make_int3(lid_3.x, lid_3.y, 16));
-
             if (lindex < 256 + 1 * 64) {
                 if (lindex < 256 + 0 * 64 + 16) {
                     int lid_4               = lindex % 16;
@@ -267,24 +229,18 @@ namespace pyro {
                 if (lindex < 256 + 3 * 64 + 1) shared_v[16][16][16] = gradient_fetch_and_encode(params, 16 * wid + make_int3(16, 16, 16));
             }
         }
-
         __threadfence_block();
         __syncthreads();
-
         for (int k = 0; k < 2; k++)
             for (int j = 0; j < 2; j++)
                 for (int i = 0; i < 2; i++) {
-                    int3 lid_7 = lid + 8 * make_int3(i, j, k);
-                    int3 index = 16 * wid + lid_7;
-
+                    int3 lid_7                     = lid + 8 * make_int3(i, j, k);
+                    int3 index                     = 16 * wid + lid_7;
                     unsigned int wg_collision_mask = load_uint(params.wg_collision_mask_8_input, index / 8).x;
-
-                    float collision_mask = 1.0f;
+                    float collision_mask           = 1.0f;
                     if (wg_collision_mask != 0) collision_mask = load_uint(params.collision_mask_input, index).x == 255 ? 1.0f : 0.0f;
-
                     {
-                        float3 v = to_float3(load(params.velocity_input, index));
-
+                        float3 v    = to_float3(load(params.velocity_input, index));
                         float p_wsd = gradient_decode(lid_7 + make_int3(0, 0, 0), shared_v);
                         float p_esd = gradient_decode(lid_7 + make_int3(+1, 0, 0), shared_v);
                         float p_wnd = gradient_decode(lid_7 + make_int3(0, +1, 0), shared_v);
@@ -293,7 +249,6 @@ namespace pyro {
                         float p_esu = gradient_decode(lid_7 + make_int3(+1, 0, +1), shared_v);
                         float p_wnu = gradient_decode(lid_7 + make_int3(0, +1, +1), shared_v);
                         float p_enu = gradient_decode(lid_7 + make_int3(+1, +1, +1), shared_v);
-
                         if (index.x == params.size.x - 1) {
                             p_esd = 0.0f;
                             p_end = 0.0f;
@@ -312,21 +267,17 @@ namespace pyro {
                             p_wnu = 0.0f;
                             p_enu = 0.0f;
                         }
-
                         float p_e = 0.25f * (p_enu + p_esu + p_end + p_esd);
                         float p_w = 0.25f * (p_wnu + p_wsu + p_wnd + p_wsd);
                         float p_n = 0.25f * (p_enu + p_wnu + p_end + p_wnd);
                         float p_s = 0.25f * (p_esu + p_wsu + p_esd + p_wsd);
                         float p_u = 0.25f * (p_enu + p_wnu + p_esu + p_wsu);
                         float p_d = 0.25f * (p_end + p_wnd + p_esd + p_wsd);
-
-                        v = v - make_float3(p_e - p_w, p_n - p_s, p_u - p_d) * collision_mask;
-
+                        v         = v - make_float3(p_e - p_w, p_n - p_s, p_u - p_d) * collision_mask;
                         store(params.velocity_output, index, to_float4(v, 0.0f));
                     }
                 }
     }
-
     static __device__ __forceinline__ float restrict_fetch_and_encode(const RestrictParameters& params, int3 idx) {
         float x = load(params.r_input, idx).x;
         return x;
@@ -334,10 +285,9 @@ namespace pyro {
     static __device__ __forceinline__ float restrict_decode(int3 idx, float (&shared_r)[17][17][17]) { return shared_r[idx.z][idx.y][idx.x]; }
     __global__ void restrict(RestrictParameters params) {
         __shared__ float shared_r[17][17][17];
-        int3 lid   = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
-        int3 wid   = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
-        int lindex = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
-
+        int3 lid                                              = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
+        int3 wid                                              = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
+        int lindex                                            = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
         shared_r[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 0] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 0, 0));
         shared_r[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 8] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 0, 0));
         shared_r[1 + lid.z + 0][1 + lid.y + 8][1 + lid.x + 0] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 8, 0));
@@ -346,7 +296,6 @@ namespace pyro {
         shared_r[1 + lid.z + 8][1 + lid.y + 0][1 + lid.x + 8] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 0, 8));
         shared_r[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 0] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 8, 8));
         shared_r[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 8] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 8, 8));
-
         if (lindex < 256) {
             int2 lid_2                            = make_int2(lindex % 16, lindex / 16);
             shared_r[0][1 + lid_2.y][1 + lid_2.x] = restrict_fetch_and_encode(params, 16 * wid + make_int3(lid_2.x, lid_2.y, -1));
@@ -354,7 +303,6 @@ namespace pyro {
             int2 lid_3                            = make_int2(lindex % 16, (lindex / 16) - 16);
             shared_r[1 + lid_3.y][0][1 + lid_3.x] = restrict_fetch_and_encode(params, 16 * wid + make_int3(lid_3.x, -1, lid_3.y));
         }
-
         if (lindex < 256) {
             int2 lid_4                            = make_int2(lindex % 16, lindex / 16);
             shared_r[1 + lid_4.y][1 + lid_4.x][0] = restrict_fetch_and_encode(params, 16 * wid + make_int3(-1, lid_4.x, lid_4.y));
@@ -376,76 +324,57 @@ namespace pyro {
         } else if (lindex < 256 + 4 * 64) {
             if (lindex < 256 + 3 * 64 + 1) shared_r[0][0][0] = restrict_fetch_and_encode(params, 16 * wid + make_int3(-1, -1, -1));
         }
-
         __threadfence_block();
         __syncthreads();
-
         {
-            int3 idx = 8 * wid + lid;
-
-            int3 lid_8 = lid * 2;
-
+            int3 idx    = 8 * wid + lid;
+            int3 lid_8  = lid * 2;
             float r_wsd = restrict_decode(1 + lid_8 + make_int3(-1, -1, -1), shared_r);
             float r_wsc = restrict_decode(1 + lid_8 + make_int3(-1, -1, +0), shared_r);
             float r_wsu = restrict_decode(1 + lid_8 + make_int3(-1, -1, +1), shared_r);
-
             float r_wcd = restrict_decode(1 + lid_8 + make_int3(-1, +0, -1), shared_r);
             float r_wcc = restrict_decode(1 + lid_8 + make_int3(-1, +0, +0), shared_r);
             float r_wcu = restrict_decode(1 + lid_8 + make_int3(-1, +0, +1), shared_r);
-
             float r_wnd = restrict_decode(1 + lid_8 + make_int3(-1, +1, -1), shared_r);
             float r_wnc = restrict_decode(1 + lid_8 + make_int3(-1, +1, +0), shared_r);
             float r_wnu = restrict_decode(1 + lid_8 + make_int3(-1, +1, +1), shared_r);
-
             float r_csd = restrict_decode(1 + lid_8 + make_int3(+0, -1, -1), shared_r);
             float r_csc = restrict_decode(1 + lid_8 + make_int3(+0, -1, +0), shared_r);
             float r_csu = restrict_decode(1 + lid_8 + make_int3(+0, -1, +1), shared_r);
-
             float r_ccd = restrict_decode(1 + lid_8 + make_int3(+0, +0, -1), shared_r);
             float r_ccc = restrict_decode(1 + lid_8 + make_int3(+0, +0, +0), shared_r);
             float r_ccu = restrict_decode(1 + lid_8 + make_int3(+0, +0, +1), shared_r);
-
             float r_cnd = restrict_decode(1 + lid_8 + make_int3(+0, +1, -1), shared_r);
             float r_cnc = restrict_decode(1 + lid_8 + make_int3(+0, +1, +0), shared_r);
             float r_cnu = restrict_decode(1 + lid_8 + make_int3(+0, +1, +1), shared_r);
-
             float r_esd = restrict_decode(1 + lid_8 + make_int3(+1, -1, -1), shared_r);
             float r_esc = restrict_decode(1 + lid_8 + make_int3(+1, -1, +0), shared_r);
             float r_esu = restrict_decode(1 + lid_8 + make_int3(+1, -1, +1), shared_r);
-
             float r_ecd = restrict_decode(1 + lid_8 + make_int3(+1, +0, -1), shared_r);
             float r_ecc = restrict_decode(1 + lid_8 + make_int3(+1, +0, +0), shared_r);
             float r_ecu = restrict_decode(1 + lid_8 + make_int3(+1, +0, +1), shared_r);
-
             float r_end = restrict_decode(1 + lid_8 + make_int3(+1, +1, -1), shared_r);
             float r_enc = restrict_decode(1 + lid_8 + make_int3(+1, +1, +0), shared_r);
             float r_enu = restrict_decode(1 + lid_8 + make_int3(+1, +1, +1), shared_r);
-
-            float r_ws = (r_wsd + 2.0f * r_wsc + r_wsu) * 0.25f;
-            float r_cs = (r_csd + 2.0f * r_csc + r_csu) * 0.25f;
-            float r_es = (r_esd + 2.0f * r_esc + r_esu) * 0.25f;
-            float r_wc = (r_wcd + 2.0f * r_wcc + r_wcu) * 0.25f;
-            float r_cc = (r_ccd + 2.0f * r_ccc + r_ccu) * 0.25f;
-            float r_ec = (r_ecd + 2.0f * r_ecc + r_ecu) * 0.25f;
-            float r_wn = (r_wnd + 2.0f * r_wnc + r_wnu) * 0.25f;
-            float r_cn = (r_cnd + 2.0f * r_cnc + r_cnu) * 0.25f;
-            float r_en = (r_end + 2.0f * r_enc + r_enu) * 0.25f;
-
-            float r_w = (r_ws + 2.0f * r_wc + r_wn) * 0.25f;
-            float r_c = (r_cs + 2.0f * r_cc + r_cn) * 0.25f;
-            float r_e = (r_es + 2.0f * r_ec + r_en) * 0.25f;
-
-            float r = (r_w + 2.0f * r_c + r_e) * 0.25f;
+            float r_ws  = (r_wsd + 2.0f * r_wsc + r_wsu) * 0.25f;
+            float r_cs  = (r_csd + 2.0f * r_csc + r_csu) * 0.25f;
+            float r_es  = (r_esd + 2.0f * r_esc + r_esu) * 0.25f;
+            float r_wc  = (r_wcd + 2.0f * r_wcc + r_wcu) * 0.25f;
+            float r_cc  = (r_ccd + 2.0f * r_ccc + r_ccu) * 0.25f;
+            float r_ec  = (r_ecd + 2.0f * r_ecc + r_ecu) * 0.25f;
+            float r_wn  = (r_wnd + 2.0f * r_wnc + r_wnu) * 0.25f;
+            float r_cn  = (r_cnd + 2.0f * r_cnc + r_cnu) * 0.25f;
+            float r_en  = (r_end + 2.0f * r_enc + r_enu) * 0.25f;
+            float r_w   = (r_ws + 2.0f * r_wc + r_wn) * 0.25f;
+            float r_c   = (r_cs + 2.0f * r_cc + r_cn) * 0.25f;
+            float r_e   = (r_es + 2.0f * r_ec + r_en) * 0.25f;
+            float r     = (r_w + 2.0f * r_c + r_e) * 0.25f;
             r *= 4.0f;
-
             if (any(equal(idx, to_int3(0)))) r = 0.0f;
-
             store(params.b_output, idx, make_float4(r, 0.0f, 0.0f, 0.0f));
-
             store(params.x_output, idx, (8.0f / 9.0f) * (1.0f / 8.0f) * make_float4(r, 0.0f, 0.0f, 0.0f));
         }
     }
-
     static __device__ __forceinline__ float prolongate_fetch_and_encode(const ProlongateParameters& params, int3 idx) {
         int3 idx2 = idx;
         if (params.bbox_collision_mask != 0) {
@@ -456,17 +385,15 @@ namespace pyro {
             if ((params.bbox_collision_mask & 0x10) != 0) idx2.y = max(1, idx2.y);
             if ((params.bbox_collision_mask & 0x20) != 0) idx2.y = min(params.size.y - 1, idx2.y);
         }
-
         float x = load(params.e_input, idx2).x;
         return x;
     }
     static __device__ __forceinline__ float prolongate_decode(int3 idx, float (&shared_e)[9][9][9]) { return shared_e[idx.z][idx.y][idx.x]; }
     __global__ void prolongate(ProlongateParameters params) {
         __shared__ float shared_e[9][9][9];
-        int3 lid   = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
-        int3 wid   = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
-        int lindex = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
-
+        int3 lid                      = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
+        int3 wid                      = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
+        int lindex                    = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
         shared_e[lid.z][lid.y][lid.x] = prolongate_fetch_and_encode(params, 8 * wid + lid);
         if (lindex < 1 * 64) {
             int2 lid_2                    = make_int2(lindex % 8, lindex / 8);
@@ -495,50 +422,40 @@ namespace pyro {
         } else if (lindex < 7 * 64) {
             if (lindex < 6 * 64 + 1) shared_e[8][8][8] = prolongate_fetch_and_encode(params, 8 * wid + make_int3(+8, +8, +8));
         }
-
         __threadfence_block();
         __syncthreads();
-
         for (int k = 0; k < 2; k++)
             for (int j = 0; j < 2; j++)
                 for (int i = 0; i < 2; i++) {
                     int3 lid_8 = lid + 8 * make_int3(i, j, k);
                     int3 idx2  = 16 * wid + lid_8;
-
                     if (any(equal(idx2, to_int3(0)))) continue;
-
                     uint3 idx    = to_uint3(lid_8 / 2);
                     uint3 offset = to_uint3(lid_8 % 2);
-
-                    float e_wsd = prolongate_decode(make_int3(idx.x, idx.y, idx.z), shared_e);
-                    float e_wsu = prolongate_decode(make_int3(idx.x, idx.y, idx.z + offset.z), shared_e);
-                    float e_wnd = prolongate_decode(make_int3(idx.x, idx.y + offset.y, idx.z), shared_e);
-                    float e_wnu = prolongate_decode(make_int3(idx.x, idx.y + offset.y, idx.z + offset.z), shared_e);
-                    float e_esd = prolongate_decode(make_int3(idx.x + offset.x, idx.y, idx.z), shared_e);
-                    float e_esu = prolongate_decode(make_int3(idx.x + offset.x, idx.y, idx.z + offset.z), shared_e);
-                    float e_end = prolongate_decode(make_int3(idx.x + offset.x, idx.y + offset.y, idx.z), shared_e);
-                    float e_enu = prolongate_decode(make_int3(idx.x + offset.x, idx.y + offset.y, idx.z + offset.z), shared_e);
-                    float e     = 0.125f * (e_wsd + e_wsu + e_wnd + e_wnu + e_esd + e_esu + e_end + e_enu);
-
-                    float x = load(params.x_input, idx2).x;
+                    float e_wsd  = prolongate_decode(make_int3(idx.x, idx.y, idx.z), shared_e);
+                    float e_wsu  = prolongate_decode(make_int3(idx.x, idx.y, idx.z + offset.z), shared_e);
+                    float e_wnd  = prolongate_decode(make_int3(idx.x, idx.y + offset.y, idx.z), shared_e);
+                    float e_wnu  = prolongate_decode(make_int3(idx.x, idx.y + offset.y, idx.z + offset.z), shared_e);
+                    float e_esd  = prolongate_decode(make_int3(idx.x + offset.x, idx.y, idx.z), shared_e);
+                    float e_esu  = prolongate_decode(make_int3(idx.x + offset.x, idx.y, idx.z + offset.z), shared_e);
+                    float e_end  = prolongate_decode(make_int3(idx.x + offset.x, idx.y + offset.y, idx.z), shared_e);
+                    float e_enu  = prolongate_decode(make_int3(idx.x + offset.x, idx.y + offset.y, idx.z + offset.z), shared_e);
+                    float e      = 0.125f * (e_wsd + e_wsu + e_wnd + e_wnu + e_esd + e_esu + e_end + e_enu);
+                    float x      = load(params.x_input, idx2).x;
                     store(params.x_output, idx2, make_float4(x + e, 0.0f, 0.0f, 0.0f));
                 }
     }
-
     template <bool top_level>
     static __device__ __forceinline__ unsigned int corner_sor_fetch_and_encode(const CornerSorParameters<top_level>& params, int3 idx, const bool lower_x, const bool lower_y, const bool lower_z, const bool upper_x, const bool upper_y, const bool upper_z) {
         if (upper_x && idx.x >= params.size.x) return pack_half(make_float2(0.0f, 1.0f));
         if (upper_y && idx.y >= params.size.y) return pack_half(make_float2(0.0f, 1.0f));
         if (upper_z && idx.z >= params.size.z) return pack_half(make_float2(0.0f, 1.0f));
-
         int3 idx2 = idx;
         if (lower_x) idx2.x = max(0, idx2.x);
         if (lower_y) idx2.y = max(0, idx2.y);
         if (lower_z) idx2.z = max(0, idx2.z);
-
         float x = load(params.x_input, idx2).x;
         float o = floor(unpack_unorm(load_uint(params.o_input, idx2).x).x);
-
         return pack_half(make_float2(x, o));
     }
     static __device__ __forceinline__ float2 corner_sor_decode(int3 idx, unsigned int (&shared_x)[19][20][20]) { return unpack_half(shared_x[idx.z][idx.y][idx.x]); }
@@ -547,14 +464,11 @@ namespace pyro {
         if (upper_x && idx.x >= params.size.x) return 0;
         if (upper_y && idx.y >= params.size.y) return 0;
         if (upper_z && idx.z >= params.size.z) return 0;
-
         int3 idx2 = idx;
         if (lower_x) idx2.x = max(0, idx2.x);
         if (lower_y) idx2.y = max(0, idx2.y);
         if (lower_z) idx2.z = max(0, idx2.z);
-
         float x = load(params.x_input, idx2).x;
-
         return __float_as_uint(x);
     }
     static __device__ __forceinline__ float corner_sor_decode2(int3 idx, unsigned int (&shared_x)[19][20][20]) { return __uint_as_float(shared_x[idx.z][idx.y][idx.x]); }
@@ -565,9 +479,8 @@ namespace pyro {
     }
     template <bool top_level>
     static __device__ __forceinline__ void corner_sor_process1(const CornerSorParameters<top_level>& params, int3 wid, int3 lid, const bool write_out, unsigned int (&shared_x)[19][20][20]) {
-        int3 index = 16 * wid + lid;
-        float b    = load(params.b_input, index).x;
-
+        int3 index     = 16 * wid + lid;
+        float b        = load(params.b_input, index).x;
         float2 x_o_mmm = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, -1, -1), shared_x);
         float2 x_o_pmm = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+1, -1, -1), shared_x);
         float2 x_o_mpm = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, +1, -1), shared_x);
@@ -576,40 +489,32 @@ namespace pyro {
         float2 x_o_pmp = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+1, -1, +1), shared_x);
         float2 x_o_mpp = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, +1, +1), shared_x);
         float2 x_o_ppp = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+1, +1, +1), shared_x);
-
-        float o_mm0 = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(-1, -1, +0), shared_x);
-        float o_m0m = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(-1, +0, -1), shared_x);
-        float o_0mm = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(+0, -1, -1), shared_x);
-
-        float o_m00 = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(-1, +0, +0), shared_x);
-        float o_0m0 = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(+0, -1, +0), shared_x);
-        float o_00m = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(+0, +0, -1), shared_x);
-
+        float o_mm0    = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(-1, -1, +0), shared_x);
+        float o_m0m    = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(-1, +0, -1), shared_x);
+        float o_0mm    = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(+0, -1, -1), shared_x);
+        float o_m00    = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(-1, +0, +0), shared_x);
+        float o_0m0    = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(+0, -1, +0), shared_x);
+        float o_00m    = corner_sor_weight(make_int3(2, 2, 1) + lid + make_int3(+0, +0, -1), shared_x);
         float2 x_o_000 = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+0, +0, +0), shared_x);
-
-        float o_mmm = x_o_mmm.y;
-        float o_pmm = o_0mm;
-        float o_mpm = o_m0m;
-        float o_ppm = o_00m;
-        float o_mmp = o_mm0;
-        float o_pmp = o_0m0;
-        float o_mpp = o_m00;
-        float o_ppp = x_o_000.y;
-
-        float x_mmm = x_o_mmm.x;
-        float x_pmm = x_o_pmm.x;
-        float x_mpm = x_o_mpm.x;
-        float x_ppm = x_o_ppm.x;
-        float x_mmp = x_o_mmp.x;
-        float x_pmp = x_o_pmp.x;
-        float x_mpp = x_o_mpp.x;
-        float x_ppp = x_o_ppp.x;
-
-        float x_000 = x_o_000.x;
-
-        float weight = (o_mmm + o_pmm + o_mpm + o_ppm + o_mmp + o_pmp + o_mpp + o_ppp);
-
-        float x = 4.0f * b;
+        float o_mmm    = x_o_mmm.y;
+        float o_pmm    = o_0mm;
+        float o_mpm    = o_m0m;
+        float o_ppm    = o_00m;
+        float o_mmp    = o_mm0;
+        float o_pmp    = o_0m0;
+        float o_mpp    = o_m00;
+        float o_ppp    = x_o_000.y;
+        float x_mmm    = x_o_mmm.x;
+        float x_pmm    = x_o_pmm.x;
+        float x_mpm    = x_o_mpm.x;
+        float x_ppm    = x_o_ppm.x;
+        float x_mmp    = x_o_mmp.x;
+        float x_pmp    = x_o_pmp.x;
+        float x_mpp    = x_o_mpp.x;
+        float x_ppp    = x_o_ppp.x;
+        float x_000    = x_o_000.x;
+        float weight   = (o_mmm + o_pmm + o_mpm + o_ppm + o_mmp + o_pmp + o_mpp + o_ppp);
+        float x        = 4.0f * b;
         x += o_ppp * x_ppp;
         x += o_ppm * x_ppm;
         x += o_pmp * x_pmp;
@@ -619,27 +524,20 @@ namespace pyro {
         x += o_mmp * x_mmp;
         x += o_mmm * x_mmm;
         x /= weight;
-
         x = mix(x_000, x, params.omega);
-
         if (weight == 0.0f || any(less_equal(index, to_int3(0))) || any(greater_equal(index, params.size))) x = 0.0f;
-        x_o_000.x = x;
-
+        x_o_000.x               = x;
         unsigned short pressure = __half_as_ushort(__float2half_rn(x_o_000.x));
         ::cuda::std::memcpy(&shared_x[1 + lid.z][2 + lid.y][2 + lid.x], &pressure, sizeof(pressure));
-
         if (write_out) {
-
             float y = corner_sor_decode(make_int3(2, 2, 1) + lid, shared_x).x;
-
             store(params.x_output, index, make_float4(y, 0.0f, 0.0f, 0.0f));
         }
     }
     template <bool top_level>
     static __device__ __forceinline__ void corner_sor_process2(const CornerSorParameters<top_level>& params, int3 wid, int3 lid, unsigned int (&shared_x)[19][20][20]) {
-        int3 index = 16 * wid + lid;
-        float b    = load(params.b_input, index).x;
-
+        int3 index     = 16 * wid + lid;
+        float b        = load(params.b_input, index).x;
         float2 x_o_mmm = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, -1, -1), shared_x);
         float2 x_o_pmm = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+1, -1, -1), shared_x);
         float2 x_o_mpm = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, +1, -1), shared_x);
@@ -648,40 +546,32 @@ namespace pyro {
         float2 x_o_pmp = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+1, -1, +1), shared_x);
         float2 x_o_mpp = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, +1, +1), shared_x);
         float2 x_o_ppp = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+1, +1, +1), shared_x);
-
         float2 x_o_mm0 = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, -1, +0), shared_x);
         float2 x_o_m0m = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, +0, -1), shared_x);
         float2 x_o_0mm = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+0, -1, -1), shared_x);
-
         float2 x_o_m00 = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(-1, +0, +0), shared_x);
         float2 x_o_0m0 = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+0, -1, +0), shared_x);
         float2 x_o_00m = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+0, +0, -1), shared_x);
-
         float2 x_o_000 = corner_sor_decode(make_int3(2, 2, 1) + lid + make_int3(+0, +0, +0), shared_x);
-
-        float o_mmm = x_o_mmm.y;
-        float o_pmm = x_o_0mm.y;
-        float o_mpm = x_o_m0m.y;
-        float o_ppm = x_o_00m.y;
-        float o_mmp = x_o_mm0.y;
-        float o_pmp = x_o_0m0.y;
-        float o_mpp = x_o_m00.y;
-        float o_ppp = x_o_000.y;
-
-        float x_mmm = x_o_mmm.x;
-        float x_pmm = x_o_pmm.x;
-        float x_mpm = x_o_mpm.x;
-        float x_ppm = x_o_ppm.x;
-        float x_mmp = x_o_mmp.x;
-        float x_pmp = x_o_pmp.x;
-        float x_mpp = x_o_mpp.x;
-        float x_ppp = x_o_ppp.x;
-
-        float x_000 = x_o_000.x;
-
-        float weight = (o_mmm + o_pmm + o_mpm + o_ppm + o_mmp + o_pmp + o_mpp + o_ppp);
-
-        float x = 4.0f * b;
+        float o_mmm    = x_o_mmm.y;
+        float o_pmm    = x_o_0mm.y;
+        float o_mpm    = x_o_m0m.y;
+        float o_ppm    = x_o_00m.y;
+        float o_mmp    = x_o_mm0.y;
+        float o_pmp    = x_o_0m0.y;
+        float o_mpp    = x_o_m00.y;
+        float o_ppp    = x_o_000.y;
+        float x_mmm    = x_o_mmm.x;
+        float x_pmm    = x_o_pmm.x;
+        float x_mpm    = x_o_mpm.x;
+        float x_ppm    = x_o_ppm.x;
+        float x_mmp    = x_o_mmp.x;
+        float x_pmp    = x_o_pmp.x;
+        float x_mpp    = x_o_mpp.x;
+        float x_ppp    = x_o_ppp.x;
+        float x_000    = x_o_000.x;
+        float weight   = (o_mmm + o_pmm + o_mpm + o_ppm + o_mmp + o_pmp + o_mpp + o_ppp);
+        float x        = 4.0f * b;
         x += o_ppp * x_ppp;
         x += o_ppm * x_ppm;
         x += o_pmp * x_pmp;
@@ -691,18 +581,14 @@ namespace pyro {
         x += o_mmp * x_mmp;
         x += o_mmm * x_mmm;
         x /= weight;
-
         x = mix(x_000, x, params.omega);
-
         if (weight == 0.0f || any(less_equal(index, to_int3(0))) || any(greater_equal(index, params.size))) x = 0.0f;
-
         store(params.x_output, index, make_float4(x, 0.0f, 0.0f, 0.0f));
     }
     template <bool top_level>
     static __device__ __forceinline__ void corner_sor_process3(const CornerSorParameters<top_level>& params, int3 wid, int3 lid, const bool write_out, unsigned int (&shared_x)[19][20][20]) {
-        int3 index = 16 * wid + lid;
-        float b    = load(params.b_input, index).x;
-
+        int3 index  = 16 * wid + lid;
+        float b     = load(params.b_input, index).x;
         float x_mmm = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(-1, -1, -1), shared_x);
         float x_pmm = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(+1, -1, -1), shared_x);
         float x_mpm = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(-1, +1, -1), shared_x);
@@ -711,10 +597,8 @@ namespace pyro {
         float x_pmp = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(+1, -1, +1), shared_x);
         float x_mpp = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(-1, +1, +1), shared_x);
         float x_ppp = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(+1, +1, +1), shared_x);
-
         float x_000 = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(+0, +0, +0), shared_x);
-
-        float x = 4.0f * b;
+        float x     = 4.0f * b;
         x += x_ppp;
         x += x_ppm;
         x += x_pmp;
@@ -724,26 +608,19 @@ namespace pyro {
         x += x_mmp;
         x += x_mmm;
         x /= 8.0f;
-
         x = mix(x_000, x, params.omega);
-
         if (any(less_equal(index, to_int3(0))) || any(greater_equal(index, params.size))) x = 0.0f;
-        x_000 = x;
-
+        x_000                                     = x;
         shared_x[1 + lid.z][2 + lid.y][2 + lid.x] = __float_as_uint(x_000);
-
         if (write_out) {
-
             float y = corner_sor_decode2(make_int3(2, 2, 1) + lid, shared_x);
-
             store(params.x_output, index, make_float4(y, 0.0f, 0.0f, 0.0f));
         }
     }
     template <bool top_level>
     static __device__ __forceinline__ void corner_sor_process4(const CornerSorParameters<top_level>& params, int3 wid, int3 lid, unsigned int (&shared_x)[19][20][20]) {
-        int3 index = 16 * wid + lid;
-        float b    = load(params.b_input, index).x;
-
+        int3 index  = 16 * wid + lid;
+        float b     = load(params.b_input, index).x;
         float x_mmm = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(-1, -1, -1), shared_x);
         float x_pmm = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(+1, -1, -1), shared_x);
         float x_mpm = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(-1, +1, -1), shared_x);
@@ -752,10 +629,8 @@ namespace pyro {
         float x_pmp = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(+1, -1, +1), shared_x);
         float x_mpp = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(-1, +1, +1), shared_x);
         float x_ppp = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(+1, +1, +1), shared_x);
-
         float x_000 = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(+0, +0, +0), shared_x);
-
-        float x = 4.0f * b;
+        float x     = 4.0f * b;
         x += x_ppp;
         x += x_ppm;
         x += x_pmp;
@@ -765,11 +640,8 @@ namespace pyro {
         x += x_mmp;
         x += x_mmm;
         x /= 8.0f;
-
         x = mix(x_000, x, params.omega);
-
         if (any(less_equal(index, to_int3(0))) || any(greater_equal(index, params.size))) x = 0.0f;
-
         store(params.x_output, index, make_float4(x, 0.0f, 0.0f, 0.0f));
     }
     template <bool top_level>
@@ -783,7 +655,6 @@ namespace pyro {
         int3 lid            = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
         int3 wid            = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
         unsigned int lindex = (threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z));
-
         if (corner_sor_has_collisions(params, to_uint3(wid))) {
             {
                 shared_x[1 + lid.z + 0][2 + lid.y + 0][2 + lid.x + 0] = corner_sor_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 0, 0), false, false, false, false, false, false);
@@ -795,19 +666,14 @@ namespace pyro {
                 shared_x[1 + lid.z + 8][2 + lid.y + 8][2 + lid.x + 0] = corner_sor_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 8, 8), false, false, false, false, false, false);
                 shared_x[1 + lid.z + 8][2 + lid.y + 8][2 + lid.x + 8] = corner_sor_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 8, 8), false, false, false, false, false, false);
             }
-
             {
-                int3 lid_2 = make_int3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), extract_bits(lindex, 8, 1));
-
+                int3 lid_2                                       = make_int3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), extract_bits(lindex, 8, 1));
                 shared_x[1 + lid_2.y][2 + lid_2.x][0 + lid_2.z]  = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_2.z, lid_2.x, lid_2.y) + make_int3(-2, 0, 0), true, false, false, false, false, false);
                 shared_x[1 + lid_2.y][2 + lid_2.x][18 + lid_2.z] = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_2.z, lid_2.x, lid_2.y) + make_int3(16, 0, 0), false, false, false, true, false, false);
-
                 shared_x[1 + lid_2.y][0 + lid_2.z][2 + lid_2.x]  = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_2.x, lid_2.z, lid_2.y) + make_int3(0, -2, 0), false, true, false, false, false, false);
                 shared_x[1 + lid_2.y][18 + lid_2.z][2 + lid_2.x] = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_2.x, lid_2.z, lid_2.y) + make_int3(0, 16, 0), false, false, false, false, true, false);
-
                 shared_x[17 + lid_2.z][2 + lid_2.y][2 + lid_2.x] = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_2.x, lid_2.y, lid_2.z) + make_int3(0, 0, 16), false, false, false, false, false, true);
             }
-
             if (lindex < 256) {
                 int2 lid_3                            = make_int2(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4));
                 shared_x[0][2 + lid_3.y][2 + lid_3.x] = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_3.x, lid_3.y, -1), false, false, true, false, false, false);
@@ -818,31 +684,24 @@ namespace pyro {
                 else if (lindex < 7 * 64) shared_x[17 + lid_4.z][2 + lid_4.x][0 + lid_4.y] = 1 * corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_4.y, lid_4.x, lid_4.z) + make_int3(-2, 0, 16), true, false, false, false, false, true);
                 else if (lindex < 8 * 64) shared_x[17 + lid_4.z][2 + lid_4.x][18 + lid_4.y] = 1 * corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_4.y, lid_4.x, lid_4.z) + make_int3(16, 0, 16), false, false, false, true, false, true);
             }
-
             if (lindex < 6 * 64) {
                 int3 lid_5 = make_int3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 1), extract_bits(lindex, 5, 1));
-
                 if (lindex < 1 * 64) shared_x[1 + lid_5.x][0 + lid_5.z][0 + lid_5.y] = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_5.y, lid_5.z, lid_5.x) + make_int3(-2, -2, 0), true, true, false, false, false, false);
                 else if (lindex < 2 * 64) shared_x[1 + lid_5.x][0 + lid_5.z][18 + lid_5.y] = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_5.y, lid_5.z, lid_5.x) + make_int3(16, -2, 0), false, true, false, true, false, false);
                 else if (lindex < 3 * 64) shared_x[1 + lid_5.x][18 + lid_5.z][0 + lid_5.y] = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_5.y, lid_5.z, lid_5.x) + make_int3(-2, 16, 0), true, false, false, false, true, false);
                 else if (lindex < 4 * 64) shared_x[1 + lid_5.x][18 + lid_5.z][18 + lid_5.y] = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_5.y, lid_5.z, lid_5.x) + make_int3(16, 16, 0), false, false, false, true, true, false);
                 else if (lindex < 5 * 64) shared_x[0][lid_5.y + 18 * lid_5.z][2 + lid_5.x] = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_5.x, lid_5.y, 0) + make_int3(0, -2 + 18 * lid_5.z, -1), false, true, true, false, true, false);
                 else if (lindex < 6 * 64) shared_x[0][2 + lid_5.x][lid_5.y + 18 * lid_5.z] = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(lid_5.y, lid_5.x, 0) + make_int3(-2 + 18 * lid_5.z, 0, -1), true, false, true, true, false, false);
-
             } else if (lindex < 7 * 64) {
-                int3 lid1 = make_int3(extract_bits(lindex, 0, 1), extract_bits(lindex, 1, 1), extract_bits(lindex, 2, 1));
-                int3 lid2 = make_int3(extract_bits(lindex, 3, 1), extract_bits(lindex, 4, 1), extract_bits(lindex, 5, 1));
-
+                int3 lid1                                                                              = make_int3(extract_bits(lindex, 0, 1), extract_bits(lindex, 1, 1), extract_bits(lindex, 2, 1));
+                int3 lid2                                                                              = make_int3(extract_bits(lindex, 3, 1), extract_bits(lindex, 4, 1), extract_bits(lindex, 5, 1));
                 shared_x[max(0, lid2.z * 18 + lid1.z - 1)][lid2.y * 18 + lid1.y][lid2.x * 18 + lid1.x] = corner_sor_fetch_and_encode(params, 16 * wid + make_int3(-2 + 18 * lid2.x + lid1.x, -2 + 18 * lid2.y + lid1.y, max(-1, -2 + lid2.z * 18 + lid1.z)), true, true, true, true, true, true);
             }
-
             __threadfence_block();
             __syncthreads();
-
             {
                 {
                     uint3 lid_6 = make_uint3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), extract_bits(lindex, 8, 1));
-
                     if (lid_6.z == 0) {
                         corner_sor_process1(params, wid, make_int3(lid_6.x, lid_6.y, 0), true, shared_x);
                         corner_sor_process1(params, wid, make_int3(lid_6.x, lid_6.y, 2), true, shared_x);
@@ -855,16 +714,13 @@ namespace pyro {
                         corner_sor_process1(params, wid, make_int3(lid_6.x, lid_6.y, 14), true, shared_x);
                     }
                 }
-
                 {
                     uint3 lid_7 = make_uint3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 3), extract_bits(lindex, 7, 2));
-
                     if (lid_7.z == 0) corner_sor_process1(params, wid, make_int3(lid_7.x, -1, 2 * lid_7.y), false, shared_x);
                     else if (lid_7.z == 1) corner_sor_process1(params, wid, make_int3(lid_7.x, 16, 2 * lid_7.y), false, shared_x);
                     else if (lid_7.z == 2) corner_sor_process1(params, wid, make_int3(-1, lid_7.x, 2 * lid_7.y), false, shared_x);
                     else if (lid_7.z == 3) corner_sor_process1(params, wid, make_int3(16, lid_7.x, 2 * lid_7.y), false, shared_x);
                 }
-
                 if (lindex < 256) {
                     uint3 lid_8 = make_uint3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), extract_bits(lindex, 8, 1));
                     corner_sor_process1(params, wid, make_int3(lid_8.x, lid_8.y, 16), false, shared_x);
@@ -882,10 +738,8 @@ namespace pyro {
                     corner_sor_process1(params, wid, make_int3(-1 + int(lid_12.x) * 17, -1 + int(lid_12.y) * 17, 16), false, shared_x);
                 }
             }
-
             __threadfence_block();
             __syncthreads();
-
             {
                 corner_sor_process2(params, wid, make_int3(lid.x + 0, lid.y + 0, 2 * lid.z + 1), shared_x);
                 corner_sor_process2(params, wid, make_int3(lid.x + 8, lid.y + 0, 2 * lid.z + 1), shared_x);
@@ -903,19 +757,14 @@ namespace pyro {
                 shared_x[1 + lid.z + 8][2 + lid.y + 8][2 + lid.x + 0] = corner_sor_fetch_and_encode2(params, 16 * wid + lid + make_int3(0, 8, 8), false, false, false, false, false, false);
                 shared_x[1 + lid.z + 8][2 + lid.y + 8][2 + lid.x + 8] = corner_sor_fetch_and_encode2(params, 16 * wid + lid + make_int3(8, 8, 8), false, false, false, false, false, false);
             }
-
             {
-                int3 lid_13 = make_int3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), extract_bits(lindex, 8, 1));
-
+                int3 lid_13                                         = make_int3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), extract_bits(lindex, 8, 1));
                 shared_x[1 + lid_13.y][2 + lid_13.x][0 + lid_13.z]  = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_13.z, lid_13.x, lid_13.y) + make_int3(-2, 0, 0), true, false, false, false, false, false);
                 shared_x[1 + lid_13.y][2 + lid_13.x][18 + lid_13.z] = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_13.z, lid_13.x, lid_13.y) + make_int3(16, 0, 0), false, false, false, true, false, false);
-
                 shared_x[1 + lid_13.y][0 + lid_13.z][2 + lid_13.x]  = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_13.x, lid_13.z, lid_13.y) + make_int3(0, -2, 0), false, true, false, false, false, false);
                 shared_x[1 + lid_13.y][18 + lid_13.z][2 + lid_13.x] = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_13.x, lid_13.z, lid_13.y) + make_int3(0, 16, 0), false, false, false, false, true, false);
-
                 shared_x[17 + lid_13.z][2 + lid_13.y][2 + lid_13.x] = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_13.x, lid_13.y, lid_13.z) + make_int3(0, 0, 16), false, false, false, false, false, true);
             }
-
             if (lindex < 256) {
                 int2 lid_14                             = make_int2(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4));
                 shared_x[0][2 + lid_14.y][2 + lid_14.x] = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_14.x, lid_14.y, -1), false, false, true, false, false, false);
@@ -926,31 +775,24 @@ namespace pyro {
                 else if (lindex < 7 * 64) shared_x[17 + lid_15.z][2 + lid_15.x][0 + lid_15.y] = 1 * corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_15.y, lid_15.x, lid_15.z) + make_int3(-2, 0, 16), true, false, false, false, false, true);
                 else if (lindex < 8 * 64) shared_x[17 + lid_15.z][2 + lid_15.x][18 + lid_15.y] = 1 * corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_15.y, lid_15.x, lid_15.z) + make_int3(16, 0, 16), false, false, false, true, false, true);
             }
-
             if (lindex < 6 * 64) {
                 int3 lid_16 = make_int3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 1), extract_bits(lindex, 5, 1));
-
                 if (lindex < 1 * 64) shared_x[1 + lid_16.x][0 + lid_16.z][0 + lid_16.y] = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_16.y, lid_16.z, lid_16.x) + make_int3(-2, -2, 0), true, true, false, false, false, false);
                 else if (lindex < 2 * 64) shared_x[1 + lid_16.x][0 + lid_16.z][18 + lid_16.y] = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_16.y, lid_16.z, lid_16.x) + make_int3(16, -2, 0), false, true, false, true, false, false);
                 else if (lindex < 3 * 64) shared_x[1 + lid_16.x][18 + lid_16.z][0 + lid_16.y] = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_16.y, lid_16.z, lid_16.x) + make_int3(-2, 16, 0), true, false, false, false, true, false);
                 else if (lindex < 4 * 64) shared_x[1 + lid_16.x][18 + lid_16.z][18 + lid_16.y] = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_16.y, lid_16.z, lid_16.x) + make_int3(16, 16, 0), false, false, false, true, true, false);
                 else if (lindex < 5 * 64) shared_x[0][lid_16.y + 18 * lid_16.z][2 + lid_16.x] = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_16.x, lid_16.y, 0) + make_int3(0, -2 + 18 * lid_16.z, -1), false, true, true, false, true, false);
                 else if (lindex < 6 * 64) shared_x[0][2 + lid_16.x][lid_16.y + 18 * lid_16.z] = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(lid_16.y, lid_16.x, 0) + make_int3(-2 + 18 * lid_16.z, 0, -1), true, false, true, true, false, false);
-
             } else if (lindex < 7 * 64) {
-                int3 lid1_2 = make_int3(extract_bits(lindex, 0, 1), extract_bits(lindex, 1, 1), extract_bits(lindex, 2, 1));
-                int3 lid2_2 = make_int3(extract_bits(lindex, 3, 1), extract_bits(lindex, 4, 1), extract_bits(lindex, 5, 1));
-
+                int3 lid1_2                                                                                        = make_int3(extract_bits(lindex, 0, 1), extract_bits(lindex, 1, 1), extract_bits(lindex, 2, 1));
+                int3 lid2_2                                                                                        = make_int3(extract_bits(lindex, 3, 1), extract_bits(lindex, 4, 1), extract_bits(lindex, 5, 1));
                 shared_x[max(0, lid2_2.z * 18 + lid1_2.z - 1)][lid2_2.y * 18 + lid1_2.y][lid2_2.x * 18 + lid1_2.x] = corner_sor_fetch_and_encode2(params, 16 * wid + make_int3(-2 + 18 * lid2_2.x + lid1_2.x, -2 + 18 * lid2_2.y + lid1_2.y, max(-1, -2 + lid2_2.z * 18 + lid1_2.z)), true, true, true, true, true, true);
             }
-
             __threadfence_block();
             __syncthreads();
-
             {
                 {
                     uint3 lid_17 = make_uint3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), extract_bits(lindex, 8, 1));
-
                     if (lid_17.z == 0) {
                         corner_sor_process3(params, wid, make_int3(lid_17.x, lid_17.y, 0), true, shared_x);
                         corner_sor_process3(params, wid, make_int3(lid_17.x, lid_17.y, 2), true, shared_x);
@@ -963,16 +805,13 @@ namespace pyro {
                         corner_sor_process3(params, wid, make_int3(lid_17.x, lid_17.y, 14), true, shared_x);
                     }
                 }
-
                 {
                     uint3 lid_18 = make_uint3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 3), extract_bits(lindex, 7, 2));
-
                     if (lid_18.z == 0) corner_sor_process3(params, wid, make_int3(lid_18.x, -1, 2 * lid_18.y), false, shared_x);
                     else if (lid_18.z == 1) corner_sor_process3(params, wid, make_int3(lid_18.x, 16, 2 * lid_18.y), false, shared_x);
                     else if (lid_18.z == 2) corner_sor_process3(params, wid, make_int3(-1, lid_18.x, 2 * lid_18.y), false, shared_x);
                     else if (lid_18.z == 3) corner_sor_process3(params, wid, make_int3(16, lid_18.x, 2 * lid_18.y), false, shared_x);
                 }
-
                 if (lindex < 256) {
                     uint3 lid_19 = make_uint3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), extract_bits(lindex, 8, 1));
                     corner_sor_process3(params, wid, make_int3(lid_19.x, lid_19.y, 16), false, shared_x);
@@ -990,10 +829,8 @@ namespace pyro {
                     corner_sor_process3(params, wid, make_int3(-1 + int(lid_23.x) * 17, -1 + int(lid_23.y) * 17, 16), false, shared_x);
                 }
             }
-
             __threadfence_block();
             __syncthreads();
-
             {
                 corner_sor_process4(params, wid, make_int3(lid.x + 0, lid.y + 0, 2 * lid.z + 1), shared_x);
                 corner_sor_process4(params, wid, make_int3(lid.x + 8, lid.y + 0, 2 * lid.z + 1), shared_x);
@@ -1002,7 +839,6 @@ namespace pyro {
             }
         }
     }
-
     template <bool top_level>
     static __device__ __forceinline__ unsigned int corner_residual_fetch_and_encode(const CornerResidualParameters<top_level>& params, int3 idx) {
         float x = load(params.x_input, idx).x;
@@ -1027,7 +863,6 @@ namespace pyro {
         int3 lid   = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
         int3 wid   = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
         int lindex = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
-
         if (corner_residual_has_collisions(params, to_uint3(wid))) {
             shared_x[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 0] = corner_residual_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 0, 0));
             shared_x[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 8] = corner_residual_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 0, 0));
@@ -1037,7 +872,6 @@ namespace pyro {
             shared_x[1 + lid.z + 8][1 + lid.y + 0][1 + lid.x + 8] = corner_residual_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 0, 8));
             shared_x[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 0] = corner_residual_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 8, 8));
             shared_x[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 8] = corner_residual_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 8, 8));
-
             if (lindex < 256) {
                 int2 lid_2                            = make_int2(lindex % 16, lindex / 16);
                 shared_x[0][1 + lid_2.y][1 + lid_2.x] = corner_residual_fetch_and_encode(params, 16 * wid + make_int3(lid_2.x, lid_2.y, -1));
@@ -1053,7 +887,6 @@ namespace pyro {
                 int lindex2 = lindex % 64;
                 int idx     = lindex2 % 16;
                 int idy     = lindex2 / 16;
-
                 if (lindex < 1 * 64) shared_x[17 * (idy / 2)][17 * (idy % 2)][1 + idx] = corner_residual_fetch_and_encode(params, 16 * wid + make_int3(0, -1, -1) + make_int3(idx, 0, 0) + 17 * make_int3(0, idy % 2, idy / 2));
                 else if (lindex < 2 * 64) shared_x[17 * (idy / 2)][1 + idx][17 * (idy % 2)] = corner_residual_fetch_and_encode(params, 16 * wid + make_int3(-1, 0, -1) + make_int3(0, idx, 0) + 17 * make_int3(idy % 2, 0, idy / 2));
                 else if (lindex < 3 * 64) shared_x[1 + idx][17 * (idy / 2)][17 * (idy % 2)] = corner_residual_fetch_and_encode(params, 16 * wid + make_int3(-1, -1, 0) + make_int3(0, 0, idx) + 17 * make_int3(idy % 2, idy / 2, 0));
@@ -1065,17 +898,14 @@ namespace pyro {
                 int y                            = xy / 2;
                 shared_x[17 * z][17 * y][17 * x] = corner_residual_fetch_and_encode(params, 16 * wid + to_int3(-1) + 17 * make_int3(x, y, z));
             }
-
             __threadfence_block();
             __syncthreads();
-
             for (int k = 0; k < 2; k++)
                 for (int j = 0; j < 2; j++)
                     for (int i = 0; i < 2; i++) {
-                        int3 lid_4 = lid + 8 * make_int3(i, j, k);
-                        int3 index = 16 * wid + lid_4;
-                        float b    = load(params.b_input, index).x;
-
+                        int3 lid_4     = lid + 8 * make_int3(i, j, k);
+                        int3 index     = 16 * wid + lid_4;
+                        float b        = load(params.b_input, index).x;
                         float2 x_o_mmm = corner_residual_decode(1 + lid_4 + make_int3(-1, -1, -1), shared_x);
                         float2 x_o_pmm = corner_residual_decode(1 + lid_4 + make_int3(+1, -1, -1), shared_x);
                         float2 x_o_mpm = corner_residual_decode(1 + lid_4 + make_int3(-1, +1, -1), shared_x);
@@ -1084,37 +914,30 @@ namespace pyro {
                         float2 x_o_pmp = corner_residual_decode(1 + lid_4 + make_int3(+1, -1, +1), shared_x);
                         float2 x_o_mpp = corner_residual_decode(1 + lid_4 + make_int3(-1, +1, +1), shared_x);
                         float2 x_o_ppp = corner_residual_decode(1 + lid_4 + make_int3(+1, +1, +1), shared_x);
-
                         float2 x_o_mm0 = corner_residual_decode(1 + lid_4 + make_int3(-1, -1, +0), shared_x);
                         float2 x_o_m0m = corner_residual_decode(1 + lid_4 + make_int3(-1, +0, -1), shared_x);
                         float2 x_o_0mm = corner_residual_decode(1 + lid_4 + make_int3(+0, -1, -1), shared_x);
-
                         float2 x_o_m00 = corner_residual_decode(1 + lid_4 + make_int3(-1, +0, +0), shared_x);
                         float2 x_o_0m0 = corner_residual_decode(1 + lid_4 + make_int3(+0, -1, +0), shared_x);
                         float2 x_o_00m = corner_residual_decode(1 + lid_4 + make_int3(+0, +0, -1), shared_x);
-
                         float2 x_o_000 = corner_residual_decode(1 + lid_4 + make_int3(+0, +0, +0), shared_x);
-
-                        float o_mmm = x_o_mmm.y;
-                        float o_pmm = x_o_0mm.y;
-                        float o_mpm = x_o_m0m.y;
-                        float o_ppm = x_o_00m.y;
-                        float o_mmp = x_o_mm0.y;
-                        float o_pmp = x_o_0m0.y;
-                        float o_mpp = x_o_m00.y;
-                        float o_ppp = x_o_000.y;
-
-                        float x_mmm = x_o_mmm.x;
-                        float x_pmm = x_o_pmm.x;
-                        float x_mpm = x_o_mpm.x;
-                        float x_ppm = x_o_ppm.x;
-                        float x_mmp = x_o_mmp.x;
-                        float x_pmp = x_o_pmp.x;
-                        float x_mpp = x_o_mpp.x;
-                        float x_ppp = x_o_ppp.x;
-
-                        float x_000 = x_o_000.x;
-
+                        float o_mmm    = x_o_mmm.y;
+                        float o_pmm    = x_o_0mm.y;
+                        float o_mpm    = x_o_m0m.y;
+                        float o_ppm    = x_o_00m.y;
+                        float o_mmp    = x_o_mm0.y;
+                        float o_pmp    = x_o_0m0.y;
+                        float o_mpp    = x_o_m00.y;
+                        float o_ppp    = x_o_000.y;
+                        float x_mmm    = x_o_mmm.x;
+                        float x_pmm    = x_o_pmm.x;
+                        float x_mpm    = x_o_mpm.x;
+                        float x_ppm    = x_o_ppm.x;
+                        float x_mmp    = x_o_mmp.x;
+                        float x_pmp    = x_o_pmp.x;
+                        float x_mpp    = x_o_mpp.x;
+                        float x_ppp    = x_o_ppp.x;
+                        float x_000    = x_o_000.x;
                         if (index.x >= params.size.x - 1) {
                             x_pmm = 0.0f;
                             x_ppm = 0.0f;
@@ -1133,10 +956,8 @@ namespace pyro {
                             x_mpp = 0.0f;
                             x_ppp = 0.0f;
                         }
-
                         float weight = (o_mmm + o_pmm + o_mpm + o_ppm + o_mmp + o_pmp + o_mpp + o_ppp);
-
-                        float x_2 = 0.0f;
+                        float x_2    = 0.0f;
                         x_2 += o_ppp * x_ppp;
                         x_2 += o_ppm * x_ppm;
                         x_2 += o_pmp * x_pmp;
@@ -1148,7 +969,6 @@ namespace pyro {
                         x_2 -= weight * x_000;
                         x_2 /= 4.0f;
                         x_2 += b;
-
                         if (weight == 0.0f || any(equal(index, to_int3(0)))) x_2 = 0.0f;
                         store(params.x_output, index, make_float4(x_2, 0.0f, 0.0f, 0.0f));
                     }
@@ -1161,7 +981,6 @@ namespace pyro {
             shared_x[1 + lid.z + 8][1 + lid.y + 0][1 + lid.x + 8] = corner_residual_fetch_and_encode2(params, 16 * wid + lid + make_int3(8, 0, 8));
             shared_x[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 0] = corner_residual_fetch_and_encode2(params, 16 * wid + lid + make_int3(0, 8, 8));
             shared_x[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 8] = corner_residual_fetch_and_encode2(params, 16 * wid + lid + make_int3(8, 8, 8));
-
             if (lindex < 256) {
                 int2 lid_5                            = make_int2(lindex % 16, lindex / 16);
                 shared_x[0][1 + lid_5.y][1 + lid_5.x] = corner_residual_fetch_and_encode2(params, 16 * wid + make_int3(lid_5.x, lid_5.y, -1));
@@ -1177,7 +996,6 @@ namespace pyro {
                 int lindex2_3 = lindex % 64;
                 int idx_2     = lindex2_3 % 16;
                 int idy_2     = lindex2_3 / 16;
-
                 if (lindex < 1 * 64) shared_x[17 * (idy_2 / 2)][17 * (idy_2 % 2)][1 + idx_2] = corner_residual_fetch_and_encode2(params, 16 * wid + make_int3(0, -1, -1) + make_int3(idx_2, 0, 0) + 17 * make_int3(0, idy_2 % 2, idy_2 / 2));
                 else if (lindex < 2 * 64) shared_x[17 * (idy_2 / 2)][1 + idx_2][17 * (idy_2 % 2)] = corner_residual_fetch_and_encode2(params, 16 * wid + make_int3(-1, 0, -1) + make_int3(0, idx_2, 0) + 17 * make_int3(idy_2 % 2, 0, idy_2 / 2));
                 else if (lindex < 3 * 64) shared_x[1 + idx_2][17 * (idy_2 / 2)][17 * (idy_2 % 2)] = corner_residual_fetch_and_encode2(params, 16 * wid + make_int3(-1, -1, 0) + make_int3(0, 0, idx_2) + 17 * make_int3(idy_2 % 2, idy_2 / 2, 0));
@@ -1189,17 +1007,14 @@ namespace pyro {
                 int y_2                                = xy_2 / 2;
                 shared_x[17 * z_2][17 * y_2][17 * x_3] = corner_residual_fetch_and_encode2(params, 16 * wid + to_int3(-1) + 17 * make_int3(x_3, y_2, z_2));
             }
-
             __threadfence_block();
             __syncthreads();
-
             for (int k_2 = 0; k_2 < 2; k_2++)
                 for (int j_2 = 0; j_2 < 2; j_2++)
                     for (int i_2 = 0; i_2 < 2; i_2++) {
-                        int3 lid_7   = lid + 8 * make_int3(i_2, j_2, k_2);
-                        int3 index_2 = 16 * wid + lid_7;
-                        float b_2    = load(params.b_input, index_2).x;
-
+                        int3 lid_7    = lid + 8 * make_int3(i_2, j_2, k_2);
+                        int3 index_2  = 16 * wid + lid_7;
+                        float b_2     = load(params.b_input, index_2).x;
                         float x_mmm_2 = corner_residual_decode2(1 + lid_7 + make_int3(-1, -1, -1), shared_x);
                         float x_pmm_2 = corner_residual_decode2(1 + lid_7 + make_int3(+1, -1, -1), shared_x);
                         float x_mpm_2 = corner_residual_decode2(1 + lid_7 + make_int3(-1, +1, -1), shared_x);
@@ -1208,9 +1023,7 @@ namespace pyro {
                         float x_pmp_2 = corner_residual_decode2(1 + lid_7 + make_int3(+1, -1, +1), shared_x);
                         float x_mpp_2 = corner_residual_decode2(1 + lid_7 + make_int3(-1, +1, +1), shared_x);
                         float x_ppp_2 = corner_residual_decode2(1 + lid_7 + make_int3(+1, +1, +1), shared_x);
-
                         float x_000_2 = corner_residual_decode2(1 + lid_7 + make_int3(+0, +0, +0), shared_x);
-
                         if (index_2.x >= params.size.x - 1) {
                             x_pmm_2 = 0.0f;
                             x_ppm_2 = 0.0f;
@@ -1229,10 +1042,8 @@ namespace pyro {
                             x_mpp_2 = 0.0f;
                             x_ppp_2 = 0.0f;
                         }
-
                         float weight_2 = 8.0f;
-
-                        float x_4 = 0.0f;
+                        float x_4      = 0.0f;
                         x_4 += x_ppp_2;
                         x_4 += x_ppm_2;
                         x_4 += x_pmp_2;
@@ -1244,13 +1055,11 @@ namespace pyro {
                         x_4 -= weight_2 * x_000_2;
                         x_4 /= 4.0f;
                         x_4 += b_2;
-
                         if (any(equal(index_2, to_int3(0)))) x_4 = 0.0f;
                         store(params.x_output, index_2, make_float4(x_4, 0.0f, 0.0f, 0.0f));
                     }
         }
     }
-
     template <bool top_level>
     static __device__ __forceinline__ unsigned int vertex_correction_fetch_and_encode(const VertexCorrectionParameters<top_level>& params, uint3 idx) {
         if (any(greater_equal(idx, params.size))) return 0;
@@ -1277,7 +1086,6 @@ namespace pyro {
         uint3 lid           = make_uint3(threadIdx.x, threadIdx.y, threadIdx.z);
         uint3 wid           = make_uint3(blockIdx.x, blockIdx.y, blockIdx.z);
         unsigned int lindex = (threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z));
-
         if (vertex_correction_has_collisions(params, (wid))) {
             shared_x[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 0] = vertex_correction_fetch_and_encode(params, 16 * wid + lid + make_uint3(0, 0, 0));
             shared_x[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 8] = vertex_correction_fetch_and_encode(params, 16 * wid + lid + make_uint3(8, 0, 0));
@@ -1287,7 +1095,6 @@ namespace pyro {
             shared_x[1 + lid.z + 8][1 + lid.y + 0][1 + lid.x + 8] = vertex_correction_fetch_and_encode(params, 16 * wid + lid + make_uint3(8, 0, 8));
             shared_x[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 0] = vertex_correction_fetch_and_encode(params, 16 * wid + lid + make_uint3(0, 8, 8));
             shared_x[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 8] = vertex_correction_fetch_and_encode(params, 16 * wid + lid + make_uint3(8, 8, 8));
-
             if (lindex < 256) {
                 uint2 lid_2                           = make_uint2(lindex % 16, lindex / 16);
                 shared_x[0][1 + lid_2.y][1 + lid_2.x] = vertex_correction_fetch_and_encode(params, 16 * wid + to_uint3(make_int3(lid_2.x, lid_2.y, -1)));
@@ -1303,7 +1110,6 @@ namespace pyro {
                 unsigned int lindex2 = lindex % 64;
                 unsigned int idx     = lindex2 % 16;
                 unsigned int idy     = lindex2 / 16;
-
                 if (lindex < 1 * 64) shared_x[17 * (idy / 2)][17 * (idy % 2)][1 + idx] = vertex_correction_fetch_and_encode(params, 16 * wid + to_uint3(make_int3(0, -1, -1)) + make_uint3(idx, 0, 0) + 17 * make_uint3(0, idy % 2, idy / 2));
                 else if (lindex < 2 * 64) shared_x[17 * (idy / 2)][1 + idx][17 * (idy % 2)] = vertex_correction_fetch_and_encode(params, 16 * wid + to_uint3(make_int3(-1, 0, -1)) + make_uint3(0, idx, 0) + 17 * make_uint3(idy % 2, 0, idy / 2));
                 else if (lindex < 3 * 64) shared_x[1 + idx][17 * (idy / 2)][17 * (idy % 2)] = vertex_correction_fetch_and_encode(params, 16 * wid + to_uint3(make_int3(-1, -1, 0)) + make_uint3(0, 0, idx) + 17 * make_uint3(idy % 2, idy / 2, 0));
@@ -1315,13 +1121,10 @@ namespace pyro {
                 unsigned int y                   = xy / 2;
                 shared_x[17 * z][17 * y][17 * x] = vertex_correction_fetch_and_encode(params, 16 * wid + to_uint3(to_int3(-1)) + 17 * make_uint3(x, y, z));
             }
-
             __threadfence_block();
             __syncthreads();
-
-            uint3 lid_4 = make_uint3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), 15 - 0 - 8 * extract_bits(lindex, 8, 1));
-            uint3 index = 16 * wid + lid_4;
-
+            uint3 lid_4    = make_uint3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), 15 - 0 - 8 * extract_bits(lindex, 8, 1));
+            uint3 index    = 16 * wid + lid_4;
             float2 x_o_mmp = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(-1, -1, +1)), shared_x);
             float2 x_o_pmp = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(+1, -1, +1)), shared_x);
             float2 x_o_mpp = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(-1, +1, +1)), shared_x);
@@ -1331,17 +1134,15 @@ namespace pyro {
             float2 x_o_0mp = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(+0, -1, +1)), shared_x);
             float2 x_o_0pp = vertex_correction_decode(1 + lid_4 + make_uint3(+0, +1, +1), shared_x);
             float2 x_o_00p = vertex_correction_decode(1 + lid_4 + make_uint3(+0, +0, +1), shared_x);
-
-            float x_mmp = x_o_mmp.x;
-            float x_pmp = x_o_pmp.x;
-            float x_mpp = x_o_mpp.x;
-            float x_ppp = x_o_ppp.x;
-            float x_m0p = x_o_m0p.x;
-            float x_p0p = x_o_p0p.x;
-            float x_0mp = x_o_0mp.x;
-            float x_0pp = x_o_0pp.x;
-            float x_00p = x_o_00p.x;
-
+            float x_mmp    = x_o_mmp.x;
+            float x_pmp    = x_o_pmp.x;
+            float x_mpp    = x_o_mpp.x;
+            float x_ppp    = x_o_ppp.x;
+            float x_m0p    = x_o_m0p.x;
+            float x_p0p    = x_o_p0p.x;
+            float x_0mp    = x_o_0mp.x;
+            float x_0pp    = x_o_0pp.x;
+            float x_00p    = x_o_00p.x;
             float2 x_o_mm0 = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(-1, -1, +0)), shared_x);
             float2 x_o_pm0 = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(+1, -1, +0)), shared_x);
             float2 x_o_mp0 = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(-1, +1, +0)), shared_x);
@@ -1351,25 +1152,21 @@ namespace pyro {
             float2 x_o_0m0 = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(+0, -1, +0)), shared_x);
             float2 x_o_0p0 = vertex_correction_decode(1 + lid_4 + make_uint3(+0, +1, +0), shared_x);
             float2 x_o_000 = vertex_correction_decode(1 + lid_4 + make_uint3(+0, +0, +0), shared_x);
-
-            float x_mm0 = x_o_mm0.x;
-            float x_pm0 = x_o_pm0.x;
-            float x_mp0 = x_o_mp0.x;
-            float x_pp0 = x_o_pp0.x;
-            float x_m00 = x_o_m00.x;
-            float x_p00 = x_o_p00.x;
-            float x_0m0 = x_o_0m0.x;
-            float x_0p0 = x_o_0p0.x;
-            float x_000 = x_o_000.x;
-
-            float o_mmp = x_o_mm0.y;
-            float o_pmp = x_o_0m0.y;
-            float o_mpp = x_o_m00.y;
-            float o_ppp = x_o_000.y;
-
+            float x_mm0    = x_o_mm0.x;
+            float x_pm0    = x_o_pm0.x;
+            float x_mp0    = x_o_mp0.x;
+            float x_pp0    = x_o_pp0.x;
+            float x_m00    = x_o_m00.x;
+            float x_p00    = x_o_p00.x;
+            float x_0m0    = x_o_0m0.x;
+            float x_0p0    = x_o_0p0.x;
+            float x_000    = x_o_000.x;
+            float o_mmp    = x_o_mm0.y;
+            float o_pmp    = x_o_0m0.y;
+            float o_mpp    = x_o_m00.y;
+            float o_ppp    = x_o_000.y;
             for (unsigned int k = 0; k < 8; k++) {
-                float b = load(params.b_input, to_int3(index)).x;
-
+                float b        = load(params.b_input, to_int3(index)).x;
                 float2 x_o_mmm = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(-1, -1, -1)), shared_x);
                 float2 x_o_pmm = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(+1, -1, -1)), shared_x);
                 float2 x_o_mpm = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(-1, +1, -1)), shared_x);
@@ -1379,25 +1176,21 @@ namespace pyro {
                 float2 x_o_0mm = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(+0, -1, -1)), shared_x);
                 float2 x_o_0pm = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(+0, +1, -1)), shared_x);
                 float2 x_o_00m = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(+0, +0, -1)), shared_x);
-
-                float o_mmm = x_o_mmm.y;
-                float o_pmm = x_o_0mm.y;
-                float o_mpm = x_o_m0m.y;
-                float o_ppm = x_o_00m.y;
-
-                float x_mmm = x_o_mmm.x;
-                float x_pmm = x_o_pmm.x;
-                float x_mpm = x_o_mpm.x;
-                float x_ppm = x_o_ppm.x;
-                float x_m0m = x_o_m0m.x;
-                float x_p0m = x_o_p0m.x;
-                float x_0mm = x_o_0mm.x;
-                float x_0pm = x_o_0pm.x;
-                float x_00m = x_o_00m.x;
-
-                float weight = 3.0f * (o_mmm + o_pmm + o_mpm + o_ppm + o_mmp + o_pmp + o_mpp + o_ppp);
-
-                float x_2 = 16.0f * b;
+                float o_mmm    = x_o_mmm.y;
+                float o_pmm    = x_o_0mm.y;
+                float o_mpm    = x_o_m0m.y;
+                float o_ppm    = x_o_00m.y;
+                float x_mmm    = x_o_mmm.x;
+                float x_pmm    = x_o_pmm.x;
+                float x_mpm    = x_o_mpm.x;
+                float x_ppm    = x_o_ppm.x;
+                float x_m0m    = x_o_m0m.x;
+                float x_p0m    = x_o_p0m.x;
+                float x_0mm    = x_o_0mm.x;
+                float x_0pm    = x_o_0pm.x;
+                float x_00m    = x_o_00m.x;
+                float weight   = 3.0f * (o_mmm + o_pmm + o_mpm + o_ppm + o_mmp + o_pmp + o_mpp + o_ppp);
+                float x_2      = 16.0f * b;
                 x_2 += o_ppp * (3 * x_ppp + x_pp0 + x_p0p + x_0pp - x_p00 - x_0p0 - x_00p);
                 x_2 += o_ppm * (3 * x_ppm + x_pp0 + x_p0m + x_0pm - x_p00 - x_0p0 - x_00m);
                 x_2 += o_pmp * (3 * x_pmp + x_pm0 + x_p0p + x_0mp - x_p00 - x_0m0 - x_00p);
@@ -1408,10 +1201,8 @@ namespace pyro {
                 x_2 += o_mmm * (3 * x_mmm + x_mm0 + x_m0m + x_0mm - x_m00 - x_0m0 - x_00m);
                 x_2 /= weight;
                 x_2 = mix(x_000, x_2, .5f);
-
                 if (weight == 0.0f || any(equal(index, to_uint3(0)))) x_2 = 0.0f;
                 store(params.x_output, to_int3(index), make_float4(x_2, 0.0f, 0.0f, 0.0f));
-
                 x_mmp = x_mm0;
                 x_pmp = x_pm0;
                 x_mpp = x_mp0;
@@ -1421,12 +1212,10 @@ namespace pyro {
                 x_0mp = x_0m0;
                 x_0pp = x_0p0;
                 x_00p = x_000;
-
                 o_mmp = o_mmm;
                 o_pmp = o_pmm;
                 o_mpp = o_mpm;
                 o_ppp = o_ppm;
-
                 x_mm0 = x_mmm;
                 x_pm0 = x_pmm;
                 x_mp0 = x_mpm;
@@ -1436,7 +1225,6 @@ namespace pyro {
                 x_0m0 = x_0mm;
                 x_0p0 = x_0pm;
                 x_000 = x_00m;
-
                 lid_4.z -= 1;
                 index.z -= 1;
             }
@@ -1449,7 +1237,6 @@ namespace pyro {
             shared_x[1 + lid.z + 8][1 + lid.y + 0][1 + lid.x + 8] = vertex_correction_fetch_and_encode2(params, 16 * wid + lid + make_uint3(8, 0, 8));
             shared_x[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 0] = vertex_correction_fetch_and_encode2(params, 16 * wid + lid + make_uint3(0, 8, 8));
             shared_x[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 8] = vertex_correction_fetch_and_encode2(params, 16 * wid + lid + make_uint3(8, 8, 8));
-
             if (lindex < 256) {
                 uint2 lid_5                           = make_uint2(lindex % 16, lindex / 16);
                 shared_x[0][1 + lid_5.y][1 + lid_5.x] = vertex_correction_fetch_and_encode2(params, 16 * wid + to_uint3(make_int3(lid_5.x, lid_5.y, -1)));
@@ -1465,7 +1252,6 @@ namespace pyro {
                 unsigned int lindex2_3 = lindex % 64;
                 unsigned int idx_2     = lindex2_3 % 16;
                 unsigned int idy_2     = lindex2_3 / 16;
-
                 if (lindex < 1 * 64) shared_x[17 * (idy_2 / 2)][17 * (idy_2 % 2)][1 + idx_2] = vertex_correction_fetch_and_encode2(params, 16 * wid + to_uint3(make_int3(0, -1, -1)) + make_uint3(idx_2, 0, 0) + 17 * make_uint3(0, idy_2 % 2, idy_2 / 2));
                 else if (lindex < 2 * 64) shared_x[17 * (idy_2 / 2)][1 + idx_2][17 * (idy_2 % 2)] = vertex_correction_fetch_and_encode2(params, 16 * wid + to_uint3(make_int3(-1, 0, -1)) + make_uint3(0, idx_2, 0) + 17 * make_uint3(idy_2 % 2, 0, idy_2 / 2));
                 else if (lindex < 3 * 64) shared_x[1 + idx_2][17 * (idy_2 / 2)][17 * (idy_2 % 2)] = vertex_correction_fetch_and_encode2(params, 16 * wid + to_uint3(make_int3(-1, -1, 0)) + make_uint3(0, 0, idx_2) + 17 * make_uint3(idy_2 % 2, idy_2 / 2, 0));
@@ -1477,13 +1263,10 @@ namespace pyro {
                 unsigned int y_2                       = xy_2 / 2;
                 shared_x[17 * z_2][17 * y_2][17 * x_3] = vertex_correction_fetch_and_encode2(params, 16 * wid + to_uint3(to_int3(-1)) + 17 * make_uint3(x_3, y_2, z_2));
             }
-
             __threadfence_block();
             __syncthreads();
-
             uint3 lid_7   = make_uint3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), 15 - 8 * extract_bits(lindex, 8, 1));
             uint3 index_2 = 16 * wid + lid_7;
-
             float x_mmp_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(-1, -1, +1)), shared_x);
             float x_pmp_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+1, -1, +1)), shared_x);
             float x_mpp_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(-1, +1, +1)), shared_x);
@@ -1493,7 +1276,6 @@ namespace pyro {
             float x_0mp_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+0, -1, +1)), shared_x);
             float x_0pp_2 = vertex_correction_decode2(1 + lid_7 + make_uint3(+0, +1, +1), shared_x);
             float x_00p_2 = vertex_correction_decode2(1 + lid_7 + make_uint3(+0, +0, +1), shared_x);
-
             float x_mm0_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(-1, -1, +0)), shared_x);
             float x_pm0_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+1, -1, +0)), shared_x);
             float x_mp0_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(-1, +1, +0)), shared_x);
@@ -1503,23 +1285,19 @@ namespace pyro {
             float x_0m0_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+0, -1, +0)), shared_x);
             float x_0p0_2 = vertex_correction_decode2(1 + lid_7 + make_uint3(+0, +1, +0), shared_x);
             float x_000_2 = vertex_correction_decode2(1 + lid_7 + make_uint3(+0, +0, +0), shared_x);
-
             for (unsigned int k_2 = 0; k_2 < 8; k_2++) {
-                float b_2 = load(params.b_input, to_int3(index_2)).x;
-
-                float x_mmm_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(-1, -1, -1)), shared_x);
-                float x_pmm_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+1, -1, -1)), shared_x);
-                float x_mpm_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(-1, +1, -1)), shared_x);
-                float x_ppm_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+1, +1, -1)), shared_x);
-                float x_m0m_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(-1, +0, -1)), shared_x);
-                float x_p0m_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+1, +0, -1)), shared_x);
-                float x_0mm_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+0, -1, -1)), shared_x);
-                float x_0pm_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+0, +1, -1)), shared_x);
-                float x_00m_2 = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+0, +0, -1)), shared_x);
-
+                float b_2      = load(params.b_input, to_int3(index_2)).x;
+                float x_mmm_2  = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(-1, -1, -1)), shared_x);
+                float x_pmm_2  = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+1, -1, -1)), shared_x);
+                float x_mpm_2  = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(-1, +1, -1)), shared_x);
+                float x_ppm_2  = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+1, +1, -1)), shared_x);
+                float x_m0m_2  = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(-1, +0, -1)), shared_x);
+                float x_p0m_2  = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+1, +0, -1)), shared_x);
+                float x_0mm_2  = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+0, -1, -1)), shared_x);
+                float x_0pm_2  = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+0, +1, -1)), shared_x);
+                float x_00m_2  = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+0, +0, -1)), shared_x);
                 float weight_2 = 24.0f;
-
-                float x_4 = 16.0f * b_2;
+                float x_4      = 16.0f * b_2;
                 x_4 += (3 * x_ppp_2 + x_pp0_2 + x_p0p_2 + x_0pp_2 - x_p00_2 - x_0p0_2 - x_00p_2);
                 x_4 += (3 * x_ppm_2 + x_pp0_2 + x_p0m_2 + x_0pm_2 - x_p00_2 - x_0p0_2 - x_00m_2);
                 x_4 += (3 * x_pmp_2 + x_pm0_2 + x_p0p_2 + x_0mp_2 - x_p00_2 - x_0m0_2 - x_00p_2);
@@ -1530,10 +1308,8 @@ namespace pyro {
                 x_4 += (3 * x_mmm_2 + x_mm0_2 + x_m0m_2 + x_0mm_2 - x_m00_2 - x_0m0_2 - x_00m_2);
                 x_4 /= weight_2;
                 x_4 = mix(x_000_2, x_4, .5f);
-
                 if (any(equal(index_2, to_uint3(0)))) x_4 = 0.0f;
                 store(params.x_output, to_int3(index_2), make_float4(x_4, 0.0f, 0.0f, 0.0f));
-
                 x_mmp_2 = x_mm0_2;
                 x_pmp_2 = x_pm0_2;
                 x_mpp_2 = x_mp0_2;
@@ -1543,7 +1319,6 @@ namespace pyro {
                 x_0mp_2 = x_0m0_2;
                 x_0pp_2 = x_0p0_2;
                 x_00p_2 = x_000_2;
-
                 x_mm0_2 = x_mmm_2;
                 x_pm0_2 = x_pmm_2;
                 x_mp0_2 = x_mpm_2;
@@ -1553,19 +1328,16 @@ namespace pyro {
                 x_0m0_2 = x_0mm_2;
                 x_0p0_2 = x_0pm_2;
                 x_000_2 = x_00m_2;
-
                 lid_7.z -= 1;
                 index_2.z -= 1;
             }
         }
     }
-
     __global__ void copy_pressure(Field<Format::half1> input, Field<Format::half1> output) {
         int3 index = make_int3(blockIdx.x * 8 + threadIdx.x, blockIdx.y * 8 + threadIdx.y, blockIdx.z * 8 + threadIdx.z);
         if (any(greater_equal(index, input.size))) return;
         store(output, index, load(input, index));
     }
-
     __global__ void accumulate_pressure(Field<Format::half1> input, Field<Format::half1> output) {
         int3 position = make_int3(blockIdx.x * 8 + threadIdx.x, blockIdx.y * 8 + threadIdx.y, blockIdx.z * 8 + threadIdx.z);
         if (any(greater_equal(position, input.size))) return;
@@ -1580,12 +1352,10 @@ namespace pyro {
             size          = (size + 1) / 2;
         }
     }
-
     Pressure::~Pressure() noexcept {
         for (auto graph : graphs)
             if (graph) cudaGraphExecDestroy(graph);
     }
-
     void Pressure::reset() {
         solution_parity = false;
         for (auto& level : levels) {
@@ -1593,7 +1363,6 @@ namespace pyro {
             clear_field(level.obstacles, make_float4(255, 255, 255, 255), stream);
         }
     }
-
     void Pressure::project(Grid& grid, unsigned int boundary_mask, const PressureConfig& config) {
         if (captured_boundary_mask != boundary_mask || captured_config != config) {
             for (auto& graph : graphs) {
@@ -1633,8 +1402,7 @@ namespace pyro {
         auto extra_divergence = grid.extra_divergence;
         auto collision_groups = grid.collision_groups;
         auto collision_tiles  = grid.collision_tiles;
-
-        auto bounds = [&](int3 extent) {
+        auto bounds           = [&](int3 extent) {
             uint3 lower = make_uint3((boundary_mask >> 2) & 1u, (boundary_mask >> 4) & 1u, boundary_mask & 1u);
             uint3 upper = to_uint3(extent / 16) - lower - make_uint3((boundary_mask >> 3) & 1u, (boundary_mask >> 5) & 1u, (boundary_mask >> 1) & 1u);
             return std::pair{lower, upper};
@@ -1710,12 +1478,10 @@ namespace pyro {
             if (accumulate && projection > 0) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), accumulate_pressure, levels[0].solution, accumulated);
         }
         if (accumulate) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), copy_pressure, accumulated, levels[0].solution);
-
         cudaGraph_t captured{};
         cudaStreamEndCapture(stream.get(), &captured);
         cudaGraphInstantiate(&executable, captured, 0);
         cudaGraphDestroy(captured);
         cudaGraphLaunch(executable, stream.get());
     }
-
 }

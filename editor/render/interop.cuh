@@ -15,7 +15,6 @@ namespace render {
         std::uint64_t publication{};
         std::uint64_t version{};
         unsigned int slot{};
-
         Interop(node::Runtime& runtime, const SharedVolume& volume);
         Interop(const Interop&)            = delete;
         Interop& operator=(const Interop&) = delete;

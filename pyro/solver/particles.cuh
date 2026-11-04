@@ -6,84 +6,67 @@ namespace pyro {
     struct alignas(16) SimulationParticle {
         float3 position;
         unsigned int size_timeoffset;
-
         unsigned int velocity_xy;
         unsigned int velocityz_fuel;
         float current_lifetime;
         float lifetime;
-
         unsigned int color_xy;
         unsigned int color_zw;
         unsigned int display_color_xy;
         unsigned int display_color_zw;
-
         unsigned int packed_bounciness_sliding;
         unsigned int smoke_flames;
         unsigned int temperature_velocityscale;
         unsigned int occlusion_displaysize;
-
         float3 previous_position;
         unsigned int mass_physics;
-
         unsigned int id;
         unsigned int padding0;
         unsigned int padding1;
         unsigned int padding2;
     };
-
     struct alignas(16) ParticleEmitter {
         float fading_rate;
         float velocity_scale;
         float alpha_att;
         float particles_occlusion;
-
         float roundness;
         int blur_type;
         float velocity_limit;
         float sharpness;
-
         float fixed_size;
         int particles_color_filter_type;
         float part_smoke_fading_rate;
-
         float particles_filter_min;
         float particles_filter_max;
         float part_flames_fading_rate;
         float part_temperature_fading_rate;
-
         float part_fuel_fading_rate;
         float part_velocity_fading_rate;
         float part_bounce_randomization;
         float part_tightness;
-
         float4 particles_modulation_color;
-
         float part_display_scale;
         float part_gravity_intensity;
         float part_velocity_damping;
         float color_att;
-
         float part_colliders_repulsion_distance;
         float part_colliders_repulsion_intensity;
         int part_blend_type;
         int flags;
-
         int part_bound_type;
         int part_ground_type;
         float particles_color_boost;
         int curve_fade_id;
-
         int size_curve;
         int start_shape;
         int num_shapes;
         int seed;
-
         float part_unfreeze_min_simulation_force;
         float part_unfreeze_min_particles_force;
         float dummy2;
         float dummy3;
     };
-
     static_assert(sizeof(SimulationParticle) == 96);
     static_assert(sizeof(ParticleEmitter) == 176);
     struct ParticleSpawnConfig {
@@ -236,7 +219,6 @@ namespace pyro {
         bool colored_smoke{};
         Field<Format::float1> curves;
     };
-
     struct ParticleSource {
         ParticleSpawnConfig spawn;
         ParticleEmitter physics{};
@@ -280,7 +262,6 @@ namespace pyro {
         ::cuda::buffer<ParticleEmitter, ::cuda::mr::device_accessible> emitters;
         ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> shape_storage;
         ::cuda::buffer<unsigned int, ::cuda::mr::device_accessible> accumulation;
-
         Particles(::cuda::device_memory_pool& pool, ::cuda::stream_ref stream);
         void reset();
         void upload_gradients(int2 size, ::cuda::std::span<const float4> values);

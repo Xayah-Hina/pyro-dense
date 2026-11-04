@@ -2,9 +2,7 @@
 #define PYRO_MATH_CUH
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
-
 namespace pyro {
-
     __host__ __device__ inline float2 to_float2(float x) { return make_float2(x, x); }
     __host__ __device__ inline float2 to_float2(float3 x) { return make_float2(static_cast<float>(x.x), static_cast<float>(x.y)); }
     __host__ __device__ inline float2 to_float2(float4 x) { return make_float2(static_cast<float>(x.x), static_cast<float>(x.y)); }
@@ -251,7 +249,6 @@ namespace pyro {
     __host__ __device__ inline float exp(float x) { return expf(x); }
     __host__ __device__ inline float sqrt(float x) { return sqrtf(x); }
     __host__ __device__ inline int abs(int x) { return x < 0 ? -x : x; }
-
     __host__ __device__ inline int4 to_int4(int x) { return make_int4(x, x, x, x); }
     __host__ __device__ inline uint4 to_uint4(int3 a, unsigned int w) { return make_uint4(unsigned(a.x), unsigned(a.y), unsigned(a.z), w); }
     __host__ __device__ inline uint4 to_uint4(unsigned int a, uint3 b) { return make_uint4(a, b.x, b.y, b.z); }
@@ -481,7 +478,6 @@ namespace pyro {
         __host__ __device__ const float4& operator[](int i) const { return columns[i]; }
     };
     __host__ __device__ inline float3 operator*(float4 a, Matrix3x4 b) { return make_float3(dot(a, b[0]), dot(a, b[1]), dot(a, b[2])); }
-
     __device__ __forceinline__ float native_reciprocal(float x) {
         float y;
         asm("rcp.approx.ftz.f32 %0, %1;" : "=f"(y) : "f"(x));
@@ -506,6 +502,5 @@ namespace pyro {
         if (x < 0.f) a = pi - a;
         return y < 0.f ? -a : a;
     }
-
 }
 #endif

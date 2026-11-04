@@ -35,7 +35,6 @@ namespace pyro {
           point(std::exchange(other.point, 0)),
           linear(std::exchange(other.linear, 0)),
           surface(std::exchange(other.surface, 0)) {}
-
     FieldStorage& FieldStorage::operator=(FieldStorage&& other) noexcept {
         std::swap(array, other.array);
         std::swap(point, other.point);
@@ -43,14 +42,12 @@ namespace pyro {
         std::swap(surface, other.surface);
         return *this;
     }
-
     FieldStorage::~FieldStorage() noexcept {
         if (point) cudaDestroyTextureObject(point);
         if (linear) cudaDestroyTextureObject(linear);
         if (surface) cudaDestroySurfaceObject(surface);
         if (array) cudaFreeArray(array);
     }
-
     template <Format format, typename Value>
     __global__ void clear_values(Field<format> field, Value value) {
         int3 index = make_int3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z);
@@ -62,7 +59,6 @@ namespace pyro {
     void clear_field(Field<format> field, float4 value, ::cuda::stream_ref stream) {
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((field.size.x + 7) / 8, (field.size.y + 7) / 8, (field.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), clear_values<format, float4>, field, value);
     }
-
     template <Format format>
         requires (format == Format::byte_uint || format == Format::word_uint)
     void clear_field(Field<format> field, uint4 value, ::cuda::stream_ref stream) {
@@ -76,7 +72,6 @@ namespace pyro {
     template void clear_field(Field<Format::word_uint>, float4, ::cuda::stream_ref);
     template void clear_field(Field<Format::float1>, float4, ::cuda::stream_ref);
     template void clear_field(Field<Format::float4>, float4, ::cuda::stream_ref);
-
     Grid::Grid(int3 dimensions, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool, int scale)
         : size(dimensions),
           upscale(scale),
@@ -86,16 +81,13 @@ namespace pyro {
         state.scalars  = create_field<Format::half4>(storage[2], size, true);
         next.velocity  = create_field<Format::half4>(storage[1], size);
         next.scalars   = create_field<Format::half4>(storage[3], size, true);
-
         if (upscale > 1) {
             upscaled_scalars[0] = create_field<Format::half4>(storage[7], size * upscale, true);
             upscaled_scalars[1] = create_field<Format::half4>(storage[8], size * upscale, true);
         }
         extra_divergence = create_field<Format::half1>(storage[4], size);
-
         velocity_coarse  = create_field<Format::half4>(storage[5], (size + 3) / 4, true);
         vorticity_coarse = create_field<Format::half4>(storage[6], (size + 3) / 4, true);
-
         collision_groups = {group_storage.data(), (size + 7) / 8};
         collision_tiles  = {tile_storage.data(), (size + 15) / 16};
     }

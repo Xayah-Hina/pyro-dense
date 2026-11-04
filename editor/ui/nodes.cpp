@@ -7,7 +7,6 @@ import editor.project;
 namespace editor {
     constexpr std::array<std::string_view, 6> section_names{"Modulation", "Shapes", "Sources & Forces", "Simulation", "Volume Processing", "Rendering"};
     constexpr float node_width = 240, node_header_height = 52, node_row_height = 34, node_first_pin = node_header_height + node_row_height * .5f;
-
     float NodeEditor::node_height(const node::Node& item) {
         const auto& definition = node::Definition::for_kind(item.kind);
         auto rows              = std::max(definition.inputs.size() + std::ranges::count_if(item.parameters, [](const auto& value) { return value.exposed; }), definition.outputs.size());
@@ -136,11 +135,10 @@ namespace editor {
         for (int i = 0; i < 6; ++i) this->arrangement.sections[i] = {24 + first[i] * (node_width + 100), 24, columns[i] ? columns[i] * (node_width + 100) - 100 : 0, bottom - 24};
         this->arrangement.topology_revision = graph.topology_revision;
     }
-
     void NodeEditor::draw(Project& project, const Rectangle& rectangle, float dpi, ImFont* heading_font, const std::string& execution_error) {
-        auto& graph            = project.graph;
-        auto& io               = ImGui::GetIO();
-        constexpr auto flags   = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+        auto& graph          = project.graph;
+        auto& io             = ImGui::GetIO();
+        constexpr auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
         std::erase_if(selection, [&](auto id) { return std::ranges::find(graph.nodes, id, &node::Node::id) == graph.nodes.end(); });
         std::erase_if(project.pending, [&](const auto& value) { return std::ranges::find(graph.nodes, value.node_id, &node::Node::id) == graph.nodes.end(); });
         for (auto* gesture : {&connecting, &creation_connection})
@@ -215,7 +213,7 @@ namespace editor {
         auto default_node = std::ranges::find(graph.nodes, node::Kind::simulation, &node::Node::kind);
         if (default_node == graph.nodes.end()) default_node = graph.nodes.begin();
         if (focus_requested && default_node != graph.nodes.end()) {
-            selection = {default_node->id};
+            selection        = {default_node->id};
             locate_selected  = true;
             reveal_requested = true;
             focus_requested  = false;
@@ -279,10 +277,10 @@ namespace editor {
         if (default_node != graph.nodes.end()) {
             ImVec2 minimum{std::numeric_limits<float>::max(), std::numeric_limits<float>::max()}, maximum{-minimum.x, -minimum.y};
             for (const auto& [id, bounds] : arrangement.nodes) {
-                minimum.x          = std::min(minimum.x, bounds.x);
-                minimum.y          = std::min(minimum.y, bounds.y);
-                maximum.x          = std::max(maximum.x, bounds.x + bounds.width);
-                maximum.y          = std::max(maximum.y, bounds.y + bounds.height);
+                minimum.x = std::min(minimum.x, bounds.x);
+                minimum.y = std::min(minimum.y, bounds.y);
+                maximum.x = std::max(maximum.x, bounds.x + bounds.width);
+                maximum.y = std::max(maximum.y, bounds.y + bounds.height);
             }
             for (const auto& section : arrangement.sections)
                 if (section.width) minimum.y = std::min(minimum.y, section.y);
@@ -398,7 +396,7 @@ namespace editor {
         bool node_hovered = false;
         bool over_pin     = false;
         for (std::size_t i = 0; i < graph.links.size(); ++i) {
-            const auto& link = graph.links[i];
+            const auto& link   = graph.links[i];
             const auto& source = graph.nodes[graph.node_index(link.source)];
             const auto& target = graph.nodes[graph.node_index(link.target)];
             auto a = pin_position(source, link.port, {}, true, link.output), b = pin_position(target, link.port, link.parameter, false);
@@ -440,7 +438,6 @@ namespace editor {
             float rounding  = 8 * scale;
             draw->AddRectFilled(p, {p.x + width, p.y + height}, background, rounding);
             draw->AddRect(p, {p.x + width, p.y + height}, selected ? IM_COL32(218, 218, 218, 255) : over_node ? IM_COL32(91, 91, 91, 255) : IM_COL32(46, 46, 46, 255), rounding, dpi);
-
             bool pin_hit         = false;
             float port_font_size = std::max(16.f, 16.f * zoom) * dpi;
             auto near            = [&](ImVec2 point, float left, float right) {
@@ -663,9 +660,9 @@ namespace editor {
                 ImGui::Spacing();
                 ImGui::Separator();
                 ImGui::Spacing();
-                auto directory       = ImGui::GetCursorScreenPos();
-                float body_height    = ImGui::GetContentRegionAvail().y;
-                float category_width = 116 * dpi;
+                auto directory        = ImGui::GetCursorScreenPos();
+                float body_height     = ImGui::GetContentRegionAvail().y;
+                float category_width  = 116 * dpi;
                 bool category_hovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseHoveringRect(directory, {directory.x + category_width, directory.y + body_height});
                 ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, category_hovered ? ImGui::GetStyleColorVec4(ImGuiCol_ScrollbarGrab) : ImVec4{0, 0, 0, 0});
                 ImGui::BeginChild("Categories", {category_width, body_height});
@@ -700,7 +697,7 @@ namespace editor {
                 if (open_node_picker) ImGui::SetNextWindowScroll({0, 0});
                 ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 4 * dpi});
                 auto choices_position = ImGui::GetCursorScreenPos();
-                bool choices_hovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseHoveringRect(choices_position, {choices_position.x + ImGui::GetContentRegionAvail().x, choices_position.y + body_height});
+                bool choices_hovered  = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseHoveringRect(choices_position, {choices_position.x + ImGui::GetContentRegionAvail().x, choices_position.y + body_height});
                 ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, choices_hovered ? ImGui::GetStyleColorVec4(ImGuiCol_ScrollbarGrab) : ImVec4{0, 0, 0, 0});
                 ImGui::BeginChild("Node choices", {0, body_height}, ImGuiChildFlags_AlwaysUseWindowPadding);
                 ImGui::PopStyleColor();

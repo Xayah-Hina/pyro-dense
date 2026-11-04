@@ -5,11 +5,9 @@
 namespace pyro {
     struct OutputConfig {
         bool colored_smoke_mode{};
-
         int start_shapes{};
         int num_shapes{};
         bool show_masking_shapes{};
-
         float border_mask_ramp = 1.0f;
         float x_minus_border{};
         float x_minus_width{};
@@ -23,7 +21,6 @@ namespace pyro {
         float z_minus_width{};
         float z_plus_border{};
         float z_plus_width{};
-
         int volume_post_process{};
         float motionblur_intensity = 1.0f;
         float4 weight_box          = make_float4(1.0f, 0.0f, 0.0f, 0.0f);
@@ -31,8 +28,7 @@ namespace pyro {
         float4 weight_max{};
         float4 weight_sharpen{};
         float4 weight_dilate{};
-        float dilate_softness = 5.0f;
-
+        float dilate_softness     = 5.0f;
         float smoke_density_scale = 1.0f;
         float smoke_density_min{};
         float smoke_density_clamp = 1.0f;
@@ -41,24 +37,20 @@ namespace pyro {
         float flames_density_scale = 1.0f;
         float flames_density_min{};
         float max_temperature = 4400.0f;
-
         int modulation_count{};
         int4 modulation_source_combustion{};
         float4 modulation_source_min{};
         float4 modulation_source_max{};
         int4 modulation_source_ramp{};
-
         int4 modulation_mask_source{};
         float4 modulation_mask_min{};
         float4 modulation_mask_max{};
         int4 modulation_mask_ramp{};
-
         int4 modulation_target_combustion{};
         float4 modulation_target_mask_min{};
         float4 modulation_target_mask_max{};
         float4 modulation_min_intensity{};
         float4 modulation_max_intensity{};
-
         int4 modulation_per_octave_ramp{};
         float4 modulation_noise_position[4]{};
         float4 modulation_noise_size{};
@@ -70,7 +62,6 @@ namespace pyro {
         float4 modulation_noise_gain{};
         float4 modulation_constant_amplitude{};
     };
-
     struct ScalarOutput {
         static void finalize(Grid& grid, const Scene& scene, const OutputConfig& config, Field<Format::half4> velocity, float frames_per_second, float time, bool fast_upscaler, ::cuda::stream_ref stream);
     };

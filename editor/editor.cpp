@@ -44,7 +44,6 @@ namespace editor {
         float distance{3.6f};
         float domain_scale{3};
         POINT mouse{};
-
         ~Editor() {
             if (viewport) viewport->wait();
             if (renderer) renderer->wait();
@@ -57,10 +56,8 @@ namespace editor {
             if (window) DestroyWindow(window);
             UnregisterClassW(L"PyroEditor", GetModuleHandleW(nullptr));
         }
-
         static LRESULT CALLBACK window_event(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
     };
-
     LRESULT CALLBACK Editor::window_event(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
         auto* app = reinterpret_cast<Editor*>(GetWindowLongPtrW(window, GWLP_USERDATA));
         if (message == WM_NCCREATE) {
@@ -177,7 +174,6 @@ namespace editor {
         }
         return DefWindowProcW(window, message, wparam, lparam);
     }
-
     void Application::run_interactive(const std::filesystem::path& scene) {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         Editor app;
@@ -221,7 +217,7 @@ namespace editor {
         auto previous = std::chrono::steady_clock::now(), next_frame = previous, next_statistics = previous + std::chrono::milliseconds(250);
         auto next_stage_sample = previous + std::chrono::milliseconds(250);
         ViewportStatistics statistics;
-        double accumulator = 0;
+        double accumulator               = 0;
         std::uint64_t attempted_topology = 0, attempted_simulation = 0, attempted_rendering = 0;
         std::optional<unsigned int> rendered_frame;
         Rectangle rendered_viewport;
@@ -406,8 +402,8 @@ namespace editor {
                     int first_frame = app.runtime->solver->frame;
                     app.runtime->advance(app.project.graph, steps, profile);
                     if (sample) {
-                        auto cpu_end = std::chrono::steady_clock::now();
-                        int advanced = app.runtime->solver->frame - first_frame;
+                        auto cpu_end      = std::chrono::steady_clock::now();
+                        int advanced      = app.runtime->solver->frame - first_frame;
                         statistics.cpu_ms = advanced ? std::chrono::duration<double, std::milli>(cpu_end - cpu_begin).count() / advanced : -1;
                         next_stage_sample = cpu_end + std::chrono::milliseconds(250);
                     }
@@ -432,14 +428,14 @@ namespace editor {
                 }
                 next_statistics = now + std::chrono::milliseconds(250);
             }
-            statistics.domain      = app.runtime->domain;
-            statistics.frame       = app.runtime->solver->frame;
-            statistics.time        = app.runtime->solver->time;
-            statistics.stage_frame = app.runtime->stage_frame;
-            statistics.stage_ms    = app.runtime->stage_ms;
+            statistics.domain        = app.runtime->domain;
+            statistics.frame         = app.runtime->solver->frame;
+            statistics.time          = app.runtime->solver->time;
+            statistics.stage_frame   = app.runtime->stage_frame;
+            statistics.stage_ms      = app.runtime->stage_ms;
             statistics.stage_step_ms = app.runtime->stage_step_ms;
             if (statistics.stage_frame) statistics.stage_age = std::chrono::duration<double>(now - app.runtime->stage_sampled_at).count();
-            statistics.viewport_idle = app.paused && !app.dragging && rendered_frame && rendered_publication == app.runtime->publication && rendered_revision == app.runtime->render_revision && rendered_viewport == controls.layout.viewport;
+            statistics.viewport_idle      = app.paused && !app.dragging && rendered_frame && rendered_publication == app.runtime->publication && rendered_revision == app.runtime->render_revision && rendered_viewport == controls.layout.viewport;
             app.redraw                    = false;
             auto utf8_name                = app.project.path.stem().u8string();
             std::string_view project_name = app.project.path.empty() ? std::string_view("Default Smoke") : std::string_view(reinterpret_cast<const char*>(utf8_name.data()), utf8_name.size());
@@ -472,7 +468,6 @@ namespace editor {
             if (!viewport.resize_requested) ++presented_frames;
         }
     }
-
     void Application::run_batch(const BatchOptions& options) {
         auto graph = node::Graph::load(options.scene);
         if (!options.camera.empty()) {

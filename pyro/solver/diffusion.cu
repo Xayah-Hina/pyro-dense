@@ -11,7 +11,6 @@ namespace pyro {
         int upper_bound{};
         DiffusionCoefficients config;
     };
-
     template <int axis, int radius = 4>
     __global__ void diffuse_kernel(DiffusionParameters params) {
         __shared__ uint2 values[axis == 2 ? 8 + 2 * radius : 8][axis == 1 ? 8 + 2 * radius : 8][axis == 0 ? 8 + 2 * radius : 8];
@@ -47,7 +46,6 @@ namespace pyro {
         }
         store(params.output, index, sum);
     }
-
     void Diffusion::prepare(const DiffusionConfig& config, float fps, float voxel_size, bool colored_smoke, int upscale) {
         this->passes.clear();
         float4 consumed;

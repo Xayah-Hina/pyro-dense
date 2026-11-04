@@ -126,7 +126,6 @@ namespace editor {
         info.PipelineInfoMain.PipelineRenderingCreateInfo = {VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO, nullptr, 0, 1, &color, VK_FORMAT_UNDEFINED, VK_FORMAT_UNDEFINED};
         ImGui_ImplVulkan_Init(&info);
     }
-
     Ui::~Ui() {
         ImGui_ImplVulkan_Shutdown();
         ImGui_ImplWin32_Shutdown();
@@ -183,13 +182,13 @@ namespace editor {
             if (hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) fraction = axis == 0 ? .38f : .60f;
             if (active) fraction = std::clamp(fraction + (axis == 0 ? -io.MouseDelta.x / io.DisplaySize.x : io.MouseDelta.y / io.DisplaySize.y), axis == 0 ? .28f : .30f, axis == 0 ? .56f : .75f);
             layout.update(io.DisplaySize.x, io.DisplaySize.y, dpi);
-            rectangle = axis == 0 ? layout.vertical_split : layout.horizontal_split;
+            rectangle    = axis == 0 ? layout.vertical_split : layout.horizontal_split;
             auto* canvas = ImGui::GetWindowDrawList();
             ImVec2 minimum{rectangle.x, rectangle.y}, maximum{rectangle.x + rectangle.width, rectangle.y + rectangle.height};
             canvas->PushClipRect(minimum, maximum, false);
             ImVec2 center{rectangle.x + rectangle.width * .5f, rectangle.y + rectangle.height * .5f};
-            float line_width = active ? std::round(3 * dpi) : hovered ? std::round(2 * dpi) : 1;
-            float half_width = line_width * .5f;
+            float line_width    = active ? std::round(3 * dpi) : hovered ? std::round(2 * dpi) : 1;
+            float half_width    = line_width * .5f;
             ImVec2 line_minimum = axis == 0 ? ImVec2{center.x - half_width, minimum.y} : ImVec2{minimum.x, center.y - half_width};
             ImVec2 line_maximum = axis == 0 ? ImVec2{center.x + half_width, maximum.y} : ImVec2{maximum.x, center.y + half_width};
             canvas->AddRectFilled(line_minimum, line_maximum, ImGui::GetColorU32(ImGuiCol_Text, active ? 1.f : hovered ? .75f : .10f));
@@ -211,26 +210,23 @@ namespace editor {
         canvas->AddText(brand, brand_size, brand_position, ImGui::GetColorU32(ImGuiCol_Text), "PYRO");
         canvas->AddText(body, caption_size, {caption_position.x + dpi, caption_position.y + dpi}, IM_COL32(0, 0, 0, 230), caption.c_str());
         canvas->AddText(body, caption_size, caption_position, ImGui::GetColorU32(ImGuiCol_TextDisabled), caption.c_str());
-
         constexpr ImU32 muted = IM_COL32(146, 146, 146, 255), light = IM_COL32(202, 202, 202, 255), white = IM_COL32(238, 238, 238, 255);
         constexpr ImU32 green = IM_COL32(133, 211, 164, 255), amber = IM_COL32(233, 183, 105, 255), red = IM_COL32(239, 124, 124, 255), blue = IM_COL32(124, 190, 225, 255);
         float panel_x = view.x + 20 * dpi, panel_y = view.y + (Layout::drag_height + 12) * dpi;
-        float panel_width = std::min(360 * dpi, view.width - 40 * dpi);
+        float panel_width  = std::min(360 * dpi, view.width - 40 * dpi);
         float stage_height = 26 * dpi;
         float panel_height = 200 * dpi;
         if (performance_details) panel_height += 66 * dpi + stage_height * static_cast<float>(statistics.stage_ms.size());
         canvas->AddRectFilled({panel_x, panel_y}, {panel_x + panel_width, panel_y + panel_height}, IM_COL32(8, 8, 8, 250), 5 * dpi);
         float left = panel_x + 14 * dpi, right = panel_x + panel_width - 14 * dpi, y = panel_y + 14 * dpi;
-        auto text = [&](ImFont* font, float size, ImVec2 position, ImU32 color, std::string_view value) {
-            canvas->AddText(font, size * dpi, position, color, value.data(), value.data() + value.size());
-        };
-        auto row = [&](std::string_view label, std::string_view value) {
+        auto text = [&](ImFont* font, float size, ImVec2 position, ImU32 color, std::string_view value) { canvas->AddText(font, size * dpi, position, color, value.data(), value.data() + value.size()); };
+        auto row  = [&](std::string_view label, std::string_view value) {
             text(body, 14, {left, y}, muted, label);
             float width = body->CalcTextSizeA(14 * dpi, std::numeric_limits<float>::max(), 0, value.data(), value.data() + value.size()).x;
             text(body, 14, {right - width, y}, light, value);
             y += 20 * dpi;
         };
-        auto rate = statistics.viewport_idle ? "VIEW IDLE" : statistics.fps >= 0 ? std::format("{:.1f} FPS", statistics.fps) : "-- FPS";
+        auto rate        = statistics.viewport_idle ? "VIEW IDLE" : statistics.fps >= 0 ? std::format("{:.1f} FPS", statistics.fps) : "-- FPS";
         ImU32 rate_color = statistics.viewport_idle || statistics.fps < 0 ? muted : statistics.fps >= 59 ? green : statistics.fps >= 45 ? amber : red;
         canvas->AddCircleFilled({left + 3 * dpi, y + 8 * dpi}, 2.5f * dpi, paused ? amber : green, 12);
         text(title, 15, {left + 14 * dpi, y}, paused ? amber : green, paused ? "PAUSED" : "LIVE");
@@ -242,16 +238,16 @@ namespace editor {
         float column_width = (right - left - 20 * dpi) * .5f;
         for (std::size_t i = 0; i < metrics.size(); ++i) {
             const auto& [label, milliseconds] = metrics[i];
-            float x = left + static_cast<float>(i) * (column_width + 20 * dpi);
+            float x                           = left + static_cast<float>(i) * (column_width + 20 * dpi);
             text(body, 13, {x, y}, muted, label);
-            auto value = milliseconds >= 0 ? std::format("{:.2f} ms", milliseconds) : "--";
+            auto value  = milliseconds >= 0 ? std::format("{:.2f} ms", milliseconds) : "--";
             ImU32 color = milliseconds < 0 ? muted : milliseconds > 2 * budget ? red : milliseconds > budget ? amber : blue;
             text(title, 20, {x, y + 18 * dpi}, color, value);
         }
         y += 60 * dpi;
         row("Frame / Time", std::format("{} / {:.2f} s", statistics.frame, statistics.time));
         const auto& domain = statistics.domain;
-        double voxels = static_cast<double>(domain.size[0]) * domain.size[1] * domain.size[2];
+        double voxels      = static_cast<double>(domain.size[0]) * domain.size[1] * domain.size[2];
         row("Grid", std::format("{} x {} x {}  /  {:.1f} M", domain.size[0], domain.size[1], domain.size[2], voxels * 1e-6));
         row("Voxel / dt / Upscale", std::format("{:.3g} / {:.2f} ms / {}x", domain.voxel_size, domain.timestep * 1000, domain.upscale));
         row("CPU / Step", statistics.cpu_ms >= 0 ? std::format("{:.2f} ms", statistics.cpu_ms) : "--");
@@ -261,7 +257,7 @@ namespace editor {
             y += 12 * dpi;
             text(title, 13, {left, y}, white, "Solver stages");
             constexpr std::string_view columns = "Time / Share";
-            float columns_width = body->CalcTextSizeA(12 * dpi, std::numeric_limits<float>::max(), 0, columns.data(), columns.data() + columns.size()).x;
+            float columns_width                = body->CalcTextSizeA(12 * dpi, std::numeric_limits<float>::max(), 0, columns.data(), columns.data() + columns.size()).x;
             text(body, 12, {right - columns_width, y}, muted, columns);
             y += 24 * dpi;
             double core_ms = 0;
@@ -271,9 +267,9 @@ namespace editor {
             for (std::size_t stage = 0; stage < labels.size(); ++stage) {
                 double fraction = core_ms > 0 ? statistics.stage_ms[stage] / core_ms : 0;
                 text(body, 14, {left, y}, light, labels[stage]);
-                auto value = statistics.stage_frame ? std::format("{:.2f} ms", statistics.stage_ms[stage]) : "--";
-                auto share = statistics.stage_frame ? std::format("{:.0f}%", 100 * fraction) : "--";
-                float width = body->CalcTextSizeA(14 * dpi, std::numeric_limits<float>::max(), 0, value.c_str()).x;
+                auto value        = statistics.stage_frame ? std::format("{:.2f} ms", statistics.stage_ms[stage]) : "--";
+                auto share        = statistics.stage_frame ? std::format("{:.0f}%", 100 * fraction) : "--";
+                float width       = body->CalcTextSizeA(14 * dpi, std::numeric_limits<float>::max(), 0, value.c_str()).x;
                 float share_width = body->CalcTextSizeA(13 * dpi, std::numeric_limits<float>::max(), 0, share.c_str()).x;
                 text(body, 14, {right - 48 * dpi - width, y}, light, value);
                 text(body, 13, {right - share_width, y}, muted, share);

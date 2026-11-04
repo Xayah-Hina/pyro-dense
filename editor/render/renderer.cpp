@@ -3,7 +3,6 @@ module;
 module render.renderer;
 import std;
 import vulkan;
-
 namespace render {
     Texture::Texture(const vk::raii::Device& device, const vk::raii::PhysicalDevice& physical, vk::Extent3D extent, vk::Format format, vk::ImageUsageFlags usage, vk::ImageType image_type, bool shared, unsigned int layers) {
         vk::ExternalMemoryImageCreateInfo external{.handleTypes = vk::ExternalMemoryHandleTypeFlagBits::eOpaqueWin32};
@@ -18,7 +17,6 @@ namespace render {
         image.bindMemory(*memory, 0);
         view = vk::raii::ImageView(device, {.image = *image, .viewType = image_type == vk::ImageType::e1D ? vk::ImageViewType::e1DArray : image_type == vk::ImageType::e2D ? vk::ImageViewType::e2D : vk::ImageViewType::e3D, .format = format, .subresourceRange = {.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = layers}});
     }
-
     Upload::Upload(const vk::raii::Device& device, const vk::raii::PhysicalDevice& physical, vk::DeviceSize bytes) {
         buffer             = vk::raii::Buffer(device, {.size = bytes, .usage = vk::BufferUsageFlagBits::eUniformBuffer | vk::BufferUsageFlagBits::eStorageBuffer | vk::BufferUsageFlagBits::eTransferSrc, .sharingMode = vk::SharingMode::eExclusive});
         auto requirements  = buffer.getMemoryRequirements();
@@ -30,7 +28,6 @@ namespace render {
         buffer.bindMemory(*memory, 0);
         mapped = memory.mapMemory(0, bytes);
     }
-
     ComputePass::ComputePass(const vk::raii::Device& device, const std::filesystem::path& source, std::initializer_list<vk::DescriptorSetLayoutBinding> entries)
         : bindings(entries) {
         descriptors                 = vk::raii::DescriptorSetLayout(device, {.flags = vk::DescriptorSetLayoutCreateFlagBits::ePushDescriptor, .bindingCount = static_cast<std::uint32_t>(bindings.size()), .pBindings = bindings.data()});
@@ -45,7 +42,6 @@ namespace render {
         vk::raii::ShaderModule shader(device, {.codeSize = code.size() * 4, .pCode = code.data()});
         pipeline = vk::raii::Pipeline(device, nullptr, vk::ComputePipelineCreateInfo{.stage = {.stage = vk::ShaderStageFlagBits::eCompute, .module = *shader, .pName = "main"}, .layout = *layout});
     }
-
     Camera Camera::from_scene(const node::Appearance& pose, const node::Domain& domain, const std::array<float, 4>& viewport, float& distance) {
         float aspect = viewport[2] / viewport[3];
         float cp = std::cos(pose.pitch), sp = std::sin(pose.pitch), sy = std::sin(pose.yaw), cy = std::cos(pose.yaw);
@@ -66,7 +62,6 @@ namespace render {
         camera.up      = {-sp * sy * pose.lens, sp * cy * pose.lens, cp * pose.lens, viewport[3]};
         return camera;
     }
-
     Renderer::Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const node::Domain& scene, bool presentation) {
         vk::ApplicationInfo application{.pApplicationName = "Pyro", .applicationVersion = 1, .pEngineName = "Pyro", .engineVersion = 1, .apiVersion = vk::ApiVersion14};
         std::array instance_extensions{"VK_KHR_surface", "VK_KHR_win32_surface", "VK_KHR_get_surface_capabilities2", "VK_KHR_surface_maintenance1"};
@@ -184,7 +179,6 @@ namespace render {
         set_domain(scene);
         resize(width, height);
     }
-
     void Renderer::set_domain(const node::Domain& scene) {
         wait();
         volume_size   = {scene.size[0] * scene.upscale, scene.size[1] * scene.upscale, scene.size[2] * scene.upscale};
@@ -237,7 +231,6 @@ namespace render {
         queue.submit2(vk::SubmitInfo2{.commandBufferInfoCount = 1, .pCommandBufferInfos = &command}, nullptr);
         queue.waitIdle();
     }
-
     SharedVolume Renderer::export_volume() const {
         SharedVolume shared;
         for (unsigned int i = 0; i < volumes.size(); ++i) {
@@ -262,14 +255,12 @@ namespace render {
             frame.in_flight = false;
         }
     }
-
     void Renderer::wait() {
         for (auto& frame : frames) {
             if (frame.in_flight) static_cast<void>(device.waitForFences(*frame.fence, true, std::numeric_limits<std::uint64_t>::max()));
         }
         collect();
     }
-
     void Renderer::resize(unsigned int width, unsigned int height) {
         wait();
         extent           = {width, height};
@@ -300,7 +291,6 @@ namespace render {
         queue.submit2(vk::SubmitInfo2{.commandBufferInfoCount = 1, .pCommandBufferInfos = &command}, nullptr);
         queue.waitIdle();
     }
-
     void Renderer::dispatch(Frame& frame, Stage stage, std::initializer_list<ImageBinding> images, std::span<const std::byte> parameters, vk::Extent3D groups) {
         const auto& pass = passes[static_cast<std::size_t>(stage)];
         std::array<vk::DescriptorImageInfo, 64> image_infos{};
@@ -337,7 +327,6 @@ namespace render {
         frame.commands.pushDescriptorSet(vk::PipelineBindPoint::eCompute, *pass.layout, 0, std::span(writes.data(), count));
         frame.commands.dispatch(groups.width, groups.height, groups.depth);
     }
-
     void Renderer::prepare_parameters(auto& p, const node::Appearance& appearance, const node::ShadingSettings& material, const Camera& camera, const std::array<float, 3>& minimum, vk::Extent3D dimensions, vk::Extent2D resolution, float voxel_size, float upscale) {
         std::array<float, 3> size{static_cast<float>(dimensions.width), static_cast<float>(dimensions.height), static_cast<float>(dimensions.depth)};
         std::array<float, 2> image_size{static_cast<float>(resolution.width), static_cast<float>(resolution.height)};
@@ -542,7 +531,6 @@ namespace render {
         if constexpr (requires { p.masking_hi_freq; }) p.masking_hi_freq = static_cast<float>(material.masking_hi_freq) * .01f;
         if constexpr (requires { p.masking_normalization; }) p.masking_normalization = 1.f / (static_cast<float>(material.masking_low_freq + material.masking_med_freq + material.masking_hi_freq) * .01f + .001f);
     }
-
     unsigned int Renderer::draw(const Camera& camera, unsigned int volume_slot, std::uint64_t publication, const node::Appearance& appearance) {
         auto index  = static_cast<unsigned int>(render_serial % frames.size());
         auto& frame = frames[index];

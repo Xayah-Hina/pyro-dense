@@ -114,7 +114,6 @@ namespace node {
             bind("position", value.position);
             bind("rotation", value.rotation);
         }
-
         template <typename F>
         static void bind_parameters(pyro::Emitter& value, F&& bind) {
             bind("emit_pulse_cycle", value.emit_pulse_cycle);

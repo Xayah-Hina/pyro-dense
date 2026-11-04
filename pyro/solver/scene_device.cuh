@@ -3,7 +3,6 @@
 #include "shape.cuh"
 namespace pyro {
     static __device__ const Matrix3 force_noise_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
-
     static __device__ __forceinline__ float distance_capped_cone_segment(float3 p, float3 a, float3 b, float ra, float rb) {
         float rba  = rb - ra;
         float baba = dot(b - a, b - a);
@@ -23,17 +22,14 @@ namespace pyro {
         float d_first_sphere  = signed_distance_sphere(p - pp, pr);
         float d_second_sphere = signed_distance_sphere(p, r);
         float d_rounded_cone  = distance_capped_cone_segment(p, pp, to_float3(0.0f), pr, r);
-
         return min(max(-d_first_sphere, d_second_sphere), max(-d_first_sphere, d_rounded_cone));
     }
     static __device__ __forceinline__ float trace_capsule_distance(float3 p, float r, float3 pp) {
         float d_first_sphere  = signed_distance_sphere(p - pp, r);
         float d_second_sphere = signed_distance_sphere(p, r);
         float d_capsule       = signed_distance_capsule(p, pp, to_float3(0.0f), r);
-
         return min(max(-d_first_sphere, d_second_sphere), max(-d_first_sphere, d_capsule));
     }
-
     static __device__ __forceinline__ float distance_particle_impacts(const Particle* particles, float3 p, int part_offset, int part_count) {
         float dist = 1e9f;
         for (int i = part_offset; i < (part_offset + part_count); i++) {
@@ -46,15 +42,12 @@ namespace pyro {
     static __device__ __forceinline__ float distance_particles_with_velocity(const Particle* particles, float3 p, int part_offset, int part_count, float3& extra_speed) {
         float dist  = 1e9f;
         extra_speed = to_float3(0.0f);
-
         for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos  = particles[i].position;
-            float local_dist = length(part_pos - p) - particles[i].size;
-
+            float3 part_pos   = particles[i].position;
+            float local_dist  = length(part_pos - p) - particles[i].size;
             float attenuation = clamp(local_dist, 0.f, 1.f);
             float3 velocity   = (particles[i].velocity + qrot(part_pos - p, particles[i].rotational_speed)) - (part_pos - p);
             extra_speed += make_float3(__fmaf_rn(-attenuation, velocity.x, velocity.x), __fmaf_rn(-attenuation, velocity.y, velocity.y), __fmaf_rn(-attenuation, velocity.z, velocity.z));
-
             dist = min(dist, local_dist);
         }
         return dist;
@@ -62,15 +55,13 @@ namespace pyro {
     static __device__ __forceinline__ float distance_particle_capsules_with_velocity(const Particle* particles, float3 p, int part_offset, int part_count, float3& extra_speed, float stretching) {
         float dist  = 1e9f;
         extra_speed = to_float3(0.0f);
-
         for (int i = part_offset; i < (part_offset + part_count); i++) {
-            float3 part_pos  = particles[i].position;
-            float3 relative  = p - part_pos;
-            float3 segment   = particles[i].velocity * stretching;
-            float projection = clamp(dot(-segment, relative) / dot(segment, segment), 0.f, 1.f);
-            float3 nearest   = make_float3(__fmaf_rn(segment.x, projection, relative.x), __fmaf_rn(segment.y, projection, relative.y), __fmaf_rn(segment.z, projection, relative.z));
-            float local_dist = length(nearest) - particles[i].size;
-
+            float3 part_pos   = particles[i].position;
+            float3 relative   = p - part_pos;
+            float3 segment    = particles[i].velocity * stretching;
+            float projection  = clamp(dot(-segment, relative) / dot(segment, segment), 0.f, 1.f);
+            float3 nearest    = make_float3(__fmaf_rn(segment.x, projection, relative.x), __fmaf_rn(segment.y, projection, relative.y), __fmaf_rn(segment.z, projection, relative.z));
+            float local_dist  = length(nearest) - particles[i].size;
             float attenuation = clamp(local_dist, 0.f, 1.f);
             float3 velocity   = (particles[i].velocity + qrot(part_pos - p, particles[i].rotational_speed)) - (part_pos - p);
             extra_speed += make_float3(__fmaf_rn(-attenuation, velocity.x, velocity.x), __fmaf_rn(-attenuation, velocity.y, velocity.y), __fmaf_rn(-attenuation, velocity.z, velocity.z));
@@ -78,21 +69,16 @@ namespace pyro {
         }
         return dist;
     }
-
     static __device__ __forceinline__ float evaluate_shape_distance(const SceneQueries& params, float3 p, DistanceOp op, float3& extra_speed) {
         extra_speed = to_float3(0.0f);
         float4 size = make_float4(op.params[0], op.params[1], op.params[2], op.params[3]);
-
         if ((op.type != 13) && (op.type != 14) && (op.type != 17)) {
-
             p -= op.pos;
             p /= op.scale;
             p = qrot(p, qconj(op.rot));
         }
-
         float dist = 10000.0f;
         if (op.type == 0) {
-
             unsigned int trace_mode = __float_as_uint(op.params[1]);
             if (trace_mode == 0) {
                 dist = signed_distance_sphere(p, size.x);
@@ -100,11 +86,9 @@ namespace pyro {
                 float3 pp = op.previous_pos - op.pos;
                 pp /= op.scale;
                 pp = qrot(pp, qconj(op.rot));
-
                 if (trace_mode == 1) dist = trace_cone_distance(p, size.x, pp, op.params[2]);
                 else dist = trace_capsule_distance(p, size.x, pp);
             }
-
         } else if (op.type == 1) {
             dist = signed_distance_box(p, 0.5f * to_float3(size));
         } else if (op.type == 2) {
@@ -142,7 +126,6 @@ namespace pyro {
             float dist1 = signed_distance_cylinder(p, to_float2(size));
             float dist2 = signed_distance_cylinder(p, make_float2(size.x - size.z, size.y + 5.0f));
             dist        = max(-dist2, dist1);
-
             if (dist < 0.0f) {
                 extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
                 extra_speed = qrot(extra_speed, op.rot);
@@ -186,10 +169,8 @@ namespace pyro {
             dist                      = 0.0f;
             float anim_time           = params.time * op.params[5];
             float phase               = 1.0f;
-
             for (unsigned int i = 0; i < octaves; i++) {
-                p = force_noise_rotation * p;
-
+                p       = force_noise_rotation * p;
                 float n = noise_in4_d_out1_d(to_float4(frequency * p, float(seed) + anim_time * phase), false);
                 dist    = __fadd_rn(dist, __fmaf_rn(__fmul_rn(n, amplitude), 2.f, -amplitude));
                 frequency *= lacunarity;
@@ -198,49 +179,39 @@ namespace pyro {
             }
             dist += bias;
         }
-
         return dist * op.scale;
     }
-
     template <int capacity = 2>
     static __device__ __forceinline__ float distance_force_mask(const SceneQueries& params, float3 p, int start, int num) {
         float3 extra_speed;
-
         float stack_dist[capacity];
         unsigned int stack_len = 0;
         float dist_all         = 1e9f;
-
         for (int i = 0; i < num; i++) {
-
             DistanceOp op = params.shape_ops[start + i];
-
             if (op.type < 99) {
                 float dist            = evaluate_shape_distance(params, p, op, extra_speed);
                 dist                  = __fadd_rn(__fmaf_rn(-1.0f, 1000.0f, dist), 1000.0f);
                 stack_dist[stack_len] = dist;
                 stack_len++;
             } else if (op.type < 199) {
-                float orig_dist = stack_dist[stack_len - 1];
-
+                float orig_dist           = stack_dist[stack_len - 1];
                 float dist_2              = signed_distance_distance_op_modifier(p, op, orig_dist, extra_speed);
                 stack_dist[stack_len - 1] = dist_2;
             } else if (op.type < 299) {
-                float orig_dist0 = stack_dist[stack_len - 2];
-                float orig_dist1 = stack_dist[stack_len - 1];
-
+                float orig_dist0          = stack_dist[stack_len - 2];
+                float orig_dist1          = stack_dist[stack_len - 1];
                 float dist_3              = signed_distance_distance_op_blend(op, orig_dist0, orig_dist1);
                 stack_dist[stack_len - 2] = dist_3;
                 stack_len--;
             }
         }
         if (stack_len == 0) return dist_all;
-
         dist_all = stack_dist[0];
         return dist_all;
     }
     static __device__ __forceinline__ uint3 force_hash(uint4 v) {
         v = v * 1664525u + 1013904223u;
-
         v.x += v.y * v.w;
         v.y += v.z * v.x;
         v.z += v.x * v.y;
@@ -251,40 +222,32 @@ namespace pyro {
         return to_uint3(v) >> 16u;
     }
     static __device__ __forceinline__ Matrix4x3 simplex_coordinates(float3 p) {
-
         float3 tetbase = floor(p + dot(p, to_float3(1.f / 3.f)));
         float3 base    = tetbase - dot(tetbase, to_float3(1.f / 6.f));
         float3 tf      = p - base;
-
-        float3 g = step(swizzle<1, 2, 2>(tf), swizzle<0, 1, 0>(tf));
-        g.z      = 1.0f - g.z;
-        float3 h = 1.f - swizzle<2, 0, 1>(g);
-
+        float3 g       = step(swizzle<1, 2, 2>(tf), swizzle<0, 1, 0>(tf));
+        g.z            = 1.0f - g.z;
+        float3 h       = 1.f - swizzle<2, 0, 1>(g);
         return Matrix4x3(base, base + min(g, h) - 1.f / 6.f, base + max(g, h) - 1.f / 3.f, base + 0.5f);
     }
     static __device__ __forceinline__ float4 simplex_fade(Matrix4x3 f) {
         const float scale = 1024.f / 375.f;
         float4 d          = make_float4(dot(f[0], f[0]), dot(f[1], f[1]), dot(f[2], f[2]), dot(f[3], f[3]));
         float4 s          = clamp(2.f * d, 0.f, 1.f);
-
         return (1.f * scale + s * (-3.f * scale + s * (3.f * scale - s * scale)));
     }
     static __device__ __forceinline__ Matrix3x4 simplex_fade_derivative(Matrix4x3 f) {
         const float scale = 1024.f / 375.f;
         float4 d          = make_float4(dot(f[0], f[0]), dot(f[1], f[1]), dot(f[2], f[2]), dot(f[3], f[3]));
         float4 s          = clamp(2.f * d, 0.f, 1.f);
-
-        s = -12.f * scale + s * (24.f * scale - s * (12.f * scale));
-
+        s                 = -12.f * scale + s * (24.f * scale - s * (12.f * scale));
         return Matrix3x4(s * make_float4(component(f[0], 0), component(f[1], 0), component(f[2], 0), component(f[3], 0)), s * make_float4(component(f[0], 1), component(f[1], 1), component(f[2], 1), component(f[3], 1)), s * make_float4(component(f[0], 2), component(f[1], 2), component(f[2], 2), component(f[3], 2)));
     }
     static __device__ __forceinline__ float3 simplex_noise_gradient(float3 v, unsigned int offset) {
         const uint3 g_mask   = make_uint3(0x8000, 0x4000, 0x2000);
         const float3 g_scale = 1.f / make_float3(0x4000, 0x2000, 0x1000);
-
-        Matrix4x3 t = simplex_coordinates(v), gvec[3], fv;
+        Matrix4x3 t          = simplex_coordinates(v), gvec[3], fv;
         Matrix3x4 grad;
-
         for (int i = 0; i < 4; ++i) {
             fv[i]                 = v - t[i];
             uint3 rand            = force_hash(to_uint4(to_int3(floor(6.f * t[i] + 0.5f)), offset));
@@ -295,17 +258,14 @@ namespace pyro {
             component(grad[1], i) = dot(gvec[1][i], fv[i]);
             component(grad[2], i) = dot(gvec[2][i], fv[i]);
         }
-
         float4 sv = simplex_fade(fv);
         return make_float3(dot(sv, grad[0]), dot(sv, grad[1]), dot(sv, grad[2]));
     }
     static __device__ __forceinline__ float3 curl_simplex(float3 v, unsigned int offset) {
         const uint3 g_mask   = make_uint3(0x8000, 0x4000, 0x2000);
         const float3 g_scale = 1.f / make_float3(0x4000, 0x2000, 0x1000);
-
-        Matrix4x3 t = simplex_coordinates(v), gvec[3], fv;
+        Matrix4x3 t          = simplex_coordinates(v), gvec[3], fv;
         Matrix3x4 grad;
-
         for (int i = 0; i < 4; ++i) {
             fv[i]                 = v - t[i];
             uint3 rand            = force_hash(to_uint4(to_int3(floor(6.f * t[i] + 0.5f)), offset));
@@ -316,51 +276,39 @@ namespace pyro {
             component(grad[1], i) = dot(gvec[1][i], fv[i]);
             component(grad[2], i) = dot(gvec[2][i], fv[i]);
         }
-
         float4 sv    = simplex_fade(fv);
         Matrix3x4 ds = simplex_fade_derivative(fv);
-
         Matrix3 j;
         j[0] = ((gvec[0] * sv) + (grad[0] * ds));
         j[1] = ((gvec[1] * sv) + (grad[1] * ds));
         j[2] = ((gvec[2] * sv) + (grad[2] * ds));
-
         return make_float3(component(j[1], 2) - component(j[2], 1), component(j[2], 0) - component(j[0], 2), component(j[0], 1) - component(j[1], 0));
     }
     static __device__ __forceinline__ float4 evaluate_force(const SceneQueries& params, float3 pos, int force_index, float time_in_seconds, float3 input_mask) {
         Force f = params.forces[force_index];
-
         if (f.num_shapes > 0) {
             float dist = distance_force_mask(params, pos, f.start_shapes, f.num_shapes);
             if (dist > 0.0f) return to_float4(0.0f);
         }
-
-        float smoke_mask       = input_mask.x * 4.0f;
-        float temperature_mask = input_mask.y * 0.00025f;
-        float velocity_mask    = input_mask.z * 1.0f;
-
+        float smoke_mask                = input_mask.x * 4.0f;
+        float temperature_mask          = input_mask.y * 0.00025f;
+        float velocity_mask             = input_mask.z * 1.0f;
         float2 smoke_temperature_weight = unpack_half(f.weighting_params[0]);
         float2 velocity_constant_weight = unpack_half(f.weighting_params[1]);
         float2 smoke_thresholds         = unpack_half(f.weighting_params[2]);
         float2 temperature_thresholds   = unpack_half(f.weighting_params[3]);
-
-        float weight = velocity_constant_weight.x * velocity_mask + smoke_temperature_weight.y * temperature_mask + smoke_temperature_weight.x * smoke_mask + velocity_constant_weight.y;
-
+        float weight                    = velocity_constant_weight.x * velocity_mask + smoke_temperature_weight.y * temperature_mask + smoke_temperature_weight.x * smoke_mask + velocity_constant_weight.y;
         if (temperature_mask < temperature_thresholds.x || temperature_mask > temperature_thresholds.y) weight = 0.0f;
         if (smoke_mask < smoke_thresholds.x || smoke_mask > smoke_thresholds.y) weight = 0.0f;
-
-        weight = max(0.0f, weight);
-
+        weight           = max(0.0f, weight);
         float3 force     = to_float3(0.0f);
         float divergence = 0.0f;
-
         if (f.type == 2) {
             if (weight > 1.0e-6f) {
                 float3 p = pos;
                 p -= f.pos;
                 p /= max(0.0001f, f.scale);
-                p = qrot(p, qconj(f.rot));
-
+                p                         = qrot(p, qconj(f.rot));
                 unsigned int packed_float = __float_as_uint(f.params[0]);
                 unsigned int seed         = packed_float & 0xFFFF;
                 unsigned int octaves      = (packed_float >> 24);
@@ -371,25 +319,20 @@ namespace pyro {
                 float frequency           = 0.5f;
                 float animation_speed     = f.params[7];
                 float anim_time           = time_in_seconds * animation_speed;
-
-                bool curl_noise = f.curl_noise;
-
-                float3 ff = to_float3(0.0f);
+                bool curl_noise           = f.curl_noise;
+                float3 ff                 = to_float3(0.0f);
                 for (unsigned int i = 0; i < octaves; i++) {
                     if (curl_noise) {
                         if (animation_speed != 0.0f) {
                             int offset     = int(seed) + 16807 * int(floor(anim_time));
                             float fraction = fract(anim_time);
-
-                            float3 c0 = curl_simplex(p * frequency, offset);
-                            float3 c1 = curl_simplex(p * frequency, offset + 16807);
-
-                            float3 c = amplitude * mix(c0, c1, fraction);
-                            ff.x     = __fmaf_rn(c.x, 1.f / 7.f, ff.x);
-                            ff.y     = __fmaf_rn(c.y, 1.f / 7.f, ff.y);
-                            ff.z     = __fmaf_rn(c.z, 1.f / 7.f, ff.z);
+                            float3 c0      = curl_simplex(p * frequency, offset);
+                            float3 c1      = curl_simplex(p * frequency, offset + 16807);
+                            float3 c       = amplitude * mix(c0, c1, fraction);
+                            ff.x           = __fmaf_rn(c.x, 1.f / 7.f, ff.x);
+                            ff.y           = __fmaf_rn(c.y, 1.f / 7.f, ff.y);
+                            ff.z           = __fmaf_rn(c.z, 1.f / 7.f, ff.z);
                         } else {
-
                             float3 c_2 = amplitude * curl_simplex(p * frequency, int(seed));
                             ff.x       = __fmaf_rn(c_2.x, 1.f / 7.f, ff.x);
                             ff.y       = __fmaf_rn(c_2.y, 1.f / 7.f, ff.y);
@@ -398,100 +341,72 @@ namespace pyro {
                     } else if (animation_speed != 0.0f) {
                         int offset_2     = int(seed) + 16807 * int(floor(anim_time));
                         float fraction_2 = fract(anim_time);
-
-                        float3 g0 = simplex_noise_gradient(p * frequency, offset_2);
-                        float3 g1 = simplex_noise_gradient(p * frequency, offset_2 + 16807);
-
-                        float3 g = mix(g0, g1, fraction_2);
-
+                        float3 g0        = simplex_noise_gradient(p * frequency, offset_2);
+                        float3 g1        = simplex_noise_gradient(p * frequency, offset_2 + 16807);
+                        float3 g         = mix(g0, g1, fraction_2);
                         ff += amplitude * g;
                     } else {
-
                         float3 g_2 = simplex_noise_gradient(p * frequency, int(seed));
                         ff += amplitude * g_2;
                     }
-
                     frequency *= lacunarity;
                     amplitude *= gain;
                 }
                 force = (qrot(ff, f.rot) + bias) * weight;
             }
         } else {
-            divergence = f.scale;
-            float3 p_3 = pos - f.pos;
-
+            divergence             = f.scale;
+            float3 p_3             = pos - f.pos;
             float inner_value      = f.params[3];
             float outer_value      = f.params[4];
             float inverse_exponent = f.params[5];
             float width            = f.params[6];
             float inner_bound      = f.params[7];
-
             float falloff_distance;
             if (f.type == 0) {
                 float repel_strength = f.params[0];
-
-                falloff_distance = length(p_3);
-
-                force = repel_strength * p_3 / max(0.0001f, falloff_distance);
+                falloff_distance     = length(p_3);
+                force                = repel_strength * p_3 / max(0.0001f, falloff_distance);
             } else if (f.type == 1) {
-
-                float push_strength    = f.params[0];
-                float twist_strength   = f.params[1];
-                float repel_strength_2 = f.params[2];
-                float segment_length   = f.params[8];
-
-                float3 push_direction     = qrot(make_float3(0.0f, 0.0f, 1.0f), f.rot);
-                float distance_along_line = dot(p_3, push_direction);
-
+                float push_strength        = f.params[0];
+                float twist_strength       = f.params[1];
+                float repel_strength_2     = f.params[2];
+                float segment_length       = f.params[8];
+                float3 push_direction      = qrot(make_float3(0.0f, 0.0f, 1.0f), f.rot);
+                float distance_along_line  = dot(p_3, push_direction);
                 float3 orthogonal_position = p_3 - distance_along_line * push_direction;
                 float distance_from_line   = length(orthogonal_position);
-
-                float3 repel_direction = orthogonal_position / max(0.0001f, distance_from_line);
-                float3 twist_direction = cross(push_direction, repel_direction);
-
+                float3 repel_direction     = orthogonal_position / max(0.0001f, distance_from_line);
+                float3 twist_direction     = cross(push_direction, repel_direction);
                 if (segment_length >= 0.0f) {
-
                     float x          = distance_from_line - inner_bound;
                     float y          = abs(distance_along_line) - segment_length / 2.0f;
                     float d          = max(0, abs(x) * x) + max(0, abs(y) * y);
                     falloff_distance = sqrt(d) + inner_bound;
                 } else {
-
                     falloff_distance = distance_from_line;
                 }
-
                 force = (push_direction * push_strength) + (twist_direction * twist_strength) + (repel_direction * repel_strength_2);
             } else if (f.type == 3) {
-
-                float twist_strength_2 = f.params[0];
-                float push_strength_2  = f.params[1];
-                float repel_strength_3 = f.params[2];
-                float radius           = f.params[8];
-
-                p_3 = qrot(p_3, qconj(f.rot));
-
-                float radial_distance   = length(to_float2(p_3));
-                float3 radial_direction = to_float3(to_float2(p_3) / max(0.00001f, radial_distance), 0.0f);
-                falloff_distance        = length(p_3 - radial_direction * radius);
-
+                float twist_strength_2   = f.params[0];
+                float push_strength_2    = f.params[1];
+                float repel_strength_3   = f.params[2];
+                float radius             = f.params[8];
+                p_3                      = qrot(p_3, qconj(f.rot));
+                float radial_distance    = length(to_float2(p_3));
+                float3 radial_direction  = to_float3(to_float2(p_3) / max(0.00001f, radial_distance), 0.0f);
+                falloff_distance         = length(p_3 - radial_direction * radius);
                 float3 twist_direction_2 = cross(make_float3(0.0f, 0.0f, 1.0f), radial_direction);
-
                 float3 repel_direction_2 = (p_3 - radial_direction * radius);
                 repel_direction_2 /= max(0.00001f, falloff_distance);
-
                 float3 push_direction_2 = cross(twist_direction_2, repel_direction_2);
-
-                force = (twist_direction_2 * twist_strength_2) + (push_direction_2 * push_strength_2) + (repel_direction_2 * repel_strength_3);
-
-                force = qrot(force, f.rot);
+                force                   = (twist_direction_2 * twist_strength_2) + (push_direction_2 * push_strength_2) + (repel_direction_2 * repel_strength_3);
+                force                   = qrot(force, f.rot);
             }
-
             float normalized_falloff_distance = clamp((falloff_distance - inner_bound) / width, 0.0f, 1.0f);
             float falloff_intensity           = mix(inner_value, outer_value, pow(normalized_falloff_distance, inverse_exponent)) * weight;
             force *= falloff_intensity;
-
             divergence *= falloff_intensity;
-
             float chaos_inverse_scale = f.chaos_params[0];
             float chaos_speed         = f.chaos_params[1];
             float chaos_intensity     = f.chaos_params[2];
@@ -506,7 +421,6 @@ namespace pyro {
     static __device__ __forceinline__ float4 sum_forces(const SceneQueries& params, float3 pos, int start_forces, int num_forces, float time_in_seconds, float3 input_mask) {
         float4 f = to_float4(0.0f);
         for (int i = 0; i < num_forces; i++) f += evaluate_force(params, pos, start_forces + i, time_in_seconds, input_mask);
-
         return f;
     }
     template <int capacity, typename Parameters>
@@ -561,6 +475,5 @@ namespace pyro {
         float3 gradient      = make_float3(distance_force_mask<capacity>(queries, p + make_float3(1, 0, 0), c.start_shapes, c.num_shapes) - distance_force_mask<capacity>(queries, p - make_float3(1, 0, 0), c.start_shapes, c.num_shapes), distance_force_mask<capacity>(queries, p + make_float3(0, 1, 0), c.start_shapes, c.num_shapes) - distance_force_mask<capacity>(queries, p - make_float3(0, 1, 0), c.start_shapes, c.num_shapes), distance_force_mask<capacity>(queries, p + make_float3(0, 0, 1), c.start_shapes, c.num_shapes) - distance_force_mask<capacity>(queries, p - make_float3(0, 0, 1), c.start_shapes, c.num_shapes));
         return gradient * rsqrtf(__fmaf_rn(gradient.z, gradient.z, __fmaf_rn(gradient.y, gradient.y, __fmul_rn(gradient.x, gradient.x))));
     }
-
 }
 #endif

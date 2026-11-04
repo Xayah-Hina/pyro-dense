@@ -13,7 +13,6 @@ namespace pyro {
         reset();
     }
     Solver::~Solver() noexcept { stream.sync(); }
-
     void Solver::reset() {
         frame = 0;
         time  = 0;
@@ -33,7 +32,6 @@ namespace pyro {
         float current_time = static_cast<float>(time);
 
         if constexpr (profiling) cudaEventRecord(stages[0], stream.get());
-
         Collision::extrapolate_scalars(grid, pressure.levels[0].obstacles, config.pressure.collider_removal_amplifier, stream);
         Advection::apply(grid, config.advection, timestep, config.voxel_size, config.fast_upscaler, stream);
         if constexpr (profiling) cudaEventRecord(stages[1], stream.get());

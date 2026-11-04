@@ -2,7 +2,6 @@
 #include "rendering.cuh"
 #include <algorithm>
 namespace node {
-
     void Appearance::compile_surfaces(const Graph& graph, const Evaluation& values, std::span<const std::uint64_t> emitters, std::span<const std::uint64_t> colliders) {
         for (int group = 0; group < 2; ++group) {
             auto ids       = group == 0 ? emitters : colliders;

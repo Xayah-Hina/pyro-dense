@@ -1,9 +1,7 @@
 #ifndef PYRO_VORTICLES_CUH
 #define PYRO_VORTICLES_CUH
-
 #include "grid.cuh"
 #include <cstdint>
-
 namespace pyro {
     struct Vorticle {
         float3 position;
@@ -16,7 +14,6 @@ namespace pyro {
         float push_velocity;
     };
     static_assert(sizeof(Vorticle) == 48);
-
     struct VorticleConfig {
         int count{50};
         int seed{};
@@ -48,13 +45,11 @@ namespace pyro {
         float randomize_orientation{};
         int size_spreading{};
     };
-
     struct Vorticles {
         std::uint64_t id{};
         bool enabled{true};
         VorticleConfig config;
         ::cuda::buffer<Vorticle, ::cuda::mr::device_accessible> values;
-
         Vorticles(std::uint64_t id, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool);
         void reset(::cuda::stream_ref stream);
         void update(Field<Format::half4> velocity, int frame, float timestep, ::cuda::stream_ref stream);

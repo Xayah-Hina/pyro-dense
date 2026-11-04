@@ -435,7 +435,6 @@ namespace node {
             int component;
             std::size_t position{};
             bool failed{};
-
             void whitespace() {
                 while (position < text.size() && static_cast<unsigned char>(text[position]) <= 32u) ++position;
             }

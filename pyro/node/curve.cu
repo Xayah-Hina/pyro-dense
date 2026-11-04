@@ -150,7 +150,6 @@ namespace node {
         for (int i = 0; i < 256; ++i) samples[i] = static_cast<float>(this->sample(static_cast<double>(i) / 255.0));
         return samples;
     }
-
     std::array<float, 256> Curve::bake(int mode) const {
         std::vector<std::array<double, 2>> points;
         if (this->keys.empty()) points = {{0, 0}, {1, 1}};
@@ -184,5 +183,4 @@ namespace node {
         for (int i = last; i < 256; ++i) result[i] = static_cast<float>(points.back()[1]);
         return result;
     }
-
 }

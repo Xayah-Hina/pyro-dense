@@ -99,7 +99,6 @@ export namespace render {
         float timestamp_period{};
         std::uint64_t timestamp_mask{};
         std::array<std::uint64_t, 2> last_use{};
-
         Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const node::Domain& scene, bool presentation = false);
         Renderer(const Renderer&)            = delete;
         Renderer& operator=(const Renderer&) = delete;

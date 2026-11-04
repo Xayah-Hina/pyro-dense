@@ -25,7 +25,6 @@ namespace pyro {
     __device__ inline float4 sample_offset(Field<format> field, float3 position, int3 offset) {
         return sample_linear(field, position + to_float3(offset) / to_float3(field.size));
     }
-
     template <Format format>
     __device__ inline void store(Field<format> field, int3 index, float4 value) {
         if constexpr (format == Format::half4) {
@@ -47,6 +46,5 @@ namespace pyro {
         } else surf3Dwrite(static_cast<unsigned char>(value.x), field.surface, index.x, index.y, index.z, cudaBoundaryModeZero);
     }
     __device__ inline void image_atomic_or(Field<Format::word_uint> field, int3 index, unsigned int value) { atomicOr(field.words + index.x + field.size.x * (index.y + field.size.y * index.z), value); }
-
 }
 #endif

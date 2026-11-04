@@ -241,7 +241,6 @@ namespace node {
             pyro::component(output.modulation_mask_ramp, index)          = index * 3 + 2;
         }
     }
-
     pyro::ParticleSource SceneCompiler::compile_particle_source(const Node& item, std::span<const Value> values, const Transform& transform, const Node* shape, std::span<const Value> shape_values, const Transform& shape_transform, unsigned int shape_count) {
         auto read   = [&](std::string_view key) -> const Value& { return values[&item.parameter(key) - item.parameters.data()]; };
         auto number = [&](std::string_view key) { return std::get<double>(read(key)); };
