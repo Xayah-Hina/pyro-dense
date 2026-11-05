@@ -44,7 +44,6 @@ namespace node {
             ParameterLayout layout;
         };
         static constexpr Entry entries[]{
-            {Kind::simulation, "warmup_steps", {"Warmup steps", "Time Control"}},
             {Kind::constant, "mode", {"Mode", "Main", "Signed scalar|Unsigned scalar|Vector|Boolean", {}, 1, Widget::choice}},
             {Kind::constant, "value", {"Value", "Main", {}, "%"}},
             {Kind::constant, "value_single", {"Value", "Main", {}, "%"}},
@@ -1029,7 +1028,6 @@ namespace node {
                 bind("zero_position_x", 1);
                 bind("zero_position_y", 1);
                 bind("zero_position_z", 0);
-                bind("warmup_steps", 180);
                 bind("projection_control_mode", 0);
                 pyro::Config value;
                 SceneCompiler::bind_parameters(value, bind);
@@ -1838,7 +1836,7 @@ namespace node {
     }
     Change Definition::parameter_change(Kind kind, std::string_view key) {
         if ((kind == Kind::emitter && (key == "emitter_albedo" || key == "emitter_emissive" || key == "emitter_emit_light" || key == "emitter_emissive_intensity")) || (kind == Kind::collider && (key == "show_collider" || key == "shadow_caster" || key.starts_with("collider_albedo") || key.starts_with("collider_emissive") || key == "collider_emit_light"))) return Change::rendering;
-        if (kind == Kind::simulation && (key == "grid_size" || key == "upscale" || key == "voxel_size" || key.starts_with("zero_position_") || key == "warmup_steps")) return Change::reset;
+        if (kind == Kind::simulation && (key == "grid_size" || key == "upscale" || key == "voxel_size" || key.starts_with("zero_position_"))) return Change::reset;
         if (kind == Kind::shading && (key == "smoke_density_scale" || key == "smoke_density_min" || key == "smoke_density_clamp" || key == "flames_density_scale" || key == "flames_density_min" || key == "fuel_density_scale" || key == "fuel_density_min" || key == "element_fuel_level")) return Change::simulation;
         if (kind == Kind::camera || kind == Kind::light || kind == Kind::shading || kind == Kind::scene || kind == Kind::render || kind == Kind::light_ambient || kind == Kind::light_point || kind == Kind::light_spot || kind == Kind::skybox || kind == Kind::ground) return Change::rendering;
         return Change::simulation;
@@ -2446,7 +2444,6 @@ namespace node {
         result.minimum    = values.evaluate_transform(graph, plan.simulation).position;
         constexpr std::string_view axes[]{"zero_position_x", "zero_position_y", "zero_position_z"};
         for (int c = 0; c < 3; ++c) result.minimum[c] -= static_cast<double>(std::get<int>(read(axes[c]))) * .5 * static_cast<double>(result.size[c]) * result.voxel_size;
-        result.warmup_steps = std::get<int>(read("warmup_steps"));
         return result;
     }
     std::vector<Parameter> Definition::rendering_parameters(Kind kind) {
@@ -2767,7 +2764,7 @@ namespace node {
         return {};
     }
     void Graph::save(const std::filesystem::path& path) const {
-        nlohmann::json document{{"format", "pyro-dense-node-9"}, {"output", this->output}, {"next_id", this->next_id}, {"nodes", nlohmann::json::array()}, {"links", nlohmann::json::array()}};
+        nlohmann::json document{{"format", "pyro-dense-node-10"}, {"output", this->output}, {"next_id", this->next_id}, {"nodes", nlohmann::json::array()}, {"links", nlohmann::json::array()}};
         auto encode = [](const Value& value) {
             nlohmann::json data;
             std::visit(
@@ -2820,7 +2817,7 @@ namespace node {
         file.exceptions(std::ios::badbit | std::ios::failbit);
         file.open(path, std::ios::binary);
         auto document = nlohmann::json::parse(file);
-        if (document.at("format") != "pyro-dense-node-9") throw std::runtime_error("Unsupported project format");
+        if (document.at("format") != "pyro-dense-node-10") throw std::runtime_error("Unsupported project format");
         Graph result;
         result.output  = document.at("output").get<std::uint64_t>();
         result.next_id = document.at("next_id").get<std::uint64_t>();

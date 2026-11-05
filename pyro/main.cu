@@ -11,13 +11,11 @@ int main(int argc, char** argv) {
         std::filesystem::path scene = PYRO_DEFAULT_PROJECT;
         std::filesystem::path output;
         unsigned int frames = 1200;
-        int warmup          = -1;
-        int preset          = -1;
         for (int i = 1; i < argc; ++i) {
             std::string_view option(argv[i]);
             if (option == "--help") {
                 std::cout << "pyro_simulate --scene file.pyro --frames 1200\n"
-                             "  --warmup STEPS --projection-preset INDEX --output DIRECTORY\n"
+                             "  --output DIRECTORY\n"
                              "Runs the node simulation without a renderer or window.\n"
                              "Output contains final native-format volume fields and state.txt.\n";
                 return 0;
@@ -25,16 +23,10 @@ int main(int argc, char** argv) {
             std::string_view value(argv[++i]);
             if (option == "--scene") scene = value;
             else if (option == "--frames") frames = std::stoul(std::string(value));
-            else if (option == "--warmup") warmup = std::stoi(std::string(value));
-            else if (option == "--projection-preset") preset = std::stoi(std::string(value));
             else if (option == "--output") output = value;
             else throw std::runtime_error("Unknown option: " + std::string(option));
         }
-        auto graph      = node::Graph::load(scene);
-        auto plan       = graph.compile();
-        auto simulation = graph.nodes[plan.simulation].id;
-        if (warmup >= 0) graph.nodes[plan.simulation].parameter("warmup_steps").value = warmup;
-        if (preset >= 0) graph.apply_projection_preset(simulation, preset);
+        auto graph = node::Graph::load(scene);
         node::Runtime runtime(graph);
         auto& core = *runtime.solver;
         core.synchronize();

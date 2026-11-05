@@ -1,5 +1,5 @@
 {
-  "format": "pyro-dense-node-9",
+  "format": "pyro-dense-node-10",
   "next_id": 21,
   "nodes": [
     {
@@ -721,12 +721,6 @@
         },
         {
           "key": "zero_position_z",
-          "value": 0,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "warmup_steps",
           "value": 0,
           "automation": [],
           "exposed": false

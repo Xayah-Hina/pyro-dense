@@ -42,7 +42,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                              "  --camera NAME --hdr 0\n"
                              "Without --headless, opens the interactive Editor.\n"
                              "Headless mode creates no window and exits when the frame range is complete.\n"
-                             "The inclusive frame range starts after the scene warmup.\n"
+                             "Frame 0 represents the initial simulation state.\n"
                              "Frame-step skips output only; every simulation step is executed.\n"
                              "Output: frame_NNNNNN.png and frames.csv.\n"
                              "--hdr 1 also writes linear pre-tonemap RGBA32F, bottom row first.");

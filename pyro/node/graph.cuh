@@ -159,10 +159,9 @@ namespace node {
         int pressure_levels{4};
         int upscale{1};
         double timestep{1.0 / 60.0};
-        int warmup_steps{180};
         double voxel_size{.5};
         std::array<double, 3> minimum{-48, -96, 0};
-        bool operator==(const Domain& other) const { return size == other.size && pressure_levels == other.pressure_levels && upscale == other.upscale && warmup_steps == other.warmup_steps && voxel_size == other.voxel_size; }
+        bool operator==(const Domain& other) const { return size == other.size && pressure_levels == other.pressure_levels && upscale == other.upscale && voxel_size == other.voxel_size; }
         static Domain from_graph(const Graph& graph, const Plan& plan, const Evaluation& values);
     };
     inline constexpr std::array<std::array<double, 8>, 4> projection_presets{{{1, 1, 24, 4, 2, 120, 170, 180}, {1, 2, 28, 8, 3, 120, 170, 180}, {1, 3, 32, 16, 4, 120, 170, 180}, {1, 4, 36, 32, 4, 120, 170, 180}}};

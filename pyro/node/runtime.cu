@@ -36,7 +36,6 @@ namespace node {
         apply(graph, 0, false);
         pyro::ScalarOutput::finalize(solver->grid, solver->scene, solver->config.output, solver->grid.state.velocity, static_cast<float>(1.0 / solver->config.timestep), 0, solver->config.fast_upscaler, solver->stream);
         previous_shapes = shapes;
-        for (int i = 0; i < domain.warmup_steps; ++i) advance(graph, 1);
     }
     void Runtime::apply(const Graph& graph, double time, bool evaluate_parameters, bool advance_inputs) {
         bool topology_changed = plan.topology_revision != graph.topology_revision;
