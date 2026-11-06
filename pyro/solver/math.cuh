@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-05
+ */
+
 #ifndef PYRO_MATH_CUH
 #define PYRO_MATH_CUH
 #include <cuda_fp16.h>

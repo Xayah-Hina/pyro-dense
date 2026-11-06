@@ -8,9 +8,6 @@
 #include "grid.cuh"
 #include <vector>
 namespace pyro {
-    // ============================================================================
-    // Pressure Solve Settings
-    // ============================================================================
     struct PressureConfig {
         int solve_iterations{24};
         int projection_iterations{1};
@@ -27,9 +24,6 @@ namespace pyro {
         bool operator==(const PressureConfig&) const = default;
     };
 
-    // ============================================================================
-    // Multigrid Levels and Pressure Solver
-    // ============================================================================
     struct PressureLevel {
         Field<Format::half1> solution;
         Field<Format::half1> temporary;

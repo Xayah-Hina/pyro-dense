@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-05
+ */
+
 #ifndef PYRO_SHAPE_CUH
 #define PYRO_SHAPE_CUH
 #include "grid_device.cuh"
