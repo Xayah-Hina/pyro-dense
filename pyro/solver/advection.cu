@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #include "advection.cuh"
 #include "grid_device.cuh"
 #include <cmath>
@@ -19,6 +24,10 @@ namespace pyro {
         AdvectionConfig config;
     };
     __device__ __forceinline__ float3 multiply_add(float3 a, float3 b, float3 c) { return make_float3(__fmaf_rn(a.x, b.x, c.x), __fmaf_rn(a.y, b.y, c.y), __fmaf_rn(a.z, b.z, c.z)); }
+
+    // ============================================================================
+    // Cubic Weights and Blending
+    // ============================================================================
     __device__ __forceinline__ void cubic_weights(float3 t, float3& wm, float3& w0, float3& w1, float3& w2) {
         float3 a = (-1.f / 6.f) * (t - 2.f);
         wm       = t * multiply_add(t, a, -a);
@@ -39,6 +48,10 @@ namespace pyro {
         if constexpr (requires { result.w; }) result.w = __fmaf_rn(w2, q2.w, __fmaf_rn(w1, q1.w, __fmaf_rn(wm, qm.w, __fmul_rn(w0, q0.w))));
         return result;
     }
+
+    // ============================================================================
+    // Texture Resampling
+    // ============================================================================
     __device__ __forceinline__ float4 advect_texel_fetch(Field<Format::half4> input, int3 pos, int3 size, bool should_clamp) {
         int3 p = (pos);
         if (should_clamp) p = clamp(pos, to_int3(0), size - 1);
@@ -242,6 +255,10 @@ namespace pyro {
         }
     }
     __device__ __forceinline__ float4 advect_resample_voxel_linear_texture(const AdvectParameters& params, float3 uvw) { return sample_linear(params.voxel_input, uvw); }
+
+    // ============================================================================
+    // Shared Memory Resampling
+    // ============================================================================
     __device__ __forceinline__ float2 advect_unpack_b(unsigned int shared_inputs2[(8 * 512 - 4)], int idx) {
         float2 b = (unpack_half(shared_inputs2[idx]));
         return b;
@@ -542,6 +559,10 @@ namespace pyro {
             return max(q, to_float4(0.0f));
         }
     }
+
+    // ============================================================================
+    // Boundary Damping and Texture Advection
+    // ============================================================================
     __device__ __forceinline__ float advect_boundary_damping(const AdvectParameters& params, float3 uvw) {
         float3 q   = (params.num_velocity_voxels * (abs(uvw - 0.5f) - 0.5f) + 0.5f);
         float dist = length(max(q, 0.0f)) + min(max(q.x, max(q.y, q.z)), 0.0f);
@@ -574,6 +595,10 @@ namespace pyro {
         }
         store(params.voxel_output, index, advected_voxel);
     }
+
+    // ============================================================================
+    // Tiled Semi-Lagrangian Advection
+    // ============================================================================
     template <bool velocity_cubic, bool voxel_cubic, int backtrace_order, bool upscaling = false>
     __global__ __launch_bounds__(512) void advect_kernel(AdvectParameters params) {
         __shared__ int3 min_bounds;
@@ -585,6 +610,10 @@ namespace pyro {
             max_bounds = to_int3(-10000);
         }
         __syncthreads();
+
+        // ============================================================================
+        // Backtrace Through the Velocity Field
+        // ============================================================================
         int3 index      = to_int3(xyz(make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
         float3 base_uvw = ((index + 0.5f) * params.inverse_upscale_scale * params.uvw_scale + params.advection_offset_scaled);
         float3 trace_v1 = (xyz(sample_linear(params.velocity_input, base_uvw)));
@@ -621,6 +650,10 @@ namespace pyro {
                 v               = ((trace_v1 + 2 * trace_v2 + 2 * trace_v3 + trace_v4) / 6.0f);
             }
         }
+
+        // ============================================================================
+        // Bound the Cubic Sampling Tile
+        // ============================================================================
         if constexpr (velocity_cubic || voxel_cubic) {
             float3 tracing_offset = (to_float3(xyz(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z))) - params.upscale_scale * v * params.dt + params.config.advection_offset);
             int3 start            = to_int3(floor(tracing_offset));
@@ -642,6 +675,10 @@ namespace pyro {
                 float3 t               = (fract(tracing_offset));
                 int3 id                = (start - (min_bounds - 1));
                 int idx                = id.z * s.x * s.y + id.y * s.x + id.x;
+
+                // ============================================================================
+                // Advect Velocity
+                // ============================================================================
                 if constexpr (!upscaling) {
                     if constexpr (velocity_cubic) {
                         for (int iter = 0; iter < 8; iter++) {
@@ -669,6 +706,10 @@ namespace pyro {
                         store(params.velocity_output, index, to_float4(velocity, 0.f));
                     }
                 }
+
+                // ============================================================================
+                // Advect Scalar Channels
+                // ============================================================================
                 if constexpr (voxel_cubic) {
                     for (int iter = 0; iter < 8; iter++) {
                         int idx = iter * 512 + int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
@@ -712,6 +753,10 @@ namespace pyro {
             advect_texture<false, false, upscaling>(params, index, base_uvw, v);
         }
     }
+
+    // ============================================================================
+    // Advection Setup and Dispatch
+    // ============================================================================
     void Advection::apply(Grid& grid, const AdvectionConfig& config, float timestep, float voxel_size, bool fast_upscaler, ::cuda::stream_ref stream) {
         AdvectParameters params;
         params.velocity_input      = grid.state.velocity;
@@ -745,6 +790,10 @@ namespace pyro {
                 else launch.template operator()<false, false, upscaling>();
             }
         };
+
+        // ============================================================================
+        // Advect Base and Upscaled Fields
+        // ============================================================================
         dispatch.template operator()<false>();
         if (grid.upscale > 1 && !fast_upscaler) {
             params.voxel_input             = grid.upscaled_scalars[1];
