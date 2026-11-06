@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-06
+ * Last Update: 2026-11-06
+ */
+
 #ifndef PYRO_NODE_RUNTIME_CUH
 #define PYRO_NODE_RUNTIME_CUH
 #include "burst.cuh"
@@ -27,38 +32,58 @@ namespace node {
         double sphere_radius{};
     };
     struct Runtime {
+        // ============================================================================
+        // Graph Evaluation and Applied Revisions
+        // ============================================================================
         Plan plan;
         Evaluation values;
-        std::vector<ShapeState> shapes;
-        std::vector<ShapeState> previous_shapes;
-        std::vector<std::pair<std::uint64_t, BurstState>> bursts;
+        std::uint64_t simulation_id{};
+        std::uint64_t reset_revision{};
+        std::uint64_t simulation_revision{};
+        std::uint64_t render_revision{};
+
+        // ============================================================================
+        // Simulation State
+        // ============================================================================
         Domain domain;
         std::array<double, 3> previous_position{};
+        bool moving_domain{};
+        double timeline_time{};
+        double simulation_time{};
+        std::optional<pyro::Solver> solver;
+        std::array<unsigned char, 16> device_uuid{};
+
+        // ============================================================================
+        // Scene Input State
+        // ============================================================================
+        std::vector<ShapeState> shapes;
+        std::vector<ShapeState> previous_shapes;
+        bool moving_shapes{};
+        std::vector<std::pair<std::uint64_t, BurstState>> bursts;
+        std::vector<ShapeParticlesState> shape_particles;
+        std::vector<ParticleTransformState> particle_transforms;
+        std::vector<int> particle_gradient_modes;
+        bool curves_pending{true};
+
+        // ============================================================================
+        // Render State and Volume Publication
+        // ============================================================================
         Appearance appearance;
         std::array<std::uint64_t, 8> emitter_ids{};
         std::array<std::uint64_t, 8> collider_ids{};
-        std::optional<pyro::Solver> solver;
-        std::vector<ParticleTransformState> particle_transforms;
-        std::vector<ShapeParticlesState> shape_particles;
-        std::vector<int> particle_gradient_modes;
-        std::array<Timing, 8> timings;
-        std::array<unsigned char, 16> device_uuid{};
-        std::uint64_t simulation_revision{};
-        std::uint64_t render_revision{};
-        std::uint64_t reset_revision{};
         std::uint64_t publication{};
-        std::uint64_t simulation_id{};
-        bool moving_shapes{};
-        bool moving_domain{};
+
+        // ============================================================================
+        // GPU Timing Samples and Statistics
+        // ============================================================================
+        std::array<Timing, 8> timings;
         double gpu_ms{-1};
         int timed_frame{};
         std::array<double, 6> stage_ms{};
         double stage_step_ms{-1};
         std::chrono::steady_clock::time_point stage_sampled_at;
         int stage_frame{};
-        double timeline_time{};
-        double simulation_time{};
-        bool curves_pending{true};
+
         explicit Runtime(const Graph& graph);
         Runtime(const Runtime&)            = delete;
         Runtime& operator=(const Runtime&) = delete;

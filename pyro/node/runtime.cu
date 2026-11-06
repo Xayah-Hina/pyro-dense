@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-06
+ * Last Update: 2026-11-06
+ */
+
 #include "../solver/math.cuh"
 #include "runtime.cuh"
 #include "schema.cuh"
@@ -11,12 +16,19 @@
 #include <stdexcept>
 namespace node {
     Runtime::Runtime(const Graph& graph) {
+        // ============================================================================
+        // Prepare Initial Graph State
+        // ============================================================================
         plan = graph.compile();
         values.evaluate(graph, plan, 0, true);
         domain            = Domain::from_graph(graph, plan, values);
-        previous_position = values.evaluate_transform(graph, plan.simulation).position;
         simulation_id     = graph.nodes[plan.simulation].id;
-        appearance        = Appearance::from_graph(graph, plan, values);
+        reset_revision    = graph.reset_revision;
+        previous_position = values.evaluate_transform(graph, plan.simulation).position;
+
+        // ============================================================================
+        // Create Solver
+        // ============================================================================
         pyro::Config settings;
         SceneCompiler::bind_parameters(settings, [&](std::string_view key, auto& value) {
             auto& parameters = graph.nodes[plan.simulation].parameters;
@@ -25,19 +37,30 @@ namespace node {
         });
         settings.voxel_size = domain.voxel_size;
         solver.emplace(make_int3(domain.size[0], domain.size[1], domain.size[2]), domain.pressure_levels, settings);
+
+        // ============================================================================
+        // Initialize Timing Events and Read the Device UUID
+        // ============================================================================
         for (auto& timing : timings) {
             timing.begin = ::cuda::timed_event(solver->device);
             timing.end   = ::cuda::timed_event(solver->device);
         }
+
         cudaDeviceProp properties;
         if (auto error = cudaGetDeviceProperties(&properties, solver->device.get()); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
         std::memcpy(device_uuid.data(), properties.uuid.bytes, device_uuid.size());
-        reset_revision = graph.reset_revision;
+
+        // ============================================================================
+        // Prepare Frame Zero
+        // ============================================================================
         apply(graph, 0, false);
-        pyro::ScalarOutput::finalize(solver->grid, solver->scene, solver->config.output, solver->grid.state.velocity, static_cast<float>(1.0 / solver->config.timestep), 0, solver->config.fast_upscaler, solver->stream);
         previous_shapes = shapes;
+        pyro::ScalarOutput::finalize(solver->grid, solver->scene, solver->config.output, solver->grid.state.velocity, static_cast<float>(1.0 / solver->config.timestep), 0, solver->config.fast_upscaler, solver->stream);
     }
     void Runtime::apply(const Graph& graph, double time, bool evaluate_parameters, bool advance_inputs) {
+        // ============================================================================
+        // Refresh the Graph Plan and Appearance
+        // ============================================================================
         bool topology_changed = plan.topology_revision != graph.topology_revision;
         if (topology_changed || simulation_revision != graph.simulation_revision || render_revision != graph.render_revision) plan = graph.compile();
         if (graph.nodes[plan.simulation].id != simulation_id || graph.reset_revision != reset_revision) throw std::runtime_error("Recreate Runtime after changing the Simulation or its domain");
@@ -48,8 +71,10 @@ namespace node {
             render_revision = graph.render_revision;
             return;
         }
-        shapes.clear();
-        moving_shapes    = false;
+
+        // ============================================================================
+        // Define Solver Parameter Conversion
+        // ============================================================================
         auto& core       = *solver;
         auto& scene      = core.scene;
         auto read_native = [&](auto& target, std::size_t index) {
@@ -120,6 +145,10 @@ namespace node {
                 }
             }
         };
+
+        // ============================================================================
+        // Update Simulation Settings and Domain Motion
+        // ============================================================================
         read_native(core.config, plan.simulation);
         domain.timestep        = core.config.timestep;
         auto minimum           = Domain::from_graph(graph, plan, values).minimum;
@@ -148,33 +177,10 @@ namespace node {
         }
         core.config.voxel_size                = domain.voxel_size;
         core.config.source.colored_smoke_mode = core.config.advection.colored_smoke_mode;
-        core.config.output                    = {};
-        scene.emitter_count = scene.collider_count = 0;
-        scene.emission_shapes.clear();
-        scene.collision_shapes.clear();
-        scene.mask_shapes.clear();
-        scene.forces.clear();
-        scene.particle_forces.clear();
-        std::erase_if(particle_transforms, [&](const auto& state) { return std::ranges::none_of(graph.nodes, [&](const auto& item) { return item.id == state.id && (item.kind == Kind::shape || item.kind == Kind::emitter_particles); }); });
-        for (std::size_t index = 0; index < graph.nodes.size(); ++index) {
-            const auto& item = graph.nodes[index];
-            if (item.kind != Kind::shape && item.kind != Kind::emitter_particles) continue;
-            auto transform = values.evaluate_transform(graph, index);
-            auto state     = std::ranges::find(particle_transforms, item.id, &ParticleTransformState::id);
-            if (state == particle_transforms.end()) state = particle_transforms.emplace(particle_transforms.end(), ParticleTransformState{item.id, transform, transform, transform});
-            else state->current = transform;
-            if (advance_inputs) {
-                auto motion = std::ranges::find(values.transforms, item.id, &TransformState::id);
-                if (motion != values.transforms.end()) {
-                    if (motion->position_animated) state->previous.position = motion->previous.position;
-                    if (motion->rotation_animated) state->previous.rotation = motion->previous.rotation;
-                }
-            }
-        }
-        std::vector<std::size_t> particle_nodes;
-        core.particles.sources.clear();
-        core.particles.shapes.clear();
-        core.particles.inject = false;
+
+        // ============================================================================
+        // Prepare Particles Used as Shapes
+        // ============================================================================
         scene.particles.clear();
         std::erase_if(shape_particles, [&](const auto& state) { return std::ranges::none_of(graph.nodes, [&](const auto& item) { return item.kind == Kind::shape_particles && item.id == state.id; }); });
         for (std::size_t index = 0; index < graph.nodes.size(); ++index) {
@@ -197,6 +203,14 @@ namespace node {
             if (plan.simulation_nodes[index]) state->curves = config.curves;
             state->append(config, voxel_size, make_float3(-minimum.x, -minimum.y, -minimum.z), scene.particles);
         }
+
+        // ============================================================================
+        // Compile Shape Inputs and Track Their Motion
+        // ============================================================================
+        shapes.clear();
+        moving_shapes = false;
+        scene.emission_shapes.clear();
+        scene.collision_shapes.clear();
         auto root_transform = [&](std::size_t index) {
             const auto& item = graph.nodes[index];
             auto transform   = values.evaluate_transform(graph, index);
@@ -372,6 +386,12 @@ namespace node {
             }
             return std::pair{static_cast<int>(first), static_cast<int>(destination.size() - first)};
         };
+
+        // ============================================================================
+        // Compile Forces and Set the Global Force Range
+        // ============================================================================
+        scene.forces.clear();
+        scene.particle_forces.clear();
         auto append_force = [&](std::size_t index, std::size_t parent) {
             bool global = parent == plan.simulation;
             if (!graph.nodes[index].enabled || graph.nodes[index].kind == Kind::force_vorticles) return;
@@ -449,6 +469,32 @@ namespace node {
         for (const auto& edge : plan.connections)
             if (edge.target == plan.simulation && !edge.is_parameter && edge.port == Port::forces) append_force(edge.source, plan.simulation);
         core.config.source.num_forces = static_cast<int>(scene.forces.size());
+
+        // ============================================================================
+        // Build Emitters, Colliders, and Particle Settings
+        // ============================================================================
+        scene.emitter_count = scene.collider_count = 0;
+        std::erase_if(particle_transforms, [&](const auto& state) { return std::ranges::none_of(graph.nodes, [&](const auto& item) { return item.id == state.id && (item.kind == Kind::shape || item.kind == Kind::emitter_particles); }); });
+        for (std::size_t index = 0; index < graph.nodes.size(); ++index) {
+            const auto& item = graph.nodes[index];
+            if (item.kind != Kind::shape && item.kind != Kind::emitter_particles) continue;
+            auto transform = values.evaluate_transform(graph, index);
+            auto state     = std::ranges::find(particle_transforms, item.id, &ParticleTransformState::id);
+            if (state == particle_transforms.end()) state = particle_transforms.emplace(particle_transforms.end(), ParticleTransformState{item.id, transform, transform, transform});
+            else state->current = transform;
+            if (advance_inputs) {
+                auto motion = std::ranges::find(values.transforms, item.id, &TransformState::id);
+                if (motion != values.transforms.end()) {
+                    if (motion->position_animated) state->previous.position = motion->previous.position;
+                    if (motion->rotation_animated) state->previous.rotation = motion->previous.rotation;
+                }
+            }
+        }
+
+        std::vector<std::size_t> particle_nodes;
+        core.particles.sources.clear();
+        core.particles.shapes.clear();
+        core.particles.inject = false;
         for (const auto& edge : plan.connections)
             if (edge.target == plan.simulation && !edge.is_parameter && graph.nodes[edge.source].enabled) {
                 if (edge.port == Port::emitters && graph.nodes[edge.source].kind == Kind::emitter_particles) {
@@ -542,6 +588,12 @@ namespace node {
             core.particles.minimum                            = make_float3(static_cast<float>(domain.minimum[0]), static_cast<float>(domain.minimum[1]), static_cast<float>(domain.minimum[2]));
             core.particles.maximum                            = make_float3(core.particles.minimum.x + core.grid.size.x * core.config.voxel_size, core.particles.minimum.y + core.grid.size.y * core.config.voxel_size, core.particles.minimum.z + core.grid.size.z * core.config.voxel_size);
         }
+
+        // ============================================================================
+        // Compile Volume Output Settings
+        // ============================================================================
+        core.config.output = {};
+        scene.mask_shapes.clear();
         for (auto index : plan.order)
             if (graph.nodes[index].kind == Kind::output && graph.nodes[index].enabled) {
                 read_native(core.config.output, index);
@@ -563,6 +615,11 @@ namespace node {
                 output.fuel_density_scale   = std::get<bool>(read("element_fuel_level")) ? number("fuel_density_scale") : 0.f;
                 output.fuel_density_min     = number("fuel_density_min");
             }
+        core.config.output.colored_smoke_mode = core.config.advection.colored_smoke_mode;
+
+        // ============================================================================
+        // Bake and Upload Curves and Particle Gradients
+        // ============================================================================
         if ((!curves_pending || advance_inputs) && (curves_pending || topology_changed || simulation_revision != graph.simulation_revision)) {
             int height = std::max(64, 12 + static_cast<int>(core.particles.sources.size()) * 7);
             std::vector<float> samples(256 * height);
@@ -605,7 +662,10 @@ namespace node {
             if (!gradients.empty()) core.particles.upload_gradients(make_int2(256, 64), gradients);
             particle_gradient_modes = std::move(gradient_modes);
         }
-        core.config.output.colored_smoke_mode = core.config.advection.colored_smoke_mode;
+
+        // ============================================================================
+        // Upload Scene Data and Finalize the Update
+        // ============================================================================
         scene.upload();
         if (!scene.particles.empty()) {
             std::vector<pyro::ShapeParticleFeedback> feedback(scene.particles.size());
@@ -623,11 +683,15 @@ namespace node {
                 }
             }
         }
+
         appearance.compile_surfaces(graph, values, std::span(emitter_ids.data(), scene.emitter_count), std::span(collider_ids.data(), scene.collider_count));
         simulation_revision = graph.simulation_revision;
         render_revision     = graph.render_revision;
     }
     void Runtime::refresh(const Graph& graph) {
+        // ============================================================================
+        // Apply Graph Changes at the Current Frame
+        // ============================================================================
         if (graph.topology_revision != plan.topology_revision || graph.simulation_revision != simulation_revision || graph.render_revision != render_revision) {
             bool update_output = graph.topology_revision != plan.topology_revision || graph.simulation_revision != simulation_revision;
             apply(graph, timeline_time);
@@ -642,6 +706,9 @@ namespace node {
         refresh(graph);
         if (!graph.nodes[plan.simulation].enabled) return;
         for (unsigned int i = 0; i < steps; ++i) {
+            // ============================================================================
+            // Advance Time and Prepare Step Inputs
+            // ============================================================================
             timeline_time += 1.0 / static_cast<float>(1.0 / domain.timestep);
             if (plan.animated_simulation || plan.animated_rendering) values.evaluate(graph, plan, timeline_time, true);
             auto& simulation = graph.nodes[plan.simulation];
@@ -649,6 +716,10 @@ namespace node {
             auto& core       = *solver;
             simulation_time += 1.0 / static_cast<float>(std::get<double>(read("simulation_fps")));
             if (plan.animated_simulation || plan.animated_rendering || core.particles.enabled || curves_pending) apply(graph, timeline_time, false, true);
+
+            // ============================================================================
+            // Refresh Frozen Simulation Output
+            // ============================================================================
             if (std::get<bool>(read("freeze"))) {
                 previous_shapes   = shapes;
                 previous_position = values.evaluate_transform(graph, plan.simulation).position;
@@ -657,6 +728,10 @@ namespace node {
                 ++publication;
                 continue;
             }
+
+            // ============================================================================
+            // Begin Timing and Run the Solver Step
+            // ============================================================================
             auto timing   = std::ranges::find_if(timings, [](const auto& sample) { return sample.frame == 0; });
             bool profiled = profile_stages && timing != timings.end();
             if (timing != timings.end()) {
@@ -673,12 +748,17 @@ namespace node {
                 core.advance<true>(events.data());
                 profile_stages = false;
             } else core.advance();
+
+            // ============================================================================
+            // Finish the Step and Publish the Result
+            // ============================================================================
             previous_shapes = shapes;
             for (auto& history : particle_transforms) {
                 history.penultimate = history.previous;
                 history.previous    = history.current;
             }
             previous_position = values.evaluate_transform(graph, plan.simulation).position;
+
             if (moving_shapes && !plan.animated_simulation) {
                 auto clear_motion = [](auto& operations) {
                     for (auto& shape : operations) {
@@ -699,15 +779,20 @@ namespace node {
                 core.config.advection.advection_offset = make_float3(static_cast<float>(offset[0]), static_cast<float>(offset[1]), static_cast<float>(offset[2]));
                 moving_domain                          = false;
             }
+
             if (timing != timings.end()) {
                 timing->end.record(solver->stream);
                 timing->frame = solver->frame;
             }
             ++publication;
         }
+
         collect();
     }
     void Runtime::collect() {
+        // ============================================================================
+        // Read Completed GPU Timings and Recycle Sample Slots
+        // ============================================================================
         for (auto& timing : timings) {
             if (!timing.frame || !timing.end.is_done()) continue;
             if (timing.frame > timed_frame) {
