@@ -1,7 +1,15 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #include "collision.cuh"
 #include "scene_device.cuh"
 #include <cuda/launch>
 namespace pyro {
+    // ============================================================================
+    // Collision Kernel Parameters
+    // ============================================================================
     struct WorkgroupCollisionParameters {
         Field<Format::word_uint> wg_collision_mask_8_output{};
         Field<Format::word_uint> wg_collision_mask_16_output{};
@@ -42,6 +50,10 @@ namespace pyro {
         int upscale = 1;
         float fudge = 0.860000014f;
     };
+
+    // ============================================================================
+    // Workgroup and Tile Collision Masks
+    // ============================================================================
     static __device__ const Matrix3 workgroup_collision_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
     static __device__ __forceinline__ float workgroup_collision_signed_distance_distance_op(const WorkgroupCollisionParameters& params, float3 p, DistanceOp op, float3& extra_speed) {
         extra_speed = to_float3(0.0f);
@@ -204,6 +216,10 @@ namespace pyro {
             image_atomic_or(params.wg_collision_mask_16_output, gid / 2, static_cast<unsigned int>(1 << idx_2));
         }
     }
+
+    // ============================================================================
+    // Voxel Collider Distance and Motion
+    // ============================================================================
     static __device__ const Matrix3 prepare_collision_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
     static __device__ __forceinline__ float prepare_collision_signed_distance_distance_op(const PrepareCollisionParameters& params, float3 p, DistanceOp op, float3& extra_speed) {
         extra_speed = to_float3(0.0f);
@@ -382,6 +398,10 @@ namespace pyro {
         uint2 m = shared_collision[lid.z][lid.y][lid.x];
         return to_float4(unpack_half(m.x), unpack_half(m.y));
     }
+
+    // ============================================================================
+    // Voxel Collision Preparation
+    // ============================================================================
     __global__ void prepare_collision_kernel(PrepareCollisionParameters params) {
         __shared__ unsigned int shared_stack_dist[512][8];
         __shared__ uint2 shared_collision[9][9][9];
@@ -392,6 +412,10 @@ namespace pyro {
             store(params.collision0_output, gid, to_uint4(255));
             return;
         }
+
+        // ============================================================================
+        // Stage Collider Samples in Shared Memory
+        // ============================================================================
         int3 lid   = to_int3((make_uint3(threadIdx.x, threadIdx.y, threadIdx.z)));
         int lindex = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
         {
@@ -406,6 +430,10 @@ namespace pyro {
         else if (lindex < 7 * 64 && lindex < 6 * 64 + 1) shared_collision[8][8][8] = prepare_collision_process_collision_voxel(params, to_float3(8 * wid + make_int3(8, 8, 8)), shared_stack_dist);
         __threadfence_block();
         __syncthreads();
+
+        // ============================================================================
+        // Assemble Corner Masks and Collider Velocity
+        // ============================================================================
         {
             float4 q000       = prepare_collision_decode(lid + make_int3(+0, +0, 0), shared_collision);
             float4 q100       = prepare_collision_decode(lid + make_int3(+1, +0, 0), shared_collision);
@@ -463,6 +491,10 @@ namespace pyro {
             store(params.collision0_output, gid, to_uint4(mask));
         }
     }
+
+    // ============================================================================
+    // Domain Boundary Masks
+    // ============================================================================
     __global__ void collision_boundaries(CollisionBoundariesParameters params) {
         int2 gid     = to_int2(to_uint2(make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
         int3 idxs[3] = {swizzle<2, 0, 1>(to_int3(gid, params.offset)), swizzle<0, 2, 1>(to_int3(gid, params.offset)), (to_int3(gid, params.offset))};
@@ -475,6 +507,10 @@ namespace pyro {
             if (params.is_top_level) store(params.velocity_output, idx, to_float4(0.0f));
         }
     }
+
+    // ============================================================================
+    // Scalar Extrapolation Near Colliders
+    // ============================================================================
     __global__ void extrapolate(ExtrapolateParameters params) {
         int3 gid                       = to_int3((make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
         float4 initial_voxel_data      = load(params.voxel_input, gid);
@@ -508,7 +544,14 @@ namespace pyro {
             ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), extrapolate, ExtrapolateParameters{grid.upscaled_scalars[0], obstacles, grid.collision_groups, grid.upscaled_scalars[1], grid.upscale, collider_removal_amplifier});
         }
     }
+
+    // ============================================================================
+    // Collision Preparation Dispatch
+    // ============================================================================
     void Collision::prepare(Grid& grid, std::span<PressureLevel> levels, const Scene& scene, float reciprocal_timestep, unsigned int boundary_mask, float time, ::cuda::stream_ref stream) {
+        // ============================================================================
+        // Build Workgroup and Tile Masks
+        // ============================================================================
         clear_field(grid.collision_groups, make_float4(0, 0, 0, 0), stream);
         clear_field(grid.collision_tiles, make_float4(0, 0, 0, 0), stream);
         WorkgroupCollisionParameters groups;
@@ -522,6 +565,10 @@ namespace pyro {
         groups.bbox_collision_mask         = boundary_mask;
         for (int i = 0; i < scene.collider_count; ++i) groups.collider[i] = scene.colliders[i];
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.collision_groups.size.x + 7) / 8, (grid.collision_groups.size.y + 7) / 8, (grid.collision_groups.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), workgroup_collision, groups);
+
+        // ============================================================================
+        // Resolve Voxel Collisions
+        // ============================================================================
         PrepareCollisionParameters params;
         params.wg_collision_mask_input = grid.collision_groups;
         params.velocity_output         = grid.next.velocity;
@@ -533,6 +580,10 @@ namespace pyro {
         params.time_in_seconds         = time;
         for (int i = 0; i < scene.collider_count; ++i) params.collider[i] = scene.colliders[i];
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), prepare_collision_kernel, params);
+
+        // ============================================================================
+        // Apply Domain Boundaries Across Pressure Levels
+        // ============================================================================
         for (int level = 0; level < static_cast<int>(levels.size()); ++level) {
             if (level) clear_field(levels[level].obstacles, make_float4(255, 255, 255, 255), stream);
             for (int face = 0; face < 6; ++face) {

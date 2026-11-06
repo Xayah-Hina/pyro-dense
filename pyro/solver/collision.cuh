@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #ifndef PYRO_COLLISION_CUH
 #define PYRO_COLLISION_CUH
 #include "grid.cuh"
