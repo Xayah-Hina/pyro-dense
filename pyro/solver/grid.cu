@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #include "grid.cuh"
 #include "grid_device.cuh"
 #include <cuda/algorithm>

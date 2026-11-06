@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #ifndef PYRO_GRID_CUH
 #define PYRO_GRID_CUH
 #include <array>
@@ -7,6 +12,9 @@
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 namespace pyro {
+    // ============================================================================
+    // Field Formats and Views
+    // ============================================================================
     enum struct Format { half4, half1, byte_uint, word_uint, float1, float4 };
     template <Format storage_format>
     struct Field {
@@ -22,6 +30,10 @@ namespace pyro {
         unsigned int* words{};
         int3 size{};
     };
+
+    // ============================================================================
+    // Field Storage and Operations
+    // ============================================================================
     struct FieldStorage {
         cudaArray_t array{};
         cudaTextureObject_t point{};
@@ -45,6 +57,10 @@ namespace pyro {
     template <Format format>
         requires (format == Format::byte_uint || format == Format::word_uint)
     void clear_field(Field<format> field, uint4 value, ::cuda::stream_ref stream);
+
+    // ============================================================================
+    // Simulation Grid
+    // ============================================================================
     struct Fields {
         Field<Format::half4> velocity;
         Field<Format::half4> scalars;
