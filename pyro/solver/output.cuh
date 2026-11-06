@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #ifndef PYRO_OUTPUT_CUH
 #define PYRO_OUTPUT_CUH
 #include "grid.cuh"
@@ -5,6 +10,10 @@
 namespace pyro {
     struct OutputConfig {
         bool colored_smoke_mode{};
+
+        // ============================================================================
+        // Shape and Border Masks
+        // ============================================================================
         int start_shapes{};
         int num_shapes{};
         bool show_masking_shapes{};
@@ -21,6 +30,10 @@ namespace pyro {
         float z_minus_width{};
         float z_plus_border{};
         float z_plus_width{};
+
+        // ============================================================================
+        // Volume Filters
+        // ============================================================================
         int volume_post_process{};
         float motionblur_intensity = 1.0f;
         float4 weight_box          = make_float4(1.0f, 0.0f, 0.0f, 0.0f);
@@ -29,6 +42,10 @@ namespace pyro {
         float4 weight_sharpen{};
         float4 weight_dilate{};
         float dilate_softness     = 5.0f;
+
+        // ============================================================================
+        // Density and Temperature Settings
+        // ============================================================================
         float smoke_density_scale = 1.0f;
         float smoke_density_min{};
         float smoke_density_clamp = 1.0f;
@@ -37,6 +54,10 @@ namespace pyro {
         float flames_density_scale = 1.0f;
         float flames_density_min{};
         float max_temperature = 4400.0f;
+
+        // ============================================================================
+        // Channel Modulation
+        // ============================================================================
         int modulation_count{};
         int4 modulation_source_combustion{};
         float4 modulation_source_min{};
@@ -51,6 +72,10 @@ namespace pyro {
         float4 modulation_target_mask_max{};
         float4 modulation_min_intensity{};
         float4 modulation_max_intensity{};
+
+        // ============================================================================
+        // Modulation Noise
+        // ============================================================================
         int4 modulation_per_octave_ramp{};
         float4 modulation_noise_position[4]{};
         float4 modulation_noise_size{};

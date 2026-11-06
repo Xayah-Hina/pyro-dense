@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #include "output.cuh"
 #include "scene_device.cuh"
 #include <cuda/launch>
@@ -14,6 +19,10 @@ namespace pyro {
         float upscale{1.f};
         OutputConfig config;
     };
+
+    // ============================================================================
+    // Output Mask Shape Queries
+    // ============================================================================
     static __device__ const Matrix3 mask_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
     static __device__ __forceinline__ float mask_signed_distance_distance_op(const OutputParameters& params, float3 p, DistanceOp op, float3& extra_speed) {
         extra_speed = to_float3(0.0f);
@@ -147,6 +156,10 @@ namespace pyro {
         return dist_all;
     }
     static __device__ __forceinline__ float mask_linearstep(float low, float high, float value) { return clamp((value - low) / (high - low), 0.0f, 1.0f); }
+
+    // ============================================================================
+    // Noise Modulation
+    // ============================================================================
     static __device__ __forceinline__ float mask_get_noise_at(const OutputParameters& params, float3 uvw, int3 index, int i) {
         float3 uvwadv      = to_float3(0.0f);
         float3 coordinates = to_float3(params.config.modulation_noise_position[i]) + ((mix(to_float3(index), (uvwadv * 4096.0f - to_float3(1024.0f)), swizzle<0, 0, 0>(component(params.config.modulation_noise_adv, i)))) / params.upscale);
@@ -170,6 +183,10 @@ namespace pyro {
         noise *= 0.5f;
         return noise;
     }
+
+    // ============================================================================
+    // Tricubic Upscaling
+    // ============================================================================
     __device__ __forceinline__ float4 mask_sample_tricubic(Field<Format::half4> field, float3 uvw, float3 resolution) {
         float3 inverse     = 1.f / resolution;
         float3 grid        = make_float3(__fmaf_rn(uvw.x, resolution.x, -.5f), __fmaf_rn(uvw.y, resolution.y, -.5f), __fmaf_rn(uvw.z, resolution.z, -.5f));
@@ -204,6 +221,10 @@ namespace pyro {
         v001        = mix(v101, v001, g0.x);
         return mix(v001, v000, g0.z);
     }
+
+    // ============================================================================
+    // Volume Output Kernel
+    // ============================================================================
     template <bool fast_upscaling>
     __global__ void mask(OutputParameters params) {
         float3 volume_size          = to_float3(params.x_input.size);
@@ -223,6 +244,10 @@ namespace pyro {
         float4 pre_processed_val = val;
         switch (params.config.volume_post_process) {
         case 0: break;
+
+        // ============================================================================
+        // Motion Blur
+        // ============================================================================
         case 1:
             {
                 float gaussian[9]      = {0.08745f, 0.085724f, 0.080748f, 0.073088f, 0.06357f, 0.05313f, 0.042669f, 0.032928f, 0.024418f};
@@ -246,6 +271,10 @@ namespace pyro {
                 val = mix(val, sumval_weighted, params.config.weight_gaussian);
             }
             break;
+
+        // ============================================================================
+        // Sharpening
+        // ============================================================================
         case 2:
             if constexpr (fast_upscaling) {
                 float3 pixel_size = 2.0f / original_volume_size;
@@ -294,6 +323,10 @@ namespace pyro {
                 }
             }
             break;
+
+        // ============================================================================
+        // Dilation
+        // ============================================================================
         case 3:
             {
                 float4 mval         = val;
@@ -336,6 +369,10 @@ namespace pyro {
             }
             break;
         }
+
+        // ============================================================================
+        // Build Border and Shape Masks
+        // ============================================================================
         float4 mask = to_float4(1.0f);
         {
             const float epsilon_thickness = 0.01f;
@@ -365,6 +402,10 @@ namespace pyro {
             modulation_mask *= mask_linearstep(10.0f, -10.0f, sd_fmask);
         }
         mask.y                    = mix(1.0f, mask.y, params.config.colored_smoke_mode);
+
+        // ============================================================================
+        // Modulate Output Channels
+        // ============================================================================
         float velocity_magnitude  = 0.0f;
         float vorticity_magnitude = 0.0f;
         if (params.config.modulation_count > 0) {
@@ -470,6 +511,10 @@ namespace pyro {
             masking = component(params.config.modulation_target_mask_min, i_2) + masking * (component(params.config.modulation_target_mask_max, i_2) - component(params.config.modulation_target_mask_min, i_2));
             val     = mix(before_val, val, masking);
         }
+
+        // ============================================================================
+        // Scale Densities and Write Output
+        // ============================================================================
         val   = max(to_float4(0.0f), val);
         val.x = clamp(val.x * params.config.smoke_density_scale - params.config.smoke_density_min, 0.0f, params.config.smoke_density_clamp);
         val.z = max(0.0f, val.z * params.config.fuel_density_scale - params.config.fuel_density_min);
@@ -482,6 +527,10 @@ namespace pyro {
         }
         store(params.x_output, index, val);
     }
+
+    // ============================================================================
+    // Dispatch Base and Upscaled Output
+    // ============================================================================
     void ScalarOutput::finalize(Grid& grid, const Scene& scene, const OutputConfig& config, Field<Format::half4> velocity, float frames_per_second, float time, bool fast_upscaler, ::cuda::stream_ref stream) {
         OutputParameters params;
         params.x_input         = grid.state.scalars;
