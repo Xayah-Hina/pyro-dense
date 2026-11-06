@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-06
+ */
+
 #include "scene.cuh"
 #include "scene_device.cuh"
 #include <algorithm>

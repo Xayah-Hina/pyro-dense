@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-06
+ * Last Update: 2026-11-06
+ */
+
 #ifndef PYRO_SCENE_CUH
 #define PYRO_SCENE_CUH
 #include "grid.cuh"
@@ -101,6 +106,9 @@ namespace pyro {
     };
     static_assert(sizeof(ShapeParticleFeedback) == 48);
     struct Scene {
+        // ============================================================================
+        // Host Scene Inputs
+        // ============================================================================
         std::array<Emitter, 8> emitters{};
         int emitter_count{};
         std::array<Collider, 8> colliders{};
@@ -111,6 +119,10 @@ namespace pyro {
         std::vector<Force> forces;
         std::vector<Force> particle_forces;
         std::vector<Particle> particles;
+
+        // ============================================================================
+        // Device Buffers and Curve Texture
+        // ============================================================================
         ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> emission_storage;
         ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> collision_storage;
         ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> mask_storage;
