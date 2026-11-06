@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #include "grid_device.cuh"
 #include "vorticles.cuh"
 #include <cuda/launch>
@@ -17,6 +22,10 @@ namespace pyro {
         auto outer = make_float3(__fmaf_rn(inner.z, q.y, -__fmul_rn(inner.y, q.z)), __fmaf_rn(inner.x, q.z, -__fmul_rn(inner.z, q.x)), __fmaf_rn(inner.y, q.x, -__fmul_rn(inner.x, q.y)));
         return make_float3(__fmaf_rn(outer.x, 2.f, p.x), __fmaf_rn(outer.y, 2.f, p.y), __fmaf_rn(outer.z, 2.f, p.z));
     }
+
+    // ============================================================================
+    // Vorticle Initialization and Update
+    // ============================================================================
     __global__ void initialize_vorticles(Vorticle* values) {
         Vorticle value{};
         value.lifetime                                = -1;
@@ -27,6 +36,9 @@ namespace pyro {
         int index   = blockIdx.x * blockDim.x + threadIdx.x;
         Vorticle vt = values[index];
         if (vt.current_lifetime >= 1.0f) {
+            // ============================================================================
+            // Choose Spawn Position and Size
+            // ============================================================================
             float3 rnd1     = vorticle_hash((frame_count * 64 + index) % 50000);
             float3 rnd2     = vorticle_hash(50001 + ((frame_count * 64 + index) % 50000));
             float3 rnd3     = vorticle_hash(100001 + ((frame_count * 64 + index) % 50000));
@@ -151,6 +163,10 @@ namespace pyro {
                 }
                 break;
             }
+
+            // ============================================================================
+            // Initialize Rotation, Push, and Lifetime
+            // ============================================================================
             vt.rotation_axis = make_float3(1.0f, 0.0f, 0.0f);
             float len;
             switch (config.spawn_rotation_type) {
@@ -194,6 +210,9 @@ namespace pyro {
             vt.current_lifetime    = 0.0f;
             vt.advection_intensity = config.advection;
         } else {
+            // ============================================================================
+            // Advect, Track Local Curl, and Age
+            // ============================================================================
             int3 pos          = to_int3(vt.position + to_float3(0.5f));
             int half_radius   = max(1, int(vt.size / 2.0f));
             float3 velocity_e = xyz(load(velocity, pos + make_int3(half_radius, 0, 0)));
@@ -211,6 +230,10 @@ namespace pyro {
         }
         values[index] = vt;
     }
+
+    // ============================================================================
+    // Fixed-Point Velocity Accumulation
+    // ============================================================================
     __device__ void accumulate_vorticle(unsigned int& lo, int& hi, float x) {
         int new_hi          = int(x / float(1 << 8));
         unsigned int new_lo = static_cast<unsigned int>(fabsf(x) * float(1 << 24));
@@ -224,6 +247,10 @@ namespace pyro {
             if (old_lo - new_lo > old_lo) hi -= 1;
         }
     }
+
+    // ============================================================================
+    // Vorticle Tile Culling and Injection
+    // ============================================================================
     __global__ void inject_vorticles(const Vorticle* values, Field<Format::half4> velocity, VorticleConfig config) {
         __shared__ unsigned int shared_vorticles_count;
         __shared__ float4 shared_vorticles_position_size[512];
@@ -245,6 +272,10 @@ namespace pyro {
             }
         }
         __syncthreads();
+
+        // ============================================================================
+        // Accumulate Spin and Push
+        // ============================================================================
         if (shared_vorticles_count > 0) {
             int3 gid = make_int3(blockIdx.x * 8 + threadIdx.x, blockIdx.y * 8 + threadIdx.y, blockIdx.z * 8 + threadIdx.z);
             uint3 lv = make_uint3(0, 0, 0);
@@ -274,6 +305,10 @@ namespace pyro {
             store(velocity, gid, to_float4(v, 0.f));
         }
     }
+
+    // ============================================================================
+    // Vorticle Storage and Dispatch
+    // ============================================================================
     Vorticles::Vorticles(std::uint64_t identity, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool)
         : id(identity),
           values(::cuda::make_buffer<Vorticle>(stream, pool.as_ref(), 512, ::cuda::no_init)) {

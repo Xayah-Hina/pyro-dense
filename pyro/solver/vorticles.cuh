@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #ifndef PYRO_VORTICLES_CUH
 #define PYRO_VORTICLES_CUH
 #include "grid.cuh"
@@ -28,6 +33,10 @@ namespace pyro {
         float max_life{2};
         float advection{.5f};
         float damping{.5f};
+
+        // ============================================================================
+        // Spawn Shape and Orientation
+        // ============================================================================
         int spawn_position_type{};
         float param0{};
         float param1{};
