@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-07
+ */
+
 import math;
 static const int3 _71[8] = { int3(-1, -1, -1), int3(1, -1, -1), int3(1, 1, -1), int3(-1, 1, -1), int3(-1, -1, 1), int3(1, -1, 1), int3(1, 1, 1), int3(-1, 1, 1) };
 [[vk::binding(0, 0)]]

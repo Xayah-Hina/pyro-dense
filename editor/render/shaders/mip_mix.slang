@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-07
+ */
+
 import math;
 import geometry;
 [[vk::binding(18, 0)]]

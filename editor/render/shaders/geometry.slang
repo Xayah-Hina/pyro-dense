@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-07
+ */
+
 module geometry;
 import math;
 public struct DistanceOp {

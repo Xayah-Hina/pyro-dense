@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-07
+ */
+
 import math;
 [[vk::binding(30, 0)]]
 cbuffer NativeParameters : register(b30, space0) {

@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-07
+ */
+
 import math;
 [[vk::binding(0, 0)]]
 Texture3D<float4> x_sampler : register(t0, space0);

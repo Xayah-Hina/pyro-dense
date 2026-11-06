@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-07
+ */
+
 import math;
 [[vk::binding(16, 0)]]
 RWTexture3D<float4> x_image : register(u16, space0);

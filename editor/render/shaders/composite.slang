@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-07
+ */
+
 [[vk::binding(0, 0)]]
 Texture2D<float4> input;
 [shader("vertex")]

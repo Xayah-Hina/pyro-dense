@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-07
+ */
+
 static const int render_layer = 0;
 import math;
 [[vk::binding(30, 0)]]
