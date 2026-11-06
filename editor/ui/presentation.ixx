@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-05
+ */
+
 export module editor.presentation;
 import std;
 import vulkan;

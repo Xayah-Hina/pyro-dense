@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-05
+ */
+
 module;
 #include <graph.cuh>
 export module editor.project;

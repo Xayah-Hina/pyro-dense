@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-05
+ */
+
 #ifndef PYRO_RENDER_SHARED_VOLUME_CUH
 #define PYRO_RENDER_SHARED_VOLUME_CUH
 #include <cstdint>

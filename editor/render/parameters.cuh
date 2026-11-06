@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-05
+ */
+
 #ifndef PYRO_RENDER_PARAMETERS_CUH
 #define PYRO_RENDER_PARAMETERS_CUH
 #include <array>

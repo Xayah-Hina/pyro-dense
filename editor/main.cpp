@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-05
+ */
+
 #include <Windows.h>
 #include <fcntl.h>
 #include <io.h>
@@ -36,7 +41,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                 continue;
             }
             if (option == L"--help") {
-                std::println("editor [file.pyro | --scene file.pyro]\n"
+                std::println("pyro_editor [file.pyro | --scene file.pyro]\n"
                              "  --headless --output DIRECTORY --width 1280 --height 720\n"
                              "  --start-frame 0 --end-frame 0 --frame-step 1\n"
                              "  --camera NAME --hdr 0\n"
