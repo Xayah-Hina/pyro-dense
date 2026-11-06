@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #include "grid_device.cuh"
 #include "pressure.cuh"
 #include <bit>
@@ -5,6 +10,9 @@
 #include <cuda/std/cstring>
 #include <utility>
 namespace pyro {
+    // ============================================================================
+    // Velocity Hourglass Filter
+    // ============================================================================
     __global__ void hourglass_filter(Field<Format::half4> input, Field<Format::half4> output, float strength) {
         __shared__ ushort4 tile[10][10][10];
         int lane    = threadIdx.x + 8 * (threadIdx.y + 8 * threadIdx.z);
@@ -30,6 +38,10 @@ namespace pyro {
         auto filtered   = make_float3(__fsub_rn(value.x, __fmul_rn(strength, correction.x)), __fsub_rn(value.y, __fmul_rn(strength, correction.y)), __fsub_rn(value.z, __fmul_rn(strength, correction.z)));
         store(output, position, to_float4(filtered, 0.f));
     }
+
+    // ============================================================================
+    // Pressure Kernel Parameters
+    // ============================================================================
     struct DivergenceParameters {
         Field<Format::half4> velocity_input{};
         Field<Format::half1> extra_divergence_input{};
@@ -96,6 +108,10 @@ namespace pyro {
         uint3 wid_lower{};
         uint3 wid_upper{};
     };
+
+    // ============================================================================
+    // Velocity Divergence
+    // ============================================================================
     static __device__ __forceinline__ uint2 divergence_fetch_and_encode(const DivergenceParameters& params, int3 idx) {
         float3 v = to_float3(load(params.velocity_input, idx));
         return make_uint2(pack_half(to_float2(v)), pack_half(make_float2(v.z, 0.0f)));
@@ -185,6 +201,10 @@ namespace pyro {
                     if (params.initialize_pressure) store(params.pressure_output, index, make_float4(8.0f / 9.0f * divergence / 8.0f, 0.0f, 0.0f, 0.0f));
                 }
     }
+
+    // ============================================================================
+    // Pressure Gradient and Velocity Update
+    // ============================================================================
     static __device__ __forceinline__ float gradient_fetch_and_encode(const GradientParameters& params, int3 idx) {
         float p = load(params.pressure_input, idx).x;
         return p;
@@ -278,6 +298,10 @@ namespace pyro {
                     }
                 }
     }
+
+    // ============================================================================
+    // Multigrid Restriction
+    // ============================================================================
     static __device__ __forceinline__ float restrict_fetch_and_encode(const RestrictParameters& params, int3 idx) {
         float x = load(params.r_input, idx).x;
         return x;
@@ -375,6 +399,10 @@ namespace pyro {
             store(params.x_output, idx, (8.0f / 9.0f) * (1.0f / 8.0f) * make_float4(r, 0.0f, 0.0f, 0.0f));
         }
     }
+
+    // ============================================================================
+    // Multigrid Prolongation
+    // ============================================================================
     static __device__ __forceinline__ float prolongate_fetch_and_encode(const ProlongateParameters& params, int3 idx) {
         int3 idx2 = idx;
         if (params.bbox_collision_mask != 0) {
@@ -445,6 +473,10 @@ namespace pyro {
                     store(params.x_output, idx2, make_float4(x + e, 0.0f, 0.0f, 0.0f));
                 }
     }
+
+    // ============================================================================
+    // Corner SOR Relaxation
+    // ============================================================================
     template <bool top_level>
     static __device__ __forceinline__ unsigned int corner_sor_fetch_and_encode(const CornerSorParameters<top_level>& params, int3 idx, const bool lower_x, const bool lower_y, const bool lower_z, const bool upper_x, const bool upper_y, const bool upper_z) {
         if (upper_x && idx.x >= params.size.x) return pack_half(make_float2(0.0f, 1.0f));
@@ -839,6 +871,10 @@ namespace pyro {
             }
         }
     }
+
+    // ============================================================================
+    // Corner Residual
+    // ============================================================================
     template <bool top_level>
     static __device__ __forceinline__ unsigned int corner_residual_fetch_and_encode(const CornerResidualParameters<top_level>& params, int3 idx) {
         float x = load(params.x_input, idx).x;
@@ -1060,6 +1096,10 @@ namespace pyro {
                     }
         }
     }
+
+    // ============================================================================
+    // Vertex Correction
+    // ============================================================================
     template <bool top_level>
     static __device__ __forceinline__ unsigned int vertex_correction_fetch_and_encode(const VertexCorrectionParameters<top_level>& params, uint3 idx) {
         if (any(greater_equal(idx, params.size))) return 0;
@@ -1343,6 +1383,10 @@ namespace pyro {
         if (any(greater_equal(position, input.size))) return;
         store(output, position, make_float4(load(output, position).x + load(input, position).x, 0, 0, 0));
     }
+
+    // ============================================================================
+    // Pressure Hierarchy Lifecycle
+    // ============================================================================
     Pressure::Pressure(int3 size, int level_count, ::cuda::stream_ref execution_stream)
         : levels(level_count),
           stream(execution_stream),
@@ -1364,6 +1408,9 @@ namespace pyro {
         }
     }
     void Pressure::project(Grid& grid, unsigned int boundary_mask, const PressureConfig& config) {
+        // ============================================================================
+        // Select or Capture the Projection Graph
+        // ============================================================================
         if (captured_boundary_mask != boundary_mask || captured_config != config) {
             for (auto& graph : graphs) {
                 if (graph) cudaGraphExecDestroy(graph);
@@ -1413,6 +1460,9 @@ namespace pyro {
             ::cuda::launch(stream, launch, corner_sor<top_level>, CornerSorParameters<top_level>{input, rhs, obstacles, collision_tiles, output, extent, omega, lower, upper});
         };
         for (int projection = 0; projection < config.projection_iterations; ++projection) {
+            // ============================================================================
+            // Build the Divergence RHS and Solve for Pressure
+            // ============================================================================
             ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), divergence, DivergenceParameters{velocity, extra_divergence, levels[0].obstacles, levels[0].rhs, levels[0].solution, true, projection > 0 || !config.reuse_solution});
             if (last_level == 0) {
                 for (int cycle = 0; cycle < cycles; ++cycle) {
@@ -1426,6 +1476,9 @@ namespace pyro {
                 }
             } else {
                 for (int cycle = 0; cycle < cycles; ++cycle) {
+                    // ============================================================================
+                    // Smooth and Restrict Residuals
+                    // ============================================================================
                     relax.template operator()<true>(levels[0].solution, levels[0].rhs, levels[0].obstacles, levels[0].temporary, size, config.smooth_weight);
                     ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_residual<true>, CornerResidualParameters<true>{levels[0].temporary, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].solution, size, make_uint3(0, 0, 0), upper});
                     ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), restrict, RestrictParameters{levels[0].solution, levels[1].rhs, levels[1].solution});
@@ -1439,6 +1492,10 @@ namespace pyro {
                         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_residual<false>, CornerResidualParameters<false>{current.solution, current.rhs, current.obstacles, collision_tiles, current.temporary, size, lower, upper});
                         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), restrict, RestrictParameters{current.temporary, levels[level + 1].rhs, levels[level + 1].solution});
                     }
+
+                    // ============================================================================
+                    // Solve on the Coarsest Level
+                    // ============================================================================
                     int3 coarse_size = levels.back().solution.size;
                     dim3 coarse_blocks((coarse_size.x + 15) / 16, (coarse_size.y + 15) / 16, (coarse_size.z + 15) / 16);
                     auto coarse_input  = levels[last_level].solution;
@@ -1448,6 +1505,10 @@ namespace pyro {
                         std::swap(coarse_input, coarse_output);
                     }
                     if (coarse_input.surface != levels[last_level].solution.surface) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((coarse_size.x + 7) / 8, (coarse_size.y + 7) / 8, (coarse_size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), copy_pressure, coarse_input, levels[last_level].solution);
+
+                    // ============================================================================
+                    // Prolongate Corrections and Post-Smooth
+                    // ============================================================================
                     for (int level = last_level - 1; level > 0; --level) {
                         auto& current = levels[level];
                         int3 size     = current.solution.size;
@@ -1461,6 +1522,10 @@ namespace pyro {
                     relax.template operator()<true>(levels[0].temporary, levels[0].rhs, levels[0].obstacles, levels[0].solution, size, config.smooth_weight);
                 }
             }
+
+            // ============================================================================
+            // Fine-Level SOR and Vertex Correction
+            // ============================================================================
             auto input  = levels[0].solution;
             auto output = levels[0].temporary;
             for (int iteration = 0; iteration < (config.prevent_velocity_leakage ? 3 : 1) * config.sor_iterations; ++iteration) {
@@ -1471,12 +1536,20 @@ namespace pyro {
                 ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), vertex_correction<true>, VertexCorrectionParameters<true>{input, levels[0].rhs, levels[0].obstacles, collision_tiles, output, to_uint3(size), make_uint3(0, 0, 0), upper});
                 std::swap(input, output);
             }
+
+            // ============================================================================
+            // Update Velocity and Accumulate Pressure
+            // ============================================================================
             if (accumulate && projection == 0) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), copy_pressure, first_parity ? output : input, accumulated);
             if (input.surface != levels[0].solution.surface) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), copy_pressure, input, levels[0].solution);
             ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), gradient, GradientParameters{velocity, levels[0].solution, levels[0].obstacles, collision_groups, grid.next.velocity, size});
             velocity = grid.next.velocity;
             if (accumulate && projection > 0) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), accumulate_pressure, levels[0].solution, accumulated);
         }
+
+        // ============================================================================
+        // Finalize Pressure and Launch the Graph
+        // ============================================================================
         if (accumulate) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), copy_pressure, accumulated, levels[0].solution);
         cudaGraph_t captured{};
         cudaStreamEndCapture(stream.get(), &captured);
