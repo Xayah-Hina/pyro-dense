@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #include "diffusion.cuh"
 #include "grid_device.cuh"
 #include <algorithm>
@@ -5,6 +10,9 @@
 #include <cuda/launch>
 #include <stdexcept>
 namespace pyro {
+    // ============================================================================
+    // Separable Gaussian Convolution
+    // ============================================================================
     struct DiffusionParameters {
         Field<Format::half4> input{};
         Field<Format::half4> output{};
@@ -48,6 +56,10 @@ namespace pyro {
     }
     void Diffusion::prepare(const DiffusionConfig& config, float fps, float voxel_size, bool colored_smoke, int upscale) {
         this->passes.clear();
+
+        // ============================================================================
+        // Accumulate Diffusion Variance
+        // ============================================================================
         float4 consumed;
         for (int channel = 0; channel < 4; ++channel) {
             float speed                  = component(config.speed, channel);
@@ -63,6 +75,10 @@ namespace pyro {
         velocity                = this->velocity_variance >= .0625f ? this->velocity_variance : 0;
         this->color_variance    = std::max(0.f, this->color_variance - color);
         this->velocity_variance = std::max(0.f, this->velocity_variance - velocity);
+
+        // ============================================================================
+        // Build Per-Field Convolution Passes
+        // ============================================================================
         float4 low              = colored_smoke ? make_float4(consumed.x, color, color, color) : consumed;
         for (int target = 0; target < (upscale > 1 ? 3 : 2); ++target) {
             float4 remaining = target == 0 ? make_float4(velocity, velocity, velocity, velocity) : low;
@@ -107,6 +123,10 @@ namespace pyro {
             }
         }
     }
+
+    // ============================================================================
+    // Three-Axis Diffusion Dispatch
+    // ============================================================================
     void Diffusion::apply(Grid& grid, ::cuda::stream_ref stream) {
         for (const auto& pass : this->passes) {
             auto& current = pass.target == 0 ? grid.next.velocity : pass.target == 1 ? grid.state.scalars : grid.upscaled_scalars[0];

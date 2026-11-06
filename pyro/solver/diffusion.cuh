@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #ifndef PYRO_DIFFUSION_CUH
 #define PYRO_DIFFUSION_CUH
 #include "grid.cuh"
