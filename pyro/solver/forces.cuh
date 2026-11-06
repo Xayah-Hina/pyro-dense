@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #ifndef PYRO_FORCES_CUH
 #define PYRO_FORCES_CUH
 #include "grid.cuh"
@@ -6,6 +11,10 @@ namespace pyro {
     struct SourceConfig {
         int advection_mode = 3;
         bool colored_smoke_mode{};
+
+        // ============================================================================
+        // Body Forces and Wind
+        // ============================================================================
         float buoyancy = 0.400000006f;
         float smoke_weight{};
         float fuel_weight{};
@@ -18,6 +27,10 @@ namespace pyro {
         float wind_speed{};
         float wind_chaos{};
         float3 wind_randomization = make_float3(0.200000003f, 1.0f, 0.0f);
+
+        // ============================================================================
+        // Scalar Cooling and Dissipation
+        // ============================================================================
         float temperature_cooling = 0.993592918f;
         float smoke_dissipation{};
         float smoke_dissipation_rate = 0.997193694f;
@@ -25,6 +38,10 @@ namespace pyro {
         float fuel_dissipation_rate = 1.0f;
         float flames_dissipation{};
         float flames_dissipation_rate         = 1.0f;
+
+        // ============================================================================
+        // Combustion, Extinction, and Shredding
+        // ============================================================================
         float combustion_ignition_temperature = 2600.0f;
         float combustion_prog_combustion      = 0.5f;
         float combustion_fuel_loss            = 0.439999998f;

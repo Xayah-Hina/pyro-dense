@@ -1,7 +1,15 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #include "forces.cuh"
 #include "scene_device.cuh"
 #include <cuda/launch>
 namespace pyro {
+    // ============================================================================
+    // Coarse Velocity and Vorticity
+    // ============================================================================
     struct VelocityReductionParameters {
         Field<Format::half4> velocity_input{};
         Field<Format::half4> reduced_velocity_output{};
@@ -58,6 +66,10 @@ namespace pyro {
         if (any(equal(index, to_int3(0)))) w = to_float3(0.0f);
         store(params.vorticity_output, index, to_float4(w, 0.0f));
     }
+
+    // ============================================================================
+    // Vorticity Confinement
+    // ============================================================================
     static __device__ __forceinline__ uint2 vorticity_confinement_fetch_and_encode(const VorticityConfinementParameters& params, int3 idx) {
         int3 idx2 = clamp(idx, to_int3(1), params.size - 1);
         float3 w  = to_float3(load(params.vorticity_input, idx2));
@@ -180,6 +192,10 @@ namespace pyro {
                     }
                 }
     }
+
+    // ============================================================================
+    // Source Injection Inputs and Emitter Queries
+    // ============================================================================
     struct InjectionParameters {
         SceneQueries queries;
         Field<Format::half4> velocity_input{};
@@ -258,6 +274,10 @@ namespace pyro {
         p += op.previous_pos;
         return (original_p - p);
     }
+
+    // ============================================================================
+    // Voxel Combustion and Extinction
+    // ============================================================================
     static __device__ __forceinline__ float4 inject_emit_voxel_combustion(const InjectionParameters& params, float4 old_voxel, float4 source, float& additional_divergence) {
         float fuel   = max(0.0f, old_voxel.z * params.config.fuel_dissipation_rate - params.config.fuel_dissipation);
         float flames = max(0.0f, old_voxel.w * params.config.flames_dissipation_rate - params.config.flames_dissipation);
@@ -294,6 +314,10 @@ namespace pyro {
         fuel                  = max(fuel, 0.0f);
         return make_float4(smoke, temp, fuel, flames);
     }
+
+    // ============================================================================
+    // Source Injection Kernel
+    // ============================================================================
     template <bool colored_smoke>
     __global__ void inject(InjectionParameters params) {
         int3 index              = to_int3((make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
@@ -307,6 +331,10 @@ namespace pyro {
         float3 findex            = ((to_float3(original_index) + 0.5f)) / float(upscale);
         float3 advected_velocity = to_float3(load(params.velocity_input, index));
         float4 advected_voxel    = (load(params.voxel_input, original_index));
+
+        // ============================================================================
+        // Apply Wind
+        // ============================================================================
         {
             if (params.config.wind_speed + params.config.wind_chaos > 0.0f) {
                 float3 scaled_pos = ((to_float3(index) + 0.45f)) * 0.025f + params.config.wind_direction * params.queries.time * 0.1f;
@@ -318,6 +346,10 @@ namespace pyro {
                 set_swizzle<0, 1, 2>(advected_velocity, (advected_velocity) + (direction * params.dt));
             }
         }
+
+        // ============================================================================
+        // Accumulate Emission and Forces
+        // ============================================================================
         {
             set_swizzle<0, 1, 2>(advected_velocity, (advected_velocity) * (params.config.force_dissipation_rate));
             float4 norms      = to_float4(0.0f);
@@ -381,6 +413,10 @@ namespace pyro {
                 source2 += mix(f2 * params.dt, f2 - (advected_velocity), params.config.force_tightness);
             }
             float4 channel_mask = to_float4(0.0f);
+
+            // ============================================================================
+            // Update Color or Combustion Fields
+            // ============================================================================
             if constexpr (colored_smoke) {
                 float smoke    = max(0.f, advected_voxel.x * params.config.smoke_dissipation_rate - params.config.smoke_dissipation);
                 smoke          = max(smoke + source.x, 0.f);
@@ -394,6 +430,10 @@ namespace pyro {
             }
             set_swizzle<0, 1, 2>(advected_velocity, (advected_velocity) + (source2));
         }
+
+        // ============================================================================
+        // Apply Flame Shredding
+        // ============================================================================
         if constexpr (!colored_smoke) {
             float temperature = advected_voxel.y;
             float flames      = advected_voxel.w;
@@ -414,6 +454,10 @@ namespace pyro {
                 advected_velocity.z = __fmaf_rn(shrink, advected_velocity.z, advected_velocity.z);
             }
         }
+
+        // ============================================================================
+        // Apply Buoyancy and Gravity
+        // ============================================================================
         {
             float smoke_weight    = params.config.smoke_weight;
             float fuel_weight     = params.config.fuel_weight;
@@ -439,6 +483,10 @@ namespace pyro {
             if constexpr (colored_smoke) advected_velocity.z = __fmaf_rn((__fmaf_rn(-smoke, smoke_weight, plus) * overall_gravity) * dt, 60.f, advected_velocity.z);
             else advected_velocity.z = __fmaf_rn(((plus - minus) * overall_gravity) * dt, 60.f, advected_velocity.z);
         }
+
+        // ============================================================================
+        // Apply Volume Mask and Write Fields
+        // ============================================================================
         {
             float mask_intensity = params.config.mask_intensity;
             int3 num_voxels      = params.num_voxels;
@@ -469,6 +517,10 @@ namespace pyro {
             if (((params.config.advection_mode & 2) == 2)) store(params.voxel_output, original_index, advected_voxel);
         }
     }
+
+    // ============================================================================
+    // Source Injection Dispatch
+    // ============================================================================
     void Forces::apply_sources(Grid& grid, const Scene& scene, const SourceConfig& config, float timestep, float time, bool fast_upscaler, ::cuda::stream_ref stream) {
         InjectionParameters params;
         params.velocity_input          = grid.next.velocity;
@@ -496,6 +548,10 @@ namespace pyro {
             else ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 3) / 4)), ::cuda::block_dims<8, 8, 4>()), inject<false>, params);
         }
     }
+
+    // ============================================================================
+    // Vorticity Dispatch
+    // ============================================================================
     void Forces::apply_vorticity(Grid& grid, const VorticityConfig& config, float timestep, ::cuda::stream_ref stream) {
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.velocity_coarse.size.x + 7) / 8, (grid.velocity_coarse.size.y + 7) / 8, (grid.velocity_coarse.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), velocity_reduction, VelocityReductionParameters{grid.next.velocity, grid.velocity_coarse, to_float3(1.f) / to_float3(grid.size)});
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.velocity_coarse.size.x + 7) / 8, (grid.velocity_coarse.size.y + 7) / 8, (grid.velocity_coarse.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), vorticity, VorticityParameters{grid.velocity_coarse, grid.vorticity_coarse});
