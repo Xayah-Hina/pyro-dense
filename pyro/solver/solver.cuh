@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-06
+ * Last Update: 2026-11-06
+ */
+
 #ifndef PYRO_SOLVER_CUH
 #define PYRO_SOLVER_CUH
 #include "advection.cuh"
@@ -11,11 +16,18 @@
 #include <cuda/memory_pool>
 namespace pyro {
     struct Config {
+        // ============================================================================
+        // Time Step and Domain Settings
+        // ============================================================================
         double timestep{1.0 / 60.0};
         int upscale{1};
         bool fast_upscaler{};
         float voxel_size{.5f};
         unsigned int boundary_mask{};
+
+        // ============================================================================
+        // Solver Stage Settings
+        // ============================================================================
         AdvectionConfig advection;
         SourceConfig source;
         DiffusionConfig diffusion;
@@ -24,18 +36,27 @@ namespace pyro {
         OutputConfig output;
     };
     struct Solver {
-        int frame{};
-        double time{};
+        // ============================================================================
+        // CUDA Execution Resources
+        // ============================================================================
         ::cuda::device_ref device;
         ::cuda::device_memory_pool pool;
         ::cuda::stream stream;
+
+        // ============================================================================
+        // Simulation Settings and State
+        // ============================================================================
         Config config;
+        int frame{};
+        double time{};
+
         Grid grid;
         Scene scene;
         Particles particles;
         Pressure pressure;
         Diffusion diffusion;
         std::vector<Vorticles> vorticles;
+
         explicit Solver(int3 size, int pressure_levels = 4, const Config& settings = {});
         Solver(const Solver&)            = delete;
         Solver& operator=(const Solver&) = delete;
