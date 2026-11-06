@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-05
+ */
+
 #include "curve.cuh"
 #include "math.cuh"
 #include <algorithm>

@@ -1,3 +1,8 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-05
+ */
+
 #ifndef PYRO_NODE_CURVE_CUH
 #define PYRO_NODE_CURVE_CUH
 #include <array>
