@@ -1,3 +1,8 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #include "particles.cuh"
 #include "scene_device.cuh"
 #include <algorithm>
@@ -8,6 +13,10 @@
 namespace pyro {
     static __device__ __forceinline__ float particle_mod(float a, float b) { return a - b * floorf(a / b); }
     static __device__ __forceinline__ float3 particle_normalize(float3 a) { return a * rsqrtf(__fmaf_rn(a.z, a.z, __fmaf_rn(a.y, a.y, __fmul_rn(a.x, a.x)))); }
+
+    // ============================================================================
+    // Particle Random Sampling
+    // ============================================================================
     static __device__ __forceinline__ float3 particle_hash(unsigned int q) {
         uint3 n        = make_uint3(q * 1597334673u, q * 3812015801u, q * 2798796415u);
         unsigned int v = n.x ^ n.y ^ n.z;
@@ -68,6 +77,10 @@ namespace pyro {
         spawn_pos            = mix(spawn_pos, to_float3(0.5f), params.config.clumped_size);
         return spawn_pos + spawn_pos_sec * params.config.clumped_size * 0.5f;
     }
+
+    // ============================================================================
+    // Spawn Geometry and Volume Sampling
+    // ============================================================================
     static __device__ __forceinline__ float signed_distance_rounded_box(const ParticleSpawnParameters& params, float3 pos) {
         float3 b = params.config.emission_box_size - to_float3(params.config.emission_box_bevel * (1.4142135623731f));
         float3 d = abs(pos) - b;
@@ -152,6 +165,10 @@ namespace pyro {
         if (sd <= 0.0f) return true;
         return false;
     }
+
+    // ============================================================================
+    // Project Samples onto Spawn Surfaces
+    // ============================================================================
     static __device__ __forceinline__ void spawn_on_surface_rounded_box(const ParticleSpawnParameters& params, float3& spawn_pos) {
         spawn_pos = spawn_pos * (1.5f);
         for (int i = 0; i < 5; i++) {
@@ -232,6 +249,10 @@ namespace pyro {
             spawn_pos -= normal * sd0;
         }
     }
+
+    // ============================================================================
+    // Entangled Spawn Sampling
+    // ============================================================================
     static __device__ __forceinline__ void get_spawned_pos_rounded_box_entangled(const ParticleSpawnParameters& params, float3& spawn_pos, int q, int n, bool& keepit) {
         for (int i = 0; i < (1000); i++) {
             unsigned int base = n / params.config.entangled_count + 777 * i + q;
@@ -287,6 +308,10 @@ namespace pyro {
             }
         }
     }
+
+    // ============================================================================
+    // Particle Spawn Kernel
+    // ============================================================================
     __global__ void spawn_particles_kernel(ParticleSpawnParameters params) {
         int index                 = int(blockIdx.x * blockDim.x + threadIdx.x) * params.config.part_trail_group;
         int first_spawned_dynamic = int(params.config.new_particles_emission_start);
@@ -295,6 +320,10 @@ namespace pyro {
         unsigned int clump_id = index;
         int i_index           = index - first_spawned_dynamic;
         if (i_index < 0) i_index += params.config.pool_size;
+
+        // ============================================================================
+        // Interpolate Emitter Transform History
+        // ============================================================================
         float relative_pos                 = abs(particle_mod(float(i_index) / float(params.config.emission_count), 1.0f));
         float3 spawn_previous_position_adj = mix(params.config.spawn_penultimate_position, params.config.spawn_previous_position, relative_pos);
         float4 spawn_previous_rotation_adj = mix(params.config.spawn_penultimate_rotation, params.config.spawn_previous_rotation, relative_pos);
@@ -313,6 +342,10 @@ namespace pyro {
         per_particle_random1 -= to_float3(0.5f);
         per_particle_random1      = per_particle_random1 * (2.0f);
         float3 velocity_temp      = to_float3(0.0f);
+
+        // ============================================================================
+        // Sample the Emission Pattern
+        // ============================================================================
         float3 clumped_random1    = to_float3(0.0f);
         float3 clumped_random2    = to_float3(0.0f);
         float3 clumped_random2bis = to_float3(0.0f);
@@ -334,6 +367,10 @@ namespace pyro {
         }
         float injected_velocity_magnitude = 0.0f;
         bool keepit                       = true;
+
+        // ============================================================================
+        // Sample the Spawn Geometry
+        // ============================================================================
         {
             switch (params.config.emission_type) {
             case (9):
@@ -718,6 +755,10 @@ namespace pyro {
                 } while (false);
                 break;
             }
+
+            // ============================================================================
+            // Compute Initial Velocity and Filter Emission
+            // ============================================================================
             float3 injected_velocity = (spawn_pos - prev_spawn_pos) * params.config.units_scale;
             float3 jitter            = (per_particle_random4 - to_float3(0.5f)) * 2.0f;
             float jitter_magnitude   = fract((per_particle_random4.x + per_particle_random4.y + per_particle_random4.z) * 15.0f);
@@ -793,6 +834,10 @@ namespace pyro {
             }
             velocity_temp = make_float3(__fmaf_rn(injected_velocity.x, params.config.particles_velocity_transfer, velocity_temp.x), __fmaf_rn(injected_velocity.y, params.config.particles_velocity_transfer, velocity_temp.y), __fmaf_rn(injected_velocity.z, params.config.particles_velocity_transfer, velocity_temp.z));
         }
+
+        // ============================================================================
+        // Initialize Particle Attributes
+        // ============================================================================
         if (params.config.particles_time_rnd > 0.0f) {
             float3 coord        = (spawn_pos - params.config.min_bounds) / (params.config.max_bounds - params.config.min_bounds);
             float4 sim_velocity = sample_linear(params.velocity, coord);
@@ -811,6 +856,10 @@ namespace pyro {
         float4 init_color            = params.config.particles_initial_color;
         pt.velocity_xy               = pack_half(swizzle<0, 1>(velocity_temp));
         pt.velocityz_fuel            = pack_half(make_float2(velocity_temp.z, unpack_half(pt.velocityz_fuel).y));
+
+        // ============================================================================
+        // Sample Initial Temperature and Color
+        // ============================================================================
         {
             float ramp_index = -1;
             switch (params.config.particles_initial_temperature_type) {
@@ -912,6 +961,10 @@ namespace pyro {
         unsigned int groups = (params.config.new_particles_emission_end / params.config.part_trail_group + 256) / 256;
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(groups)), ::cuda::block_dims<256>()), spawn_particles_kernel, params);
     }
+
+    // ============================================================================
+    // Particle Dynamics
+    // ============================================================================
     static __device__ __forceinline__ unsigned int particle_hash_uint(unsigned int q) { return ((q * 1597334673u) ^ (q * 3812015801u)) * 1597334673u; }
     static __device__ __forceinline__ float3 particle_bounce_noise(unsigned int n) {
         n       = (n << 13u) ^ n;
@@ -962,6 +1015,10 @@ namespace pyro {
             physics                     = mass_physics.y;
             float3 velocity_temp        = to_float3(swizzle<0, 1>(unpack_half(pt.velocity_xy)), unpack_half(pt.velocityz_fuel).x);
             float current_lifetime_orig = pt.current_lifetime;
+
+            // ============================================================================
+            // Apply Gravity, Damping, and Scene Forces
+            // ============================================================================
             {
                 float damping      = min(1.f, __fmul_rn(emitter_data.part_velocity_damping, adj_delta_time));
                 velocity_temp      = make_float3(__fmaf_rn(-damping, velocity_temp.x, velocity_temp.x), __fmaf_rn(-damping, velocity_temp.y, velocity_temp.y), __fmaf_rn(-damping, velocity_temp.z, velocity_temp.z));
@@ -981,6 +1038,10 @@ namespace pyro {
                 force_step        = make_float3(__fmaf_rn(-emitter_data.part_tightness, force_step.x, force_step.x), __fmaf_rn(-emitter_data.part_tightness, force_step.y, force_step.y), __fmaf_rn(-emitter_data.part_tightness, force_step.z, force_step.z));
                 velocity_temp += force_step;
                 if (length(swizzle<0, 1, 2>(forces)) > emitter_data.part_unfreeze_min_particles_force) frozen = false;
+
+                // ============================================================================
+                // Resolve Collider Contacts
+                // ============================================================================
                 for (int collider_id = 0; collider_id < params.collider_count; collider_id++) {
                     Collider e               = params.colliders[collider_id];
                     float width              = 0.75f;
@@ -1025,6 +1086,10 @@ namespace pyro {
                         }
                     }
                 }
+
+                // ============================================================================
+                // Integrate Position and Update Age and Size
+                // ============================================================================
                 float3 force_displacement = swizzle<0, 1, 2>(forces) * adj_delta_time * emitter_data.part_tightness * physics * params.config.units_scale;
                 float3 displacement       = make_float3(__fmaf_rn(velocity_temp.x, adj_delta_time, force_displacement.x), __fmaf_rn(velocity_temp.y, adj_delta_time, force_displacement.y), __fmaf_rn(velocity_temp.z, adj_delta_time, force_displacement.z));
                 pt.position += displacement;
@@ -1060,6 +1125,10 @@ namespace pyro {
                     }
                 }
             }
+
+            // ============================================================================
+            // Couple to the Fluid and Handle Domain Boundaries
+            // ============================================================================
             float3 coord             = (pt.position - params.config.min_bounds) / (params.config.max_bounds - params.config.min_bounds);
             float3 relative_position = abs(coord - to_float3(0.5f));
             if ((relative_position.x <= .5f && relative_position.y <= .5f && relative_position.z <= .5f)) {
@@ -1164,6 +1233,10 @@ namespace pyro {
             pt.velocityz_fuel       = pack_half(make_float2(velocity_temp.z, unpack_half(pt.velocityz_fuel).y));
             params.particles[index] = pt;
         }
+
+        // ============================================================================
+        // Update Particle Trails
+        // ============================================================================
         if (params.config.part_trail_group > 1) {
             switch (params.config.part_trail_type) {
             case (0):
@@ -1212,6 +1285,10 @@ namespace pyro {
         unsigned int groups = (params.count / params.config.part_trail_group + 255u) / 256u;
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(groups)), ::cuda::block_dims<256>()), update_particles_kernel, params);
     }
+
+    // ============================================================================
+    // Compact Live Particle Groups
+    // ============================================================================
     __global__ void select_particles_kernel(ParticleCompactionParameters params) {
         __shared__ unsigned int indices[1024];
         __shared__ unsigned int subgroup_counts[32];
@@ -1286,6 +1363,10 @@ namespace pyro {
         ::cuda::launch(stream, config, stage_particles_kernel, params);
         ::cuda::launch(stream, config, commit_particles_kernel, params);
     }
+
+    // ============================================================================
+    // Pack and Scatter Injection Along Particle Paths
+    // ============================================================================
     static __device__ __forceinline__ unsigned int pack_particle_injection(float4 value) {
         int4 bits = make_int4(__float2int_rn(clamp(value.x, -1.f, 1.f) * 127.f), __float2int_rn(clamp(value.y, -1.f, 1.f) * 127.f), __float2int_rn(clamp(value.z, -1.f, 1.f) * 127.f), __float2int_rn(clamp(value.w, -1.f, 1.f) * 127.f));
         return (unsigned(bits.x) & 255u) | ((unsigned(bits.y) & 255u) << 8) | ((unsigned(bits.z) & 255u) << 16) | ((unsigned(bits.w) & 255u) << 24);
@@ -1334,6 +1415,10 @@ namespace pyro {
             accumulation[2 * coordinate + 1] = pack_particle_injection(components);
         }
     }
+
+    // ============================================================================
+    // Apply Injection to Grid Fields
+    // ============================================================================
     template <bool colored_smoke>
     __global__ void apply_particle_injection_kernel(Fields fields, Field<Format::half4> upscaled, const unsigned int* accumulation, int upscale) {
         int3 index = make_int3(blockIdx.x * 8 + threadIdx.x, blockIdx.y * 8 + threadIdx.y, blockIdx.z * 4 + threadIdx.z);
@@ -1392,6 +1477,10 @@ namespace pyro {
             ::cuda::launch(stream, apply, apply_particle_injection_kernel<false>, fields, grid.upscaled_scalars[0], params.accumulation, upscale > 1 ? upscale : 0);
         }
     }
+
+    // ============================================================================
+    // Particle Pool Lifecycle
+    // ============================================================================
     __global__ void initialize_particles_kernel(SimulationParticle* particles, unsigned int first, unsigned int count) {
         unsigned int index = first + blockIdx.x * 256 + threadIdx.x;
         if (index >= count) return;
@@ -1430,6 +1519,10 @@ namespace pyro {
         cudaMemcpy3DAsync(&copy, stream.get());
         stream.sync();
     }
+
+    // ============================================================================
+    // Upload Emitters and Inject Volume
+    // ============================================================================
     void Particles::inject_volume(Grid& grid, const Scene& scene, bool colored_smoke, bool fast_upscaler) {
         if (!enabled) return;
         std::vector<ParticleEmitter> descriptors;
@@ -1445,6 +1538,10 @@ namespace pyro {
     }
     void Particles::advance(Grid& grid, const Scene& scene, float fps, float voxel_size, float time) {
         if (!enabled) return;
+
+        // ============================================================================
+        // Count Births and Reserve Pool Capacity
+        // ============================================================================
         unsigned int group = dynamics.part_trail_group;
         if (capacity > window_size && next_window >= window_count && window_count) {
             unsigned int alive;
@@ -1481,6 +1578,10 @@ namespace pyro {
             capacity = required;
             indices  = ::cuda::make_buffer<unsigned int>(stream, pool.as_ref(), window_size, ::cuda::no_init);
         }
+
+        // ============================================================================
+        // Upload Shapes and Spawn Particles
+        // ============================================================================
         if (shapes.size() > shape_storage.size()) shape_storage = ::cuda::make_buffer<DistanceOp>(stream, pool.as_ref(), shapes.size(), ::cuda::no_init);
         if (!shapes.empty()) ::cuda::copy_bytes(stream, ::cuda::std::span(shapes.data(), shapes.size()), ::cuda::std::span(shape_storage.data(), shapes.size()), {.src_access_order = ::cuda::source_access_order::during_api_call});
         SceneQueries queries;
@@ -1515,6 +1616,10 @@ namespace pyro {
                 first = params.config.new_particles_emission_end;
             }
         }
+
+        // ============================================================================
+        // Compact the Active Pool Window
+        // ============================================================================
         if (capacity > window_size) {
             if (resized || previous_group != group || next_window >= window_count) {
                 next_window    = 0;
@@ -1531,6 +1636,10 @@ namespace pyro {
             cudaMemsetAsync(counters.data() + 1, 0, sizeof(unsigned int), stream.get());
             compact_particles({storage.data(), indices.data(), counters.data(), capacity, 0, capacity, group}, stream);
         }
+
+        // ============================================================================
+        // Advance Dynamics with Scene Inputs
+        // ============================================================================
         ParticleDynamicsParameters params;
         params.config                 = dynamics;
         params.config.min_bounds      = minimum;

@@ -1,8 +1,16 @@
+/*
+ * Last Review: 2026-11-07
+ * Last Update: 2026-11-07
+ */
+
 #ifndef PYRO_PARTICLES_CUH
 #define PYRO_PARTICLES_CUH
 #include "scene.cuh"
 #include <cstdint>
 namespace pyro {
+    // ============================================================================
+    // Packed Particle and Emitter Records
+    // ============================================================================
     struct alignas(16) SimulationParticle {
         float3 position;
         unsigned int size_timeoffset;
@@ -69,6 +77,10 @@ namespace pyro {
     };
     static_assert(sizeof(SimulationParticle) == 96);
     static_assert(sizeof(ParticleEmitter) == 176);
+
+    // ============================================================================
+    // Particle Spawn Configuration
+    // ============================================================================
     struct ParticleSpawnConfig {
         int part_trail_group{1};
         int num_shapes{};
@@ -107,6 +119,10 @@ namespace pyro {
         float particles_inv_noise_frequency{};
         float particles_noise_speed{};
         float reference_velocity{};
+
+        // ============================================================================
+        // Emission Patterns and Shapes
+        // ============================================================================
         int emission_type{};
         int emission_style{};
         int emission_cond{};
@@ -131,6 +147,10 @@ namespace pyro {
         float emission_jitter{};
         bool inject_components{};
         bool emit_frozen{};
+
+        // ============================================================================
+        // Initial Velocity and Collision Response
+        // ============================================================================
         int part_initial_velocity_type{};
         float3 part_cone_direction{};
         bool part_cone_inherited{};
@@ -151,6 +171,10 @@ namespace pyro {
         float particles_friction_min{};
         float particles_friction_max{};
         float particles_occlusion{};
+
+        // ============================================================================
+        // Volume Injection Channels
+        // ============================================================================
         float part_inject_smoke{};
         float part_inject_flames{};
         float part_inject_temperature_min{};
@@ -170,6 +194,10 @@ namespace pyro {
         cudaTextureObject_t gradients{};
         unsigned int gradient_flags{};
     };
+
+    // ============================================================================
+    // Particle Dynamics Configuration and Inputs
+    // ============================================================================
     struct ParticleDynamicsConfig {
         float part_trail_inertia{};
         float part_trail_inverted_ramp{};
@@ -199,6 +227,10 @@ namespace pyro {
         Field<Format::half4> velocity;
         Field<Format::float1> curves;
     };
+
+    // ============================================================================
+    // Compaction and Volume Injection Parameters
+    // ============================================================================
     struct ParticleCompactionParameters {
         SimulationParticle* particles{};
         unsigned int* indices{};
@@ -219,6 +251,10 @@ namespace pyro {
         bool colored_smoke{};
         Field<Format::float1> curves;
     };
+
+    // ============================================================================
+    // Particle Sources and Runtime State
+    // ============================================================================
     struct ParticleSource {
         ParticleSpawnConfig spawn;
         ParticleEmitter physics{};
@@ -249,6 +285,10 @@ namespace pyro {
         std::vector<DistanceOp> shapes;
         Field<Format::float4> gradients;
         unsigned int gradient_flags{};
+
+        // ============================================================================
+        // Particle Pool and Device Buffers
+        // ============================================================================
         unsigned int capacity{};
         unsigned int window_size{65536};
         unsigned int window_count{};
