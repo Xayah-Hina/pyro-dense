@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-07
  */
 
 #ifndef PYRO_GRID_DEVICE_CUH
@@ -12,6 +12,10 @@ namespace pyro {
     __device__ inline float4 load(Field<format> field, int3 index) {
         if constexpr (format == Format::half1 || format == Format::float1) return make_float4(tex3D<float>(field.point, index.x + .5f, index.y + .5f, index.z + .5f), 0, 0, 1);
         return tex3D<float4>(field.point, index.x + .5f, index.y + .5f, index.z + .5f);
+    }
+    template <Format format>
+    __device__ __forceinline__ float4 load_clamped(Field<format> field, int3 index) {
+        return load(field, clamp(index, to_int3(0), field.size - 1));
     }
     template <Format format>
     __device__ inline uint4 load_uint(Field<format> field, int3 index) {
