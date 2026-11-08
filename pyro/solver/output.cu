@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-08
  */
 
 #include "output.cuh"
@@ -22,9 +22,15 @@ namespace pyro {
 
     // ============================================================================
     // Output Mask Shape Queries
+    // The shape stack returns a signed distance in base-grid units.
     // ============================================================================
     static __device__ const Matrix3 mask_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
     static __device__ __forceinline__ float mask_signed_distance_distance_op(const OutputParameters& params, float3 p, DistanceOp op, float3& extra_speed) {
+        // ============================================================================
+        // Evaluate an Output Mask Primitive
+        // Transform analytic shapes into local space. Particle-derived distances use grid space.
+        // Scale the final distance back into grid units.
+        // ============================================================================
         extra_speed = to_float3(0.0f);
         float4 size = make_float4(op.params[0], op.params[1], op.params[2], op.params[3]);
         if ((op.type != 13) && (op.type != 14) && (op.type != 17)) {
@@ -128,6 +134,10 @@ namespace pyro {
         return dist * op.scale;
     }
     static __device__ __forceinline__ float mask_get_masks_mask_noramp(const OutputParameters& params, float3 p, int start_shapes, int num_shapes) {
+        // ============================================================================
+        // Reduce the Mask Shape Stack
+        // Primitives push a distance. Modifiers update the top entry. Blends reduce the top two entries.
+        // ============================================================================
         float3 extra_speed;
         float stack_dist[2];
         unsigned int stack_len = 0;
@@ -159,6 +169,7 @@ namespace pyro {
 
     // ============================================================================
     // Noise Modulation
+    // Evaluate each octave through its curve, then multiply the centered octave factors.
     // ============================================================================
     static __device__ __forceinline__ float mask_get_noise_at(const OutputParameters& params, float3 uvw, int3 index, int i) {
         float3 uvwadv      = to_float3(0.0f);
@@ -169,6 +180,12 @@ namespace pyro {
         int octaves        = component(params.config.modulation_noise_octaves, i);
         float phase        = 1.0f;
         float noise        = 1.0f;
+
+        // ============================================================================
+        // Compose Noise Octaves
+        // noise *= 1 + amplitude * (2 * curve(sample) - 1), starting at 1.
+        // Rotate and translate the sample coordinates between octaves. Scale frequency and amplitude independently.
+        // ============================================================================
         for (float oi = 0; oi < octaves; oi++) {
             coordinates     = mask_random_helper_rotation * coordinates;
             float new_value = noise_in4_d_out1_d(to_float4(coordinates * frequency * component(params.config.modulation_noise_size, i), (time_offset + params.time_in_seconds * phase) * component(params.config.modulation_noise_speed, i) * frequency), false);
@@ -186,8 +203,13 @@ namespace pyro {
 
     // ============================================================================
     // Tricubic Upscaling
+    // Evaluate a separable cubic B-spline using two trilinear sample positions per axis.
     // ============================================================================
     __device__ __forceinline__ float4 mask_sample_tricubic(Field<Format::half4> field, float3 uvw, float3 resolution) {
+        // ============================================================================
+        // Locate the Spline Stencil
+        // grid = uvw * resolution - 0.5. The four texels per axis are floor(grid) + {-1, 0, 1, 2}.
+        // ============================================================================
         float3 inverse     = 1.f / resolution;
         float3 grid        = make_float3(__fmaf_rn(uvw.x, resolution.x, -.5f), __fmaf_rn(uvw.y, resolution.y, -.5f), __fmaf_rn(uvw.z, resolution.z, -.5f));
         float3 index       = floor(grid);
@@ -195,6 +217,15 @@ namespace pyro {
         float3 one         = 1.f - fraction;
         float3 one_squared = one * one;
         float3 squared     = fraction * fraction;
+
+        // ============================================================================
+        // Combine Adjacent Spline Weights
+        // For t = fraction and u = 1 - t, the weights in increasing texel order are:
+        // w0 = u^3 / 6, w1 = 2/3 - t^2 * (2 - t) / 2.
+        // w2 = 2/3 - u^2 * (2 - u) / 2, w3 = t^3 / 6.
+        // g0 = w0 + w1 and g1 = w2 + w3.
+        // h0 = index - 0.5 + w1 / g0 and h1 = index + 1.5 + w3 / g1 in texture space.
+        // ============================================================================
         float3 g0, g1, h0, h1;
 #pragma unroll
         for (int i = 0; i < 3; ++i) {
@@ -205,6 +236,11 @@ namespace pyro {
             component(h0, i) = __fadd_rn(__fmaf_rn(w1, native_reciprocal(component(g0, i)), component(index, i)), -.5f);
             component(h1, i) = __fadd_rn(__fmaf_rn(w3, native_reciprocal(component(g1, i)), component(index, i)), 1.5f);
         }
+
+        // ============================================================================
+        // Recombine the Eight Trilinear Samples
+        // Sample all combinations of h0 and h1, then blend along Y, X, and Z using g0 and g1.
+        // ============================================================================
         float4 v000 = sample_linear(field, h0 * inverse);
         float4 v111 = sample_linear(field, h1 * inverse);
         float4 v100 = sample_linear(field, make_float3(h1.x, h0.y, h0.z) * inverse);
@@ -224,6 +260,7 @@ namespace pyro {
 
     // ============================================================================
     // Volume Output Kernel
+    // Read a scalar sample, apply the selected filter and ordered modulation, then write the display field.
     // ============================================================================
     template <bool fast_upscaling>
     __global__ void mask(OutputParameters params) {
@@ -232,6 +269,11 @@ namespace pyro {
         int3 index                  = to_int3((make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
         float3 uvw;
         float4 val;
+
+        // ============================================================================
+        // Choose the Scalar Sampling Grid
+        // Fast upscaling reconstructs from the base field. The regular path reads the supplied grid directly.
+        // ============================================================================
         if constexpr (fast_upscaling) {
             volume_size *= params.upscale;
             uvw = (to_float3(index) + .5f * params.upscale) / volume_size;
@@ -247,6 +289,8 @@ namespace pyro {
 
         // ============================================================================
         // Motion Blur
+        // Sample eight pairs along opposite velocity offsets plus the center.
+        // Blend the box, neighbor maximum, and Gaussian responses in that order.
         // ============================================================================
         case 1:
             {
@@ -274,6 +318,8 @@ namespace pyro {
 
         // ============================================================================
         // Sharpening
+        // Blend toward a normalized blur and clamp to zero. A negative blend weight sharpens.
+        // Fast upscaling uses a 27-tap stencil. The regular path uses six off-axis taps and the center.
         // ============================================================================
         case 2:
             if constexpr (fast_upscaling) {
@@ -326,6 +372,8 @@ namespace pyro {
 
         // ============================================================================
         // Dilation
+        // Take a per-channel neighborhood maximum and blend it with the center value.
+        // The regular path attenuates farther taps according to softness.
         // ============================================================================
         case 3:
             {
@@ -372,6 +420,8 @@ namespace pyro {
 
         // ============================================================================
         // Build Border and Shape Masks
+        // Multiply six linear face ramps and raise the result to border_mask_ramp.
+        // The separate shape mask maps signed distance from +10 to -10 onto [0, 1].
         // ============================================================================
         float4 mask = to_float4(1.0f);
         {
@@ -405,10 +455,15 @@ namespace pyro {
 
         // ============================================================================
         // Modulate Output Channels
+        // Mask and source inputs may read the current value, the value before modulation, or the unfiltered sample.
         // ============================================================================
         float velocity_magnitude  = 0.0f;
         float vorticity_magnitude = 0.0f;
         if (params.config.modulation_count > 0) {
+            // ============================================================================
+            // Measure Speed and Vorticity
+            // Speed is |velocity|. Vorticity is half the norm of the curl built from opposite-neighbor differences.
+            // ============================================================================
             float4 full_velocity = sample_linear(params.velocity_input, uvw);
             velocity_magnitude   = length(to_float3(full_velocity));
             float3 dx            = to_float3(sample_offset(params.velocity_input, uvw, make_int3(+1, 0, 0))) - to_float3(sample_offset(params.velocity_input, uvw, make_int3(-1, 0, 0)));
@@ -447,6 +502,11 @@ namespace pyro {
             case 16: masking = modulation_mask; break;
             case 17: masking = noise; break;
             }
+
+            // ============================================================================
+            // Normalize and Remap the Mask
+            // Map the configured range onto [0, 1], then evaluate the mask curve.
+            // ============================================================================
             masking = clamp((masking - component(params.config.modulation_mask_min, i_2)) / (component(params.config.modulation_mask_max, i_2) - component(params.config.modulation_mask_min, i_2)), 0.0f, 1.0f);
             masking = mask_2 == 0 ? 1.0f : sample_curve(params.curves_texture, masking, component(params.config.modulation_mask_ramp, i_2));
             switch (source) {
@@ -469,6 +529,12 @@ namespace pyro {
             case 16: modulation = noise; break;
             case 17: modulation = constant_amplitude; break;
             }
+
+            // ============================================================================
+            // Remap the Source and Blend Its Target
+            // Remap the source through its curve and intensity range, then apply the target operation.
+            // val = mix(before_val, modified_val, masking), using the remapped target mask.
+            // ============================================================================
             modulation        = clamp((modulation - component(params.config.modulation_source_min, i_2)) / (component(params.config.modulation_source_max, i_2) - component(params.config.modulation_source_min, i_2)), 0.0f, 1.0f);
             float base_value  = sample_curve(params.curves_texture, modulation, component(params.config.modulation_source_ramp, i_2));
             modulation        = next_modulation * base_value;
@@ -514,6 +580,7 @@ namespace pyro {
 
         // ============================================================================
         // Scale Densities and Write Output
+        // Apply per-channel scale and minimum, then mask the result or show the mask as smoke.
         // ============================================================================
         val   = max(to_float4(0.0f), val);
         val.x = clamp(val.x * params.config.smoke_density_scale - params.config.smoke_density_min, 0.0f, params.config.smoke_density_clamp);
@@ -530,6 +597,8 @@ namespace pyro {
 
     // ============================================================================
     // Dispatch Base and Upscaled Output
+    // Write output into the alternate scalar fields so display processing stays separate from solver state.
+    // Fast upscaling reads base scalars again for the high-resolution output.
     // ============================================================================
     void ScalarOutput::finalize(Grid& grid, const Scene& scene, const OutputConfig& config, Field<Format::half4> velocity, float frames_per_second, float time, bool fast_upscaler, ::cuda::stream_ref stream) {
         OutputParameters params;

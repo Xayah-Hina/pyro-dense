@@ -1,15 +1,12 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-08
  */
 
 #include "collision.cuh"
 #include "scene_device.cuh"
 #include <cuda/launch>
 namespace pyro {
-    // ============================================================================
-    // Collision Kernel Parameters
-    // ============================================================================
     struct WorkgroupCollisionParameters {
         Field<Format::word_uint> wg_collision_mask_8_output{};
         Field<Format::word_uint> wg_collision_mask_16_output{};
@@ -51,11 +48,13 @@ namespace pyro {
         float fudge = 0.860000014f;
     };
 
-    // ============================================================================
-    // Workgroup and Tile Collision Masks
-    // ============================================================================
     static __device__ const Matrix3 workgroup_collision_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
     static __device__ __forceinline__ float workgroup_collision_signed_distance_distance_op(const WorkgroupCollisionParameters& params, float3 p, DistanceOp op, float3& extra_speed) {
+        // ============================================================================
+        // Evaluate Coarse Shape Distance
+        // Transform analytic shapes to local space and scale the distance back to grid units.
+        // Particle-derived shapes already use grid coordinates.
+        // ============================================================================
         extra_speed = to_float3(0.0f);
         float4 size = make_float4(op.params[0], op.params[1], op.params[2], op.params[3]);
         if ((op.type != 13) && (op.type != 14) && (op.type != 17)) {
@@ -135,6 +134,11 @@ namespace pyro {
                 extra_speed = qrot(extra_speed, op.rot);
             }
         } else if (op.type == 15) {
+            // ============================================================================
+            // Accumulate Coarse Distance Noise
+            // Sum centered noise across octaves, multiplying frequency by lacunarity and amplitude by gain.
+            // Each octave rotates the point and shifts the animation phase.
+            // ============================================================================
             unsigned int packed_float = __float_as_uint(op.params[0]);
             unsigned int seed         = packed_float & 0xFFFF;
             unsigned int octaves      = (packed_float >> 24);
@@ -159,6 +163,11 @@ namespace pyro {
         return dist * op.scale;
     }
     static __device__ __forceinline__ float workgroup_collision_get_collider_mask(const WorkgroupCollisionParameters& params, float3 p, int col_id) {
+        // ============================================================================
+        // Reduce the Coarse Collider Shape Stack
+        // Push primitive distances, replace the top entry for modifiers, and combine pairs for blends.
+        // The integer stack stores the FP32 distance bit patterns.
+        // ============================================================================
         float3 extra_speed;
         Collider e = params.collider[col_id];
         unsigned int stack_dist[8];
@@ -187,6 +196,10 @@ namespace pyro {
         return __uint_as_float(stack_dist[0]);
     }
     static __device__ __forceinline__ float workgroup_collision_min_dist_to_colliders(const WorkgroupCollisionParameters& params, float3 p) {
+        // ============================================================================
+        // Find the Nearest Coarse Obstacle
+        // Take the minimum signed distance to enabled domain planes and volume colliders.
+        // ============================================================================
         float min_dist = 1.0e9f;
         if (params.bbox_collision_mask != 0) {
             if ((params.bbox_collision_mask & 1) != 0) min_dist = min(min_dist, p.z - 0.5f);
@@ -205,6 +218,11 @@ namespace pyro {
         return min_dist;
     }
     __global__ void workgroup_collision(WorkgroupCollisionParameters params) {
+        // ============================================================================
+        // Mark Active Collision Groups
+        // Sample at 8 * gid + 4. A distance <= 8 enables the group.
+        // Pack each group's flag into its parent 16-cell tile at bit x + 2 * y + 4 * z.
+        // ============================================================================
         int3 gid   = to_int3((make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
         int3 size2 = params.wg_collision_mask_8_output.size;
         if (any(greater_equal(gid, size2))) return;
@@ -217,11 +235,13 @@ namespace pyro {
         }
     }
 
-    // ============================================================================
-    // Voxel Collider Distance and Motion
-    // ============================================================================
     static __device__ const Matrix3 prepare_collision_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
     static __device__ __forceinline__ float prepare_collision_signed_distance_distance_op(const PrepareCollisionParameters& params, float3 p, DistanceOp op, float3& extra_speed) {
+        // ============================================================================
+        // Evaluate Fine Shape Distance and Motion
+        // Evaluate analytic shapes in local space. Particle-derived shapes stay in grid space.
+        // Selected shapes also return procedural or particle motion.
+        // ============================================================================
         extra_speed = to_float3(0.0f);
         float4 size = make_float4(op.params[0], op.params[1], op.params[2], op.params[3]);
         if ((op.type != 13) && (op.type != 14) && (op.type != 17)) {
@@ -301,6 +321,10 @@ namespace pyro {
                 extra_speed = qrot(extra_speed, op.rot);
             }
         } else if (op.type == 15) {
+            // ============================================================================
+            // Accumulate Fine Distance Noise
+            // Octave amplitude and frequency follow gain and lacunarity. Bias offsets the signed distance.
+            // ============================================================================
             unsigned int packed_float = __float_as_uint(op.params[0]);
             unsigned int seed         = packed_float & 0xFFFF;
             unsigned int octaves      = (packed_float >> 24);
@@ -325,6 +349,11 @@ namespace pyro {
         return dist * op.scale;
     }
     static __device__ __forceinline__ float prepare_collision_get_collider_mask_closest(const PrepareCollisionParameters& params, float3 p, int col_id, int& closest, float3& extra_speed, unsigned int (&shared_stack_dist)[512][8]) {
+        // ============================================================================
+        // Track Distance and Shape Identity
+        // Each thread owns a stack of packed half-precision (distance, shape ID) pairs.
+        // Keep the winning shape ID through blends so motion can be evaluated for that shape.
+        // ============================================================================
         extra_speed            = to_float3(0.0f);
         Collider e             = params.collider[col_id];
         closest                = e.start_shapes;
@@ -365,6 +394,11 @@ namespace pyro {
         return dist_all;
     }
     static __device__ __forceinline__ float3 prepare_collision_get_collider_velocity(const PrepareCollisionParameters& params, float3 p, int emit_id, int shape_id) {
+        // ============================================================================
+        // Recover Collider Displacement
+        // Undo the current pose and apply the previous pose to the same local point.
+        // The difference is motion over one step, converted to a velocity when the mask is written.
+        // ============================================================================
         DistanceOp op = params.ops_collide[shape_id];
         if (!op.is_moving) return to_float3(0.0f);
         float3 spd        = to_float3(0.0f);
@@ -379,6 +413,11 @@ namespace pyro {
     }
     static __device__ __forceinline__ uint2 prepare_collision_encode(float4 v) { return make_uint2(pack_half(to_float2(v)), pack_half(swizzle<2, 3>(v))); }
     static __device__ __forceinline__ uint2 prepare_collision_process_collision_voxel(const PrepareCollisionParameters& params, float3 p, unsigned int (&shared_stack_dist)[512][8]) {
+        // ============================================================================
+        // Gather Corner Contacts
+        // Count every volume collider with distance < 0.5.
+        // Pack the sum of transferred motion in xyz and the number of contacts in w.
+        // ============================================================================
         int num_colliding = 0;
         float3 v          = to_float3(0.0f);
         for (int collider_id = 0; collider_id < params.collider_count; collider_id++) {
@@ -401,6 +440,7 @@ namespace pyro {
 
     // ============================================================================
     // Voxel Collision Preparation
+    // Inactive groups write an all-fluid mask and skip distance evaluation.
     // ============================================================================
     __global__ void prepare_collision_kernel(PrepareCollisionParameters params) {
         __shared__ unsigned int shared_stack_dist[512][8];
@@ -415,6 +455,8 @@ namespace pyro {
 
         // ============================================================================
         // Stage Collider Samples in Shared Memory
+        // Sample the 8-cell tile and its positive faces, edges, and corner in a 9 x 9 x 9 array.
+        // Synchronize before each cell reads its eight corner samples.
         // ============================================================================
         int3 lid   = to_int3((make_uint3(threadIdx.x, threadIdx.y, threadIdx.z)));
         int lindex = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
@@ -433,6 +475,8 @@ namespace pyro {
 
         // ============================================================================
         // Assemble Corner Masks and Collider Velocity
+        // Bit x + 2 * y + 4 * z is cleared when the corresponding corner has a contact.
+        // Average corner motion with q.w as the weight, then multiply by reciprocal_timestep / 100.
         // ============================================================================
         {
             float4 q000       = prepare_collision_decode(lid + make_int3(+0, +0, 0), shared_collision);
@@ -494,6 +538,8 @@ namespace pyro {
 
     // ============================================================================
     // Domain Boundary Masks
+    // Clear the corner bits on the closed side of the selected face.
+    // The finest level also zeros velocity on that face.
     // ============================================================================
     __global__ void collision_boundaries(CollisionBoundariesParameters params) {
         int2 gid     = to_int2(to_uint2(make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
@@ -510,6 +556,7 @@ namespace pyro {
 
     // ============================================================================
     // Scalar Extrapolation Near Colliders
+    // Copy fully fluid cells through. The collision grid remains at base resolution when scalars are upscaled.
     // ============================================================================
     __global__ void extrapolate(ExtrapolateParameters params) {
         int3 gid                       = to_int3((make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
@@ -524,6 +571,12 @@ namespace pyro {
             store(params.voxel_output, gid, initial_voxel_data);
             return;
         }
+
+        // ============================================================================
+        // Extrapolate from Fluid Neighbors
+        // Sum the 3 x 3 x 3 samples whose corner mask is 255.
+        // Divide by mix(27, max(fluid_neighbor_count, 0.001), fudge).
+        // ============================================================================
         float w           = 0.0f;
         float4 voxel_data = to_float4(0.0f);
         for (int k = -1; k <= 1; k++)
@@ -538,6 +591,10 @@ namespace pyro {
         store(params.voxel_output, gid, voxel_data);
     }
     void Collision::extrapolate_scalars(Grid& grid, Field<Format::byte_uint> obstacles, float collider_removal_amplifier, ::cuda::stream_ref stream) {
+        // ============================================================================
+        // Prepare Scalar Inputs for Advection
+        // Write base and optional upscaled extrapolation to their alternate fields.
+        // ============================================================================
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), extrapolate, ExtrapolateParameters{grid.state.scalars, obstacles, grid.collision_groups, grid.next.scalars, 1, collider_removal_amplifier});
         if (grid.upscale > 1) {
             auto size = grid.upscaled_scalars[0].size;
@@ -545,12 +602,10 @@ namespace pyro {
         }
     }
 
-    // ============================================================================
-    // Collision Preparation Dispatch
-    // ============================================================================
     void Collision::prepare(Grid& grid, std::span<PressureLevel> levels, const Scene& scene, float reciprocal_timestep, unsigned int boundary_mask, float time, ::cuda::stream_ref stream) {
         // ============================================================================
         // Build Workgroup and Tile Masks
+        // Clear the packed flags before the coarse collision pass sets active bits.
         // ============================================================================
         clear_field(grid.collision_groups, make_float4(0, 0, 0, 0), stream);
         clear_field(grid.collision_tiles, make_float4(0, 0, 0, 0), stream);
@@ -568,6 +623,7 @@ namespace pyro {
 
         // ============================================================================
         // Resolve Voxel Collisions
+        // Write the fine pressure obstacles and impose collider motion on grid.next.velocity.
         // ============================================================================
         PrepareCollisionParameters params;
         params.wg_collision_mask_input = grid.collision_groups;
@@ -583,6 +639,7 @@ namespace pyro {
 
         // ============================================================================
         // Apply Domain Boundaries Across Pressure Levels
+        // Start coarse masks as all fluid, then close the configured faces on every level.
         // ============================================================================
         for (int level = 0; level < static_cast<int>(levels.size()); ++level) {
             if (level) clear_field(levels[level].obstacles, make_float4(255, 255, 255, 255), stream);

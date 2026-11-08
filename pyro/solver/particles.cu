@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-08
  */
 
 #include "particles.cuh"
@@ -16,17 +16,33 @@ namespace pyro {
 
     // ============================================================================
     // Particle Random Sampling
+    // Use particle-index hashes for independent samples and interpolate group hashes for coherent emission.
     // ============================================================================
     static __device__ __forceinline__ float3 particle_hash(unsigned int q) {
+        // ============================================================================
+        // Hash One Index into Three Channels
+        // Mix the index with three multipliers and XOR their low 32 bits.
+        // Remix the combined value and scale each unsigned channel to [0, 1].
+        // ============================================================================
         uint3 n        = make_uint3(q * 1597334673u, q * 3812015801u, q * 2798796415u);
         unsigned int v = n.x ^ n.y ^ n.z;
         return make_float3(float(v * 1597334673u), float(v * 3812015801u), float(v * 2798796415u)) * (1.f / float(0xffffffffu));
     }
     static __device__ __forceinline__ float3 particle_noise_hash(float3 p) {
+        // ============================================================================
+        // Hash One Lattice Point
+        // Each channel uses fract(sin(dot(p, seed)) * 43758.5453123).
+        // ============================================================================
         p = make_float3(dot(p, make_float3(127.1f, 311.7f, 74.7f)), dot(p, make_float3(269.5f, 183.3f, 246.1f)), dot(p, make_float3(113.5f, 271.9f, 124.6f)));
         return fract(sin(p) * 43758.5453123f);
     }
     static __device__ __forceinline__ float3 particle_noise(float3 x) {
+        // ============================================================================
+        // Interpolate Lattice Noise
+        // p = floor(x), f = fract(x)^2 * (3 - 2 * fract(x)) componentwise.
+        // Remap the hashes to [-1, 1], then blend along X, Y, and Z.
+        // The positive-Z blends both start at h011. Their other endpoints are h101 and h111.
+        // ============================================================================
         float3 p = floor(x), f = fract(x);
         f           = f * f * (3.f - 2.f * f);
         float4 h000 = to_float4(particle_noise_hash(p), 0.f);
@@ -53,6 +69,11 @@ namespace pyro {
         return to_float3(result);
     }
     static __device__ __forceinline__ float3 catmull_rom_spline(float x, float3 v0, float3 v1, float3 v2, float3 v3) {
+        // ============================================================================
+        // Evaluate the Catmull-Rom Segment
+        // Interpolate from v1 to v2, with endpoint tangents (v2 - v0) / 2 and (v3 - v1) / 2.
+        // Evaluate the cubic in Horner form: ((c4 * x + c3) * x + c2) * x + c1.
+        // ============================================================================
         float3 c1, c2, c3, c4;
         c1 = (1.0f) * v1;
         c2 = (-0.5f) * v0 + (0.5f) * v2;
@@ -61,6 +82,11 @@ namespace pyro {
         return (((c4 * x + c3) * x + c2) * x + c1);
     }
     static __device__ __forceinline__ float3 continuous_hash(unsigned int n, int group) {
+        // ============================================================================
+        // Interpolate Across Emission Groups
+        // Use four consecutive group hashes as control points.
+        // The sample parameter is (n % group) / group.
+        // ============================================================================
         unsigned int base = n / group;
         float sub_pos     = float(n % group) / float(group);
         float3 spawn_posa = particle_hash(base);
@@ -70,6 +96,11 @@ namespace pyro {
         return catmull_rom_spline(sub_pos, spawn_posa, spawn_posb, spawn_posc, spawn_posd);
     }
     static __device__ __forceinline__ float3 clump_hash(const ParticleSpawnParameters& params, unsigned int n, int group, unsigned int& clump_id) {
+        // ============================================================================
+        // Sample Around a Shared Clump Center
+        // Hash n / group for the center and n for the direction.
+        // Pull the center toward 0.5, then offset by clumped_size / 2.
+        // ============================================================================
         unsigned int base    = n / group;
         clump_id             = base;
         float3 spawn_pos     = particle_hash(base);
@@ -80,13 +111,24 @@ namespace pyro {
 
     // ============================================================================
     // Spawn Geometry and Volume Sampling
+    // For the rejection paths, map a unit-cube sample to a shape-specific region and accept signed distance <= 0.
     // ============================================================================
     static __device__ __forceinline__ float signed_distance_rounded_box(const ParticleSpawnParameters& params, float3 pos) {
+        // ============================================================================
+        // Compute Rounded-Box Distance
+        // d = abs(pos) - adjusted_half_size.
+        // Add the outside norm and the inside face distance, then subtract twice the bevel.
+        // ============================================================================
         float3 b = params.config.emission_box_size - to_float3(params.config.emission_box_bevel * (1.4142135623731f));
         float3 d = abs(pos) - b;
         return length(max(d, 0.0f)) + min(max(d.x, max(d.y, d.z)), 0.0f) - 2 * params.config.emission_box_bevel;
     }
     static __device__ __forceinline__ float signed_distance_capsule_particles(const ParticleSpawnParameters& params, float3 pos, float offset_z = 0.f) {
+        // ============================================================================
+        // Measure Distance to a Capsule Segment
+        // h = clamp(dot(pa, ba) / dot(ba, ba), 0, 1).
+        // The distance is |pa - h * ba| - r. offset_z shifts the query for surface gradients.
+        // ============================================================================
         float3 a  = make_float3(0, 0, -0.5f * params.config.emission_box_size.x);
         float3 b  = make_float3(0, 0, 0.5f * params.config.emission_box_size.x);
         float r   = params.config.emission_box_size.y;
@@ -96,10 +138,20 @@ namespace pyro {
         return length(delta) - r;
     }
     static __device__ __forceinline__ float signed_distance_rounded_cylinder(const ParticleSpawnParameters& params, float3 pos) {
+        // ============================================================================
+        // Compute Rounded-Cylinder Distance
+        // Reduce to radial distance and height. Evaluate a box distance in that plane and subtract the bevel.
+        // ============================================================================
         float2 d = abs(make_float2(length(swizzle<0, 1>(pos)), pos.z)) - (swizzle<0, 1>(params.config.emission_box_size) - params.config.emission_box_size.z);
         return min(max(d.x, d.y), 0.0f) + length(max(d, 0.0f)) - params.config.emission_box_size.z;
     }
     static __device__ __forceinline__ float signed_distance_cone(const ParticleSpawnParameters& params, float3 pos) {
+        // ============================================================================
+        // Compare Cone Cap and Flank Distances
+        // Work in the (radial distance, Z) cross-section.
+        // ca points from the nearest cap point. cb points from the nearest point on the sloping segment.
+        // Take the shorter norm, with a negative sign inside both the flank and cap bounds.
+        // ============================================================================
         float r1  = params.config.emission_box_size.x;
         float r2  = params.config.emission_box_size.y;
         float h   = params.config.emission_box_size.z;
@@ -112,6 +164,11 @@ namespace pyro {
         return s * sqrtf(min(dot(ca, ca), dot(cb, cb)));
     }
     static __device__ __forceinline__ float signed_distance_cone_rounded(const ParticleSpawnParameters& params, float3 pos) {
+        // ============================================================================
+        // Choose the Rounded-Cone Surface
+        // Project the query onto the flank tangent (-b, a).
+        // k selects the lower sphere, upper sphere, or the tangent flank between them.
+        // ============================================================================
         float r1 = params.config.emission_box_size.x;
         float r2 = params.config.emission_box_size.y;
         float h  = params.config.emission_box_size.z;
@@ -168,6 +225,8 @@ namespace pyro {
 
     // ============================================================================
     // Project Samples onto Spawn Surfaces
+    // Start at 1.5 * spawn_pos. For five iterations compute the centered distance differences at +/-0.25.
+    // Normalize that gradient and apply spawn_pos -= normal * signed_distance.
     // ============================================================================
     static __device__ __forceinline__ void spawn_on_surface_rounded_box(const ParticleSpawnParameters& params, float3& spawn_pos) {
         spawn_pos = spawn_pos * (1.5f);
@@ -252,6 +311,8 @@ namespace pyro {
 
     // ============================================================================
     // Entangled Spawn Sampling
+    // For each control point q, try n / entangled_count + 777 * i + q until a sample passes the shape test.
+    // Return the accepted random coordinates so the caller can interpolate them before mapping into the shape.
     // ============================================================================
     static __device__ __forceinline__ void get_spawned_pos_rounded_box_entangled(const ParticleSpawnParameters& params, float3& spawn_pos, int q, int n, bool& keepit) {
         for (int i = 0; i < (1000); i++) {
@@ -311,6 +372,7 @@ namespace pyro {
 
     // ============================================================================
     // Particle Spawn Kernel
+    // One thread initializes a leader and its contiguous trail slots within the emitter's spawn interval.
     // ============================================================================
     __global__ void spawn_particles_kernel(ParticleSpawnParameters params) {
         int index                 = int(blockIdx.x * blockDim.x + threadIdx.x) * params.config.part_trail_group;
@@ -323,6 +385,8 @@ namespace pyro {
 
         // ============================================================================
         // Interpolate Emitter Transform History
+        // Use the particle's fractional position in the emission batch to interpolate both pose intervals.
+        // The two poses give the same sample's current and previous positions for inherited motion.
         // ============================================================================
         float relative_pos                 = abs(particle_mod(float(i_index) / float(params.config.emission_count), 1.0f));
         float3 spawn_previous_position_adj = mix(params.config.spawn_penultimate_position, params.config.spawn_previous_position, relative_pos);
@@ -345,6 +409,7 @@ namespace pyro {
 
         // ============================================================================
         // Sample the Emission Pattern
+        // Select independent hashes with coherent noise, a continuous spline, or clumped samples.
         // ============================================================================
         float3 clumped_random1    = to_float3(0.0f);
         float3 clumped_random2    = to_float3(0.0f);
@@ -370,6 +435,7 @@ namespace pyro {
 
         // ============================================================================
         // Sample the Spawn Geometry
+        // Generate a local point from the selected distribution, then apply the two interpolated poses.
         // ============================================================================
         {
             switch (params.config.emission_type) {
@@ -384,6 +450,10 @@ namespace pyro {
                 break;
             case (1):
                 {
+                    // ============================================================================
+                    // Sample the Box Interior or Faces
+                    // Map each component to [-1, 1]. On the surface path, snap the dominant component to its signed face.
+                    // ============================================================================
                     spawn_pos = (clumped_random1 - to_float3(0.5f)) * 2.0f;
                     if (params.config.emission_surface) {
                         float3 abs_spawn_pos = abs(spawn_pos);
@@ -398,6 +468,10 @@ namespace pyro {
                 break;
             case (2):
                 {
+                    // ============================================================================
+                    // Sample a Spherical Direction and Radius
+                    // Normalize the centered random vector. Scale the direction by U^0.33 for the volume path.
+                    // ============================================================================
                     spawn_pos       = (clumped_random1 - to_float3(0.5f));
                     float3 norm_pos = particle_normalize(spawn_pos);
                     if (!params.config.emission_surface) norm_pos = norm_pos * (powf(clumped_random2.x, 0.33f));
@@ -409,6 +483,10 @@ namespace pyro {
                 break;
             case (3):
                 {
+                    // ============================================================================
+                    // Scale a Radial Sample into an Ellipsoid
+                    // Apply the three ellipsoid radii independently after the direction and radius are chosen.
+                    // ============================================================================
                     spawn_pos       = (clumped_random1 - to_float3(0.5f));
                     float3 norm_pos = particle_normalize(spawn_pos);
                     if (!params.config.emission_surface) norm_pos = norm_pos * (powf(clumped_random2.x, 0.33f));
@@ -420,6 +498,10 @@ namespace pyro {
                 break;
             case (4):
                 {
+                    // ============================================================================
+                    // Fold the Spherical Sample into a Hemisphere
+                    // Reflect the negative-Z half by taking abs(z) before scaling and applying the pose.
+                    // ============================================================================
                     spawn_pos       = (clumped_random1 - to_float3(0.5f));
                     float3 norm_pos = particle_normalize(spawn_pos);
                     if (!params.config.emission_surface) norm_pos = norm_pos * (powf(clumped_random2.x, 0.33f));
@@ -432,6 +514,10 @@ namespace pyro {
                 break;
             case (5):
                 {
+                    // ============================================================================
+                    // Sample a Cylinder Section
+                    // Normalize an XY direction and use sqrt(U) for the interior radius. Choose height independently.
+                    // ============================================================================
                     spawn_pos       = to_float3(swizzle<0, 1>(clumped_random1) - to_float2(0.5f), 0.0f);
                     float height    = clumped_random1.z - 0.5f;
                     float3 norm_pos = particle_normalize(spawn_pos);
@@ -445,6 +531,10 @@ namespace pyro {
                 break;
             case (11):
                 {
+                    // ============================================================================
+                    // Sample the Tube Thickness
+                    // In volume mode the radial fraction is linear between (radius - thickness) / radius and 1.
+                    // ============================================================================
                     spawn_pos       = to_float3(swizzle<0, 1>(clumped_random1) - to_float2(0.5f), 0.0f);
                     float height    = clumped_random1.z - 0.5f;
                     float3 norm_pos = particle_normalize(spawn_pos);
@@ -462,6 +552,11 @@ namespace pyro {
                 break;
             case (6):
                 {
+                    // ============================================================================
+                    // Sample a Pinched Spiral
+                    // angle = 2 * pi * revolutions * rel_pos.
+                    // radius = emission_spiral_radius * (1 - pinching * rel_pos), and Z grows linearly with rel_pos.
+                    // ============================================================================
                     float rel_pos  = clumped_random1.x;
                     float angle    = (6.28318530717958647692f) * params.config.emission_spiral_revolutions * rel_pos;
                     spawn_pos      = make_float3(sinf(angle), cosf(angle), 0.0f) * (params.config.emission_spiral_radius * __fsub_rn(1.f, __fmul_rn(params.config.emission_spiral_pinching, rel_pos)));
@@ -473,6 +568,11 @@ namespace pyro {
                 break;
             case (7):
                 {
+                    // ============================================================================
+                    // Sample Torus Angles and Tube Radius
+                    // theta runs around the main ring. phi runs around the tube.
+                    // The volume path uses minor_radius * sqrt(U). The surface path uses minor_radius.
+                    // ============================================================================
                     float theta         = (6.28318530717958647692f) * clumped_random1.x;
                     float phi           = (6.28318530717958647692f) * clumped_random1.y;
                     float random_radius = params.config.emission_surface ? params.config.emission_torus_minor_radius : params.config.emission_torus_minor_radius * sqrtf(clumped_random1.z);
@@ -485,6 +585,13 @@ namespace pyro {
                 }
                 break;
             case (10):
+
+                // ============================================================================
+                // Choose a Rejection-Based Spawn Sample
+                // Rounded box, capsule, rounded cylinder, cone, and rounded cone use the same pattern.
+                // Random mode rejects outside points, entangled mode splines accepted seeds, and clumped mode offsets an accepted center.
+                // For surface emission, project the sampled point onto the zero-distance surface.
+                // ============================================================================
                 do {
                     switch (params.config.emission_style) {
                     case (0):
@@ -758,6 +865,8 @@ namespace pyro {
 
             // ============================================================================
             // Compute Initial Velocity and Filter Emission
+            // Inherited motion is the pose displacement scaled into particle units.
+            // Add independent position jitter, choose the configured velocity, then evaluate the emission condition.
             // ============================================================================
             float3 injected_velocity = (spawn_pos - prev_spawn_pos) * params.config.units_scale;
             float3 jitter            = (per_particle_random4 - to_float3(0.5f)) * 2.0f;
@@ -775,6 +884,11 @@ namespace pyro {
                 break;
             case (2):
                 {
+                    // ============================================================================
+                    // Construct a Cone Velocity
+                    // Use cone_cos and the fill controls to select Z, with radial distance sqrt(1 - Z^2).
+                    // Rotate the resulting direction through the local cone basis and apply speed.
+                    // ============================================================================
                     float randomization = mix(per_particle_random3.x, clumped_random2bis.y, params.config.particles_force_rnd_coherent);
                     float cone_cos      = cosf(params.config.part_cone_spread);
                     float cone_mix      = mix(per_particle_random3.z, per_particle_random3.x, params.config.part_cone_rounding);
@@ -798,6 +912,10 @@ namespace pyro {
             case (3):
                 {
                     if (any(spawn_pos)) {
+                        // ============================================================================
+                        // Construct a Radial Velocity
+                        // Normalize the displacement from pos_force_offset and scale by the sampled speed.
+                        // ============================================================================
                         float randomization  = mix(per_particle_random3.x, clumped_random2bis.y, params.config.particles_force_rnd_coherent);
                         float speed          = params.config.part_emit_min + randomization * (params.config.part_emit_max - params.config.part_emit_min);
                         float3 direction     = lspawn_pos - params.config.pos_force_offset;
@@ -808,6 +926,12 @@ namespace pyro {
                 }
                 break;
             }
+
+            // ============================================================================
+            // Filter by Motion or Shape
+            // Gate by inherited speed or the signed distance to the configured spawn mask.
+            // The mask query maps particle positions into voxel coordinates.
+            // ============================================================================
             injected_velocity_magnitude = length(injected_velocity);
             switch (params.config.emission_cond) {
             case 0: break;
@@ -837,6 +961,7 @@ namespace pyro {
 
         // ============================================================================
         // Initialize Particle Attributes
+        // Optionally offset the new position along the sampled flow. Pack size, mass, velocity, and injection strengths in half pairs.
         // ============================================================================
         if (params.config.particles_time_rnd > 0.0f) {
             float3 coord        = (spawn_pos - params.config.min_bounds) / (params.config.max_bounds - params.config.min_bounds);
@@ -859,6 +984,8 @@ namespace pyro {
 
         // ============================================================================
         // Sample Initial Temperature and Color
+        // Choose each ramp coordinate from random values, noise, time, or inherited speed.
+        // Temperature maps the curve sample into the configured injection range. Color can read the emitter's gradient layer.
         // ============================================================================
         {
             float ramp_index = -1;
@@ -939,6 +1066,12 @@ namespace pyro {
             pt.color_xy = pack_half(swizzle<0, 1>(to_float4(swizzle<0, 1, 2>(init_color), init_color.w * params.config.particles_alpha)));
             pt.color_zw = pack_half(swizzle<2, 3>(to_float4(swizzle<0, 1, 2>(init_color), init_color.w * params.config.particles_alpha)));
         }
+
+        // ============================================================================
+        // Pack Emitter and Contact State
+        // Store emitter ID in the low byte, control flags in bits 13..15, and contact coefficients in the upper two bytes.
+        // Negative lifetime marks a rejected spawn. Give each trail slot its own ID.
+        // ============================================================================
         unsigned int packed_data_tmp = params.config.emitter_index & 0xFF | ((random_init2.x >= params.config.particles_fading_probability) ? (1 << 13) : 0) | ((params.config.inject_components) ? (1 << 14) : 0) | ((params.config.emit_frozen) ? (1 << 15) : 0);
         pt.packed_bounciness_sliding = (pt.packed_bounciness_sliding & 0xFFFF0000) | packed_data_tmp;
         pt.lifetime                  = keepit ? __fmaf_rn(__fmul_rn(per_particle_random1.x, params.config.particles_lifetime_rnd), params.config.particles_lifetime, params.config.particles_lifetime) : -1.0f;
@@ -964,9 +1097,14 @@ namespace pyro {
 
     // ============================================================================
     // Particle Dynamics
+    // Advance the group leader, exchange motion with the fluid, and update its trail slots.
     // ============================================================================
     static __device__ __forceinline__ unsigned int particle_hash_uint(unsigned int q) { return ((q * 1597334673u) ^ (q * 3812015801u)) * 1597334673u; }
     static __device__ __forceinline__ float3 particle_bounce_noise(unsigned int n) {
+        // ============================================================================
+        // Generate Centered Bounce Noise
+        // Hash the seed into three 31-bit values and remap each to [-0.5, 0.5].
+        // ============================================================================
         n       = (n << 13u) ^ n;
         n       = n * (n * n * 15731u + 789221u) + 1376312589u;
         uint3 k = make_uint3(n * n, n * (n * 16807u), n * (n * 48271u));
@@ -978,6 +1116,11 @@ namespace pyro {
         return distance_force_mask(queries, p, start, count);
     }
     static __device__ __forceinline__ float3 fib_sphere(int i, int count, float radius) {
+        // ============================================================================
+        // Distribute Trail Samples on a Fibonacci Sphere
+        // cos(phi) = 1 - 2 * (i + 0.5) / count, with phi recovered by a polynomial approximation.
+        // Advance theta by pi * (1 + sqrt(5)) per sample and scale the Cartesian point by radius.
+        // ============================================================================
         float k               = float(i) + 0.5f;
         float cosine          = __fsub_rn(1.f, __fmul_rn(k / float(count), 2.f));
         float absolute_cosine = fabsf(cosine);
@@ -997,6 +1140,12 @@ namespace pyro {
     __global__ void update_particles_kernel(ParticleDynamicsParameters params) {
         int index = int(blockIdx.x * blockDim.x + threadIdx.x) * params.config.part_trail_group;
         if (index >= params.count) return;
+
+        // ============================================================================
+        // Integrate the Remaining Birth Step
+        // dt_adjusted = dt * (1 - max(0, timeoffset)).
+        // Move timeoffset to the negative range so later steps use the full timestep.
+        // ============================================================================
         SimulationParticle pt = params.particles[index];
         float adj_delta_time  = params.config.delta_time * (1.0f - max(0.0f, unpack_half(pt.size_timeoffset).y));
         {
@@ -1018,6 +1167,8 @@ namespace pyro {
 
             // ============================================================================
             // Apply Gravity, Damping, and Scene Forces
+            // Damping removes min(1, damping_rate * dt_adjusted) of the velocity.
+            // Gravity scales with mass and physics. The force's 1 - tightness portion changes velocity here.
             // ============================================================================
             {
                 float damping      = min(1.f, __fmul_rn(emitter_data.part_velocity_damping, adj_delta_time));
@@ -1041,6 +1192,8 @@ namespace pyro {
 
                 // ============================================================================
                 // Resolve Collider Contacts
+                // Convert the voxel overlap to particle units and add twice the particle size.
+                // Positive overlap triggers contact correction. The outer band applies repulsion.
                 // ============================================================================
                 for (int collider_id = 0; collider_id < params.collider_count; collider_id++) {
                     Collider e               = params.colliders[collider_id];
@@ -1058,6 +1211,11 @@ namespace pyro {
                             float3 target_position;
                             float3 target_velocity;
                             if ((e.flags & ((1 << 5))) != 0) {
+                                // ============================================================================
+                                // Separate Bounce and Slide
+                                // bounce = -min(0, dot(normal, v / (|v| + 0.0001))) * normal * |v|.
+                                // slide = v + bounce. Combine bounce and slide with their packed coefficients, then add gravity and collider motion.
+                                // ============================================================================
                                 target_position            = pt.position - ((length(velocity_temp) != 0.0f) ? particle_normalize(velocity_temp) * distance_in_unit * 1.25f : to_float3(0.0f));
                                 float velocity_magnitude   = length(velocity_temp);
                                 float3 normalized_velocity = velocity_temp / (velocity_magnitude + 0.0001f);
@@ -1071,6 +1229,10 @@ namespace pyro {
                                 target_velocity += collider_vel * 0.1f;
                                 if ((emitter_data.flags & (512)) != 0) frozen = false;
                                 if (distance_in_unit > 0) {
+                                    // ============================================================================
+                                    // Perturb the Bounce Direction
+                                    // Add centered noise scaled by bounce randomization and speed, then restore the speed after normalization.
+                                    // ============================================================================
                                     float velen                = length(target_velocity);
                                     float3 per_particle_random = particle_bounce_noise(index_rand + 7000 + int(pt.lifetime * 4096));
                                     float amplitude            = __fmul_rn(emitter_data.part_bounce_randomization, velen);
@@ -1089,6 +1251,8 @@ namespace pyro {
 
                 // ============================================================================
                 // Integrate Position and Update Age and Size
+                // Advance by velocity * dt_adjusted plus the tightness portion of the force displacement.
+                // Evaluate display size from normalized age and mark expired particles with negative lifetime.
                 // ============================================================================
                 float3 force_displacement = swizzle<0, 1, 2>(forces) * adj_delta_time * emitter_data.part_tightness * physics * params.config.units_scale;
                 float3 displacement       = make_float3(__fmaf_rn(velocity_temp.x, adj_delta_time, force_displacement.x), __fmaf_rn(velocity_temp.y, adj_delta_time, force_displacement.y), __fmaf_rn(velocity_temp.z, adj_delta_time, force_displacement.z));
@@ -1102,6 +1266,11 @@ namespace pyro {
                     switch (params.config.part_trail_type) {
                     case (1):
                         {
+                            // ============================================================================
+                            // Stretch the Spherical Trail Along Motion
+                            // Separate each sphere sample into components parallel and perpendicular to displacement.
+                            // Use stretch along the motion axis and radius across it.
+                            // ============================================================================
                             float radius            = __fmul_rn(params.config.part_trail_sphere_radius, display_size_tmp);
                             float3 delta_dir        = pt.position - pt.previous_position;
                             float len_delta         = length(delta_dir);
@@ -1128,6 +1297,8 @@ namespace pyro {
 
             // ============================================================================
             // Couple to the Fluid and Handle Domain Boundaries
+            // Inside the domain, blend velocity toward the sampled flow by (1 - physics)^3.
+            // Outside, the ground and other faces have separate kill, clamp, and bounce modes.
             // ============================================================================
             float3 coord             = (pt.position - params.config.min_bounds) / (params.config.max_bounds - params.config.min_bounds);
             float3 relative_position = abs(coord - to_float3(0.5f));
@@ -1210,6 +1381,12 @@ namespace pyro {
                     }
                 }
             }
+
+            // ============================================================================
+            // Apply the Freeze State
+            // A shape mask can release a frozen particle. If still frozen, restore its previous position and velocity state.
+            // Age is also restored when the emitter freezes lifetime.
+            // ============================================================================
             if (frozen && ((emitter_data.flags & (1024)) != 0)) {
                 float3 coord       = (pt.position - params.config.min_bounds) / (params.config.max_bounds - params.config.min_bounds);
                 float3 volume_size = to_float3(params.velocity.size);
@@ -1236,6 +1413,8 @@ namespace pyro {
 
         // ============================================================================
         // Update Particle Trails
+        // Path trails shift older samples back and interpolate folded subgroups. Sphere trails already have updated positions.
+        // Both paths propagate the leader's lifetime.
         // ============================================================================
         if (params.config.part_trail_group > 1) {
             switch (params.config.part_trail_type) {
@@ -1246,6 +1425,12 @@ namespace pyro {
                     int subgroup_size         = 1;
                     master_group_size         = max(1, params.config.part_trail_group / params.config.part_trail_folding);
                     subgroup_size             = max(1, params.config.part_trail_folding);
+
+                    // ============================================================================
+                    // Shift and Resample the Path Trail
+                    // Traverse backward to preserve the source slots. Apply inertia to each shifted point.
+                    // Fill folded subgroups by interpolating between neighboring points on the shifted path.
+                    // ============================================================================
                     for (int i = master_group_size - 1; i > 0; i--) {
                         SimulationParticle previous_one = params.particles[index + i - 1];
                         float fraction                  = float(i) / float(master_group_size);
@@ -1288,12 +1473,20 @@ namespace pyro {
 
     // ============================================================================
     // Compact Live Particle Groups
+    // Select groups by leader lifetime, stage their contiguous slots, then write them into the live prefix.
     // ============================================================================
     __global__ void select_particles_kernel(ParticleCompactionParameters params) {
         __shared__ unsigned int indices[1024];
         __shared__ unsigned int subgroup_counts[32];
         __shared__ unsigned int global_offset;
         unsigned int thread = threadIdx.x, wave = thread / 32, lane = thread % 32;
+
+        // ============================================================================
+        // Transpose Group Candidates for the Warp Scan
+        // Transpose the 1024 group candidates with shared slot = (i % 4) * 256 + i / 4.
+        // Each lane then reads four entries from its warp's 128-slot segment.
+        // Mark inactive groups with 0xffffffff.
+        // ============================================================================
         for (unsigned int i = 0; i < 4; ++i) {
             unsigned int shared_index     = i * 256 + thread;
             unsigned int transposed_index = (shared_index % 4) * 256 + shared_index / 4;
@@ -1302,6 +1495,12 @@ namespace pyro {
             indices[transposed_index]     = source_index * params.group_size < params.capacity && params.particles[source].lifetime > 0.f ? source : 0xffffffffu;
         }
         __syncthreads();
+
+        // ============================================================================
+        // Count and Scan Live Candidates
+        // Build a four-bit live mask per lane. Scan the popcounts across each warp.
+        // Scan the eight warp totals in the first warp and reserve the block's global output range once.
+        // ============================================================================
         unsigned int ballot = 0;
         for (unsigned int i = 0; i < 4; ++i) ballot |= unsigned(indices[wave * 128 + lane + i * 32] != 0xffffffffu) << i;
         unsigned int count = __popc(ballot), sum = count;
@@ -1323,6 +1522,11 @@ namespace pyro {
             if (lane == 31) global_offset = atomicAdd(params.counters, total);
         }
         __syncthreads();
+
+        // ============================================================================
+        // Write Compact Group Indices
+        // target = global_offset + warp_prefix + lane_prefix + live_count_through_i - 1.
+        // ============================================================================
         for (unsigned int i = 0; i < 4; ++i) {
             unsigned int cell = indices[wave * 128 + lane + i * 32];
             if (cell != 0xffffffffu) {
@@ -1333,6 +1537,10 @@ namespace pyro {
     }
     __global__ void count_particles_kernel(unsigned int* counters) { counters[1] += counters[0]; }
     __global__ void stage_particles_kernel(ParticleCompactionParameters params) {
+        // ============================================================================
+        // Stage Groups Outside the Live Pool
+        // Copy every slot of each selected group to the scratch tail to avoid overlap during compaction.
+        // ============================================================================
         unsigned int index = blockIdx.x * 256 + threadIdx.x;
         if (index >= params.capacity) return;
         if (index >= params.counters[0] * params.group_size) return;
@@ -1341,6 +1549,12 @@ namespace pyro {
     __global__ void commit_particles_kernel(ParticleCompactionParameters params) {
         unsigned int index = blockIdx.x * 256 + threadIdx.x;
         if (index >= params.capacity) return;
+
+        // ============================================================================
+        // Commit the Compacted Window
+        // destination = total_live_slots - selected_slots. Copy from scratch into that range.
+        // Mark unused slots with the inactive sentinel.
+        // ============================================================================
         unsigned int selected    = params.counters[0] * params.group_size;
         unsigned int total       = params.counters[1] * params.group_size;
         unsigned int destination = total - selected;
@@ -1356,6 +1570,10 @@ namespace pyro {
         params.particles[destination + index] = params.particles[params.pool_size + index];
     }
     void Particles::compact_particles(const ParticleCompactionParameters& params, ::cuda::stream_ref stream) {
+        // ============================================================================
+        // Order the Compaction Passes
+        // Reset the per-window count, select and count live groups, then stage before committing.
+        // ============================================================================
         cudaMemsetAsync(params.counters, 0, sizeof(unsigned int), stream.get());
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((params.capacity / params.group_size + 1023) / 1024)), ::cuda::block_dims<256>()), select_particles_kernel, params);
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<1>(), ::cuda::block_dims<1>()), count_particles_kernel, params.counters);
@@ -1366,8 +1584,13 @@ namespace pyro {
 
     // ============================================================================
     // Pack and Scatter Injection Along Particle Paths
+    // Each cell stores two packed words: velocity direction and magnitude, then four scalar or color lanes.
     // ============================================================================
     static __device__ __forceinline__ unsigned int pack_particle_injection(float4 value) {
+        // ============================================================================
+        // Quantize Four Signed Lanes
+        // Each byte holds round(127 * clamp(value, -1, 1)) in two's complement.
+        // ============================================================================
         int4 bits = make_int4(__float2int_rn(clamp(value.x, -1.f, 1.f) * 127.f), __float2int_rn(clamp(value.y, -1.f, 1.f) * 127.f), __float2int_rn(clamp(value.z, -1.f, 1.f) * 127.f), __float2int_rn(clamp(value.w, -1.f, 1.f) * 127.f));
         return (unsigned(bits.x) & 255u) | ((unsigned(bits.y) & 255u) << 8) | ((unsigned(bits.z) & 255u) << 16) | ((unsigned(bits.w) & 255u) << 24);
     }
@@ -1379,6 +1602,12 @@ namespace pyro {
         SimulationParticle particle = params.particles[index];
         unsigned int flags          = particle.packed_bounciness_sliding;
         if (particle.lifetime <= 0.f || !(flags & (1u << 14)) || (flags & (1u << 15))) return;
+
+        // ============================================================================
+        // Choose Samples Along the Particle Segment
+        // Estimate path length in base voxels, cap at 10, and step from current toward previous position.
+        // Map each retained sample to the nearest cell. Concurrent particles store directly to the same cell words.
+        // ============================================================================
         const ParticleEmitter& emitter      = params.emitters[flags & 255u];
         float steps                         = min(10.f, (length(particle.position - particle.previous_position) / (params.maximum - params.minimum).x) * params.size.x);
         float ratio                         = clamp(1.f / steps, 0.f, 1.f);
@@ -1390,6 +1619,12 @@ namespace pyro {
             float3 pixel                 = clamp(coord, to_float3(0.f), to_float3(1.f)) * to_float3(params.size - 1);
             int3 cell                    = make_int3(__float2int_rn(pixel.x), __float2int_rn(pixel.y), __float2int_rn(pixel.z));
             unsigned int coordinate      = cell.x + params.size.x * (cell.y + params.size.y * cell.z);
+
+            // ============================================================================
+            // Scale Injection by Size and Lifetime
+            // Use display size to scale the particle displacement and the scalar payload.
+            // Evaluate the lifetime fade curves before packing. Encode density-like lanes with a fourth root.
+            // ============================================================================
             float scale                  = clamp(unpack_half(particle.occlusion_displaysize).y * 10.f, 0.f, 1.f);
             float3 velocity              = (particle.position - particle.previous_position) * 60.f * scale;
             float magnitude              = length(velocity);
@@ -1418,6 +1653,7 @@ namespace pyro {
 
     // ============================================================================
     // Apply Injection to Grid Fields
+    // Decode velocity once per base cell and apply its scalar payload to the base cell and its optional upscaled children.
     // ============================================================================
     template <bool colored_smoke>
     __global__ void apply_particle_injection_kernel(Fields fields, Field<Format::half4> upscaled, const unsigned int* accumulation, int upscale) {
@@ -1427,11 +1663,23 @@ namespace pyro {
         unsigned int coordinate    = index.x + size.x * (index.y + size.y * index.z);
         unsigned int velocity_bits = accumulation[2 * coordinate], component_bits = accumulation[2 * coordinate + 1];
         if (velocity_bits + component_bits == 0u) return;
+
+        // ============================================================================
+        // Decode the Cell Velocity Impulse
+        // The packed xyz lanes give direction. The w lane gives magnitude scaled by 1 / 16.
+        // Apply 0.1 * direction * magnitude to the velocity.
+        // ============================================================================
         float4 decoded  = unpack_particle_injection(velocity_bits);
         float3 added    = to_float3(decoded) * decoded.w * 16.f;
         float4 velocity = load(fields.velocity, index);
         set_swizzle<0, 1, 2>(velocity, to_float3(velocity) + added * .1f);
         store(fields.velocity, index, velocity);
+
+        // ============================================================================
+        // Decode the Scalar or Color Payload
+        // Raise smoke, fuel, and flame amounts to the fourth power. Temperature takes the maximum of the old and injected values.
+        // In color mode, add smoke and blend RGB using the packed smoke weight.
+        // ============================================================================
         float4 injection = unpack_particle_injection(component_bits);
         for (int z = 0; z < upscale; ++z)
             for (int y = 0; y < upscale; ++y)
@@ -1464,6 +1712,10 @@ namespace pyro {
         store(fields.scalars, index, values);
     }
     void Particles::inject_particles(const ParticleInjectionParameters& params, Grid& grid, bool fast_upscaler, ::cuda::stream_ref stream) {
+        // ============================================================================
+        // Dispatch Scatter Before Grid Injection
+        // Clear the two-word cell buffer, scatter paths, then consume it on the same stream.
+        // ============================================================================
         cudaMemsetAsync(params.accumulation, 0, std::size_t(params.size.x) * params.size.y * params.size.z * 2 * sizeof(unsigned int), stream.get());
         auto scatter = ::cuda::make_config(::cuda::grid_dims(dim3((params.count + 255u) / 256u)), ::cuda::block_dims<256>());
         auto apply   = ::cuda::make_config(::cuda::grid_dims(dim3((params.size.x + 7) / 8, (params.size.y + 7) / 8, (params.size.z + 3) / 4)), ::cuda::block_dims<8, 8, 4>());
@@ -1480,6 +1732,7 @@ namespace pyro {
 
     // ============================================================================
     // Particle Pool Lifecycle
+    // Inactive slots carry negative lifetime. The pool reserves a separate tail for compaction staging.
     // ============================================================================
     __global__ void initialize_particles_kernel(SimulationParticle* particles, unsigned int first, unsigned int count) {
         unsigned int index = first + blockIdx.x * 256 + threadIdx.x;
@@ -1507,6 +1760,11 @@ namespace pyro {
         if (capacity) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((capacity + 255) / 256)), ::cuda::block_dims<256>()), initialize_particles_kernel, storage.data(), 0u, capacity);
     }
     void Particles::upload_gradients(int2 size, ::cuda::std::span<const float4> values) {
+        // ============================================================================
+        // Upload Layered Particle Gradients
+        // Synchronize before replacing an in-use gradient array. Copy size.x samples into each of size.y layers.
+        // Wait for the host span to be consumed before returning.
+        // ============================================================================
         if (gradients.size.x != size.x || gradients.size.y != size.y) {
             stream.sync();
             gradients = create_field<Format::float4>(gradient_storage, make_int3(size.x, size.y, 1), false, true);
@@ -1522,6 +1780,7 @@ namespace pyro {
 
     // ============================================================================
     // Upload Emitters and Inject Volume
+    // Upload the current emitter descriptors. Scatter existing particles into the solver fields before particle dynamics.
     // ============================================================================
     void Particles::inject_volume(Grid& grid, const Scene& scene, bool colored_smoke, bool fast_upscaler) {
         if (!enabled) return;
@@ -1541,8 +1800,15 @@ namespace pyro {
 
         // ============================================================================
         // Count Births and Reserve Pool Capacity
+        // Carry fractional births between steps and add burst particles on the rising edge.
+        // Retain existing slots when resizing and allocate an extra window for compaction staging.
         // ============================================================================
         unsigned int group = dynamics.part_trail_group;
+
+        // ============================================================================
+        // Reuse Slots After a Compaction Sweep
+        // After the final window, the accumulated live-group count gives the next spawn offset.
+        // ============================================================================
         if (capacity > window_size && next_window >= window_count && window_count) {
             unsigned int alive;
             cudaMemcpyAsync(&alive, counters.data() + 1, sizeof(alive), cudaMemcpyDeviceToHost, stream.get());
@@ -1581,6 +1847,7 @@ namespace pyro {
 
         // ============================================================================
         // Upload Shapes and Spawn Particles
+        // Upload the particle shape descriptors, then launch the per-emitter spawn intervals with shared scene queries.
         // ============================================================================
         if (shapes.size() > shape_storage.size()) shape_storage = ::cuda::make_buffer<DistanceOp>(stream, pool.as_ref(), shapes.size(), ::cuda::no_init);
         if (!shapes.empty()) ::cuda::copy_bytes(stream, ::cuda::std::span(shapes.data(), shapes.size()), ::cuda::std::span(shape_storage.data(), shapes.size()), {.src_access_order = ::cuda::source_access_order::during_api_call});
@@ -1619,6 +1886,8 @@ namespace pyro {
 
         // ============================================================================
         // Compact the Active Pool Window
+        // Compact one window per step for large pools. Accumulate live counts across the sweep.
+        // Small pools compact in a single pass.
         // ============================================================================
         if (capacity > window_size) {
             if (resized || previous_group != group || next_window >= window_count) {
@@ -1639,6 +1908,7 @@ namespace pyro {
 
         // ============================================================================
         // Advance Dynamics with Scene Inputs
+        // Use the projected velocity and current colliders, particle forces, and curves to update the active slots.
         // ============================================================================
         ParticleDynamicsParameters params;
         params.config                 = dynamics;

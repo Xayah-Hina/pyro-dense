@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-08
  */
 
 #include "grid_device.cuh"
@@ -12,8 +12,14 @@
 namespace pyro {
     // ============================================================================
     // Velocity Hourglass Filter
+    // Damp grid-scale alternating modes before assembling the pressure RHS.
     // ============================================================================
     __global__ void hourglass_filter(Field<Format::half4> input, Field<Format::half4> output, float strength) {
+        // ============================================================================
+        // Stage the Velocity Stencil
+        // Load an 8 x 8 x 8 cell tile with a one-cell halo on every side.
+        // Clamp halo coordinates at the domain limits.
+        // ============================================================================
         __shared__ ushort4 tile[10][10][10];
         int lane    = threadIdx.x + 8 * (threadIdx.y + 8 * threadIdx.z);
         int3 origin = make_int3(8 * blockIdx.x, 8 * blockIdx.y, 8 * blockIdx.z);
@@ -31,6 +37,12 @@ namespace pyro {
             auto v = tile[local.z + z][local.y + y][local.x + x];
             return make_float3(__half2float(__ushort_as_half(v.x)), __half2float(__ushort_as_half(v.y)), __half2float(__ushort_as_half(v.z)));
         };
+
+        // ============================================================================
+        // Subtract the Hourglass Component
+        // correction = (16 * center - 4 * sum(faces) + sum(corners)) / 32.
+        // filtered = center - strength * correction.
+        // ============================================================================
         auto corners    = ((fetch(-1, -1, -1) + fetch(1, 1, 1)) + (fetch(1, 1, -1) + fetch(-1, -1, 1))) + ((fetch(1, -1, -1) + fetch(-1, 1, 1)) + (fetch(-1, 1, -1) + fetch(1, -1, 1)));
         auto faces      = (fetch(-1, 0, 0) + fetch(1, 0, 0)) + (fetch(0, -1, 0) + fetch(0, 1, 0)) + (fetch(0, 0, -1) + fetch(0, 0, 1));
         auto value      = fetch(0, 0, 0);
@@ -39,9 +51,6 @@ namespace pyro {
         store(output, position, to_float4(filtered, 0.f));
     }
 
-    // ============================================================================
-    // Pressure Kernel Parameters
-    // ============================================================================
     struct DivergenceParameters {
         Field<Format::half4> velocity_input{};
         Field<Format::half1> extra_divergence_input{};
@@ -111,6 +120,8 @@ namespace pyro {
 
     // ============================================================================
     // Velocity Divergence
+    // At each vertex, take the net flux of the eight surrounding cell-centered velocities.
+    // The projection RHS is the negative flux plus the local expansion source.
     // ============================================================================
     static __device__ __forceinline__ uint2 divergence_fetch_and_encode(const DivergenceParameters& params, int3 idx) {
         float3 v = to_float3(load(params.velocity_input, idx));
@@ -130,6 +141,11 @@ namespace pyro {
         return to_float4(unpack_half(u.x), unpack_half(u.y));
     }
     __global__ void divergence(DivergenceParameters params) {
+        // ============================================================================
+        // Stage the Cell Velocity Tile
+        // A 16-cell span of vertices uses a 17-cell span of velocities including the low-side halo.
+        // The fourth packed lane carries extra divergence for the current vertex.
+        // ============================================================================
         __shared__ uint2 shared_v[17][17][17];
         int3 lid                                              = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
         int3 wid                                              = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
@@ -183,6 +199,13 @@ namespace pyro {
                     float3 v_wnd     = (divergence_decode(1 + lid_7 + make_int3(-1, 0, -1), shared_v));
                     float3 v_esd     = (divergence_decode(1 + lid_7 + make_int3(0, -1, -1), shared_v));
                     float3 v_wsd     = (divergence_decode(1 + lid_7 + make_int3(-1, -1, -1), shared_v));
+
+                    // ============================================================================
+                    // Assemble the Vertex Right-Hand Side
+                    // Average four velocities on each face and sum the three opposing-face differences.
+                    // b = -(v_e - v_w + v_n - v_s + v_u - v_d) + extra.
+                    // Zero the low faces and optionally gate by corner occupancy. Initialize pressure to b / 9 when requested.
+                    // ============================================================================
                     float v_e        = 0.25f * (v_enu.x + v_esu.x + v_end.x + v_esd.x);
                     float v_w        = 0.25f * (v_wnu.x + v_wsu.x + v_wnd.x + v_wsd.x);
                     float v_n        = 0.25f * (v_enu.y + v_wnu.y + v_end.y + v_wnd.y);
@@ -204,6 +227,7 @@ namespace pyro {
 
     // ============================================================================
     // Pressure Gradient and Velocity Update
+    // Pressure lives at vertices. The correction is evaluated at the cell center.
     // ============================================================================
     static __device__ __forceinline__ float gradient_fetch_and_encode(const GradientParameters& params, int3 idx) {
         float p = load(params.pressure_input, idx).x;
@@ -211,6 +235,10 @@ namespace pyro {
     }
     static __device__ __forceinline__ float gradient_decode(int3 idx, float (&shared_v)[17][17][17]) { return shared_v[idx.z][idx.y][idx.x]; }
     __global__ void gradient(GradientParameters params) {
+        // ============================================================================
+        // Stage the Vertex Pressure Tile
+        // Load 17 vertices per axis for 16 cells, including the high-side faces, edges, and corner.
+        // ============================================================================
         __shared__ float shared_v[17][17][17];
         int3 lid                                  = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
         int3 wid                                  = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
@@ -256,6 +284,11 @@ namespace pyro {
                 for (int i = 0; i < 2; i++) {
                     int3 lid_7                     = lid + 8 * make_int3(i, j, k);
                     int3 index                     = 16 * wid + lid_7;
+
+                    // ============================================================================
+                    // Gate the Pressure Correction Near Colliders
+                    // Only fully fluid cells subtract the gradient, preserving the prepared collider velocities.
+                    // ============================================================================
                     unsigned int wg_collision_mask = load_uint(params.wg_collision_mask_8_input, index / 8).x;
                     float collision_mask           = 1.0f;
                     if (wg_collision_mask != 0) collision_mask = load_uint(params.collision_mask_input, index).x == 255 ? 1.0f : 0.0f;
@@ -269,6 +302,11 @@ namespace pyro {
                         float p_esu = gradient_decode(lid_7 + make_int3(+1, 0, +1), shared_v);
                         float p_wnu = gradient_decode(lid_7 + make_int3(0, +1, +1), shared_v);
                         float p_enu = gradient_decode(lid_7 + make_int3(+1, +1, +1), shared_v);
+
+                        // ============================================================================
+                        // Set the Outer High-Side Pressure
+                        // The far face of the last cell uses zero exterior pressure.
+                        // ============================================================================
                         if (index.x == params.size.x - 1) {
                             p_esd = 0.0f;
                             p_end = 0.0f;
@@ -287,6 +325,12 @@ namespace pyro {
                             p_wnu = 0.0f;
                             p_enu = 0.0f;
                         }
+
+                        // ============================================================================
+                        // Subtract Opposing-Face Pressure Differences
+                        // Each p_e..p_d is the mean of four vertices on its face.
+                        // v -= (p_e - p_w, p_n - p_s, p_u - p_d) * collision_mask.
+                        // ============================================================================
                         float p_e = 0.25f * (p_enu + p_esu + p_end + p_esd);
                         float p_w = 0.25f * (p_wnu + p_wsu + p_wnd + p_wsd);
                         float p_n = 0.25f * (p_enu + p_wnu + p_end + p_wnd);
@@ -301,6 +345,7 @@ namespace pyro {
 
     // ============================================================================
     // Multigrid Restriction
+    // Transfer the fine residual to the next coarser RHS with separable full weighting.
     // ============================================================================
     static __device__ __forceinline__ float restrict_fetch_and_encode(const RestrictParameters& params, int3 idx) {
         float x = load(params.r_input, idx).x;
@@ -308,6 +353,10 @@ namespace pyro {
     }
     static __device__ __forceinline__ float restrict_decode(int3 idx, float (&shared_r)[17][17][17]) { return shared_r[idx.z][idx.y][idx.x]; }
     __global__ void restrict(RestrictParameters params) {
+        // ============================================================================
+        // Stage the Fine Residual Stencil
+        // A coarse tile has 8 vertices per axis. Its fine stencil covers 17 samples per axis.
+        // ============================================================================
         __shared__ float shared_r[17][17][17];
         int3 lid                                              = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
         int3 wid                                              = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
@@ -380,6 +429,12 @@ namespace pyro {
             float r_end = restrict_decode(1 + lid_8 + make_int3(+1, +1, -1), shared_r);
             float r_enc = restrict_decode(1 + lid_8 + make_int3(+1, +1, +0), shared_r);
             float r_enu = restrict_decode(1 + lid_8 + make_int3(+1, +1, +1), shared_r);
+
+            // ============================================================================
+            // Apply Three-Axis Full Weighting
+            // Apply (1, 2, 1) / 4 along Z, Y, then X about the fine vertex at twice the coarse index.
+            // Scale the restricted RHS by 4 for the doubled grid spacing. Seed the coarse pressure with RHS / 9.
+            // ============================================================================
             float r_ws  = (r_wsd + 2.0f * r_wsc + r_wsu) * 0.25f;
             float r_cs  = (r_csd + 2.0f * r_csc + r_csu) * 0.25f;
             float r_es  = (r_esd + 2.0f * r_esc + r_esu) * 0.25f;
@@ -402,8 +457,13 @@ namespace pyro {
 
     // ============================================================================
     // Multigrid Prolongation
+    // Interpolate the coarse error at the fine vertices and add it to the current solution.
     // ============================================================================
     static __device__ __forceinline__ float prolongate_fetch_and_encode(const ProlongateParameters& params, int3 idx) {
+        // ============================================================================
+        // Extend Coarse Values at Closed Walls
+        // Clamp only the sides selected in bbox_collision_mask.
+        // ============================================================================
         int3 idx2 = idx;
         if (params.bbox_collision_mask != 0) {
             if ((params.bbox_collision_mask & 0x1) != 0) idx2.z = max(1, idx2.z);
@@ -418,6 +478,10 @@ namespace pyro {
     }
     static __device__ __forceinline__ float prolongate_decode(int3 idx, float (&shared_e)[9][9][9]) { return shared_e[idx.z][idx.y][idx.x]; }
     __global__ void prolongate(ProlongateParameters params) {
+        // ============================================================================
+        // Stage Coarse Corrections
+        // Cache eight coarse samples per axis and one positive halo for the 16-vertex fine tile.
+        // ============================================================================
         __shared__ float shared_e[9][9][9];
         int3 lid                      = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
         int3 wid                      = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
@@ -458,6 +522,12 @@ namespace pyro {
                     int3 lid_8 = lid + 8 * make_int3(i, j, k);
                     int3 idx2  = 16 * wid + lid_8;
                     if (any(equal(idx2, to_int3(0)))) continue;
+
+                    // ============================================================================
+                    // Interpolate from Fine-Index Parity
+                    // Even indices reuse one coarse coordinate. Odd indices average its two neighbors on that axis.
+                    // The eight-term mean implements the three axis-wise choices, including duplicated samples.
+                    // ============================================================================
                     uint3 idx    = to_uint3(lid_8 / 2);
                     uint3 offset = to_uint3(lid_8 % 2);
                     float e_wsd  = prolongate_decode(make_int3(idx.x, idx.y, idx.z), shared_e);
@@ -476,9 +546,16 @@ namespace pyro {
 
     // ============================================================================
     // Corner SOR Relaxation
+    // The stencil couples the center to eight diagonal vertices at offsets (+/-1, +/-1, +/-1).
+    // Each diagonal is weighted by the fully fluid flag of the cell between it and the center.
     // ============================================================================
     template <bool top_level>
     static __device__ __forceinline__ unsigned int corner_sor_fetch_and_encode(const CornerSorParameters<top_level>& params, int3 idx, const bool lower_x, const bool lower_y, const bool lower_z, const bool upper_x, const bool upper_y, const bool upper_z) {
+        // ============================================================================
+        // Pack Pressure and Occupancy
+        // Pack pressure and floor(mask / 255) as two halves.
+        // The exterior high halo is represented by zero pressure with unit weight.
+        // ============================================================================
         if (upper_x && idx.x >= params.size.x) return pack_half(make_float2(0.0f, 1.0f));
         if (upper_y && idx.y >= params.size.y) return pack_half(make_float2(0.0f, 1.0f));
         if (upper_z && idx.z >= params.size.z) return pack_half(make_float2(0.0f, 1.0f));
@@ -493,6 +570,10 @@ namespace pyro {
     static __device__ __forceinline__ float2 corner_sor_decode(int3 idx, unsigned int (&shared_x)[19][20][20]) { return unpack_half(shared_x[idx.z][idx.y][idx.x]); }
     template <bool top_level>
     static __device__ __forceinline__ unsigned int corner_sor_fetch_and_encode2(const CornerSorParameters<top_level>& params, int3 idx, const bool lower_x, const bool lower_y, const bool lower_z, const bool upper_x, const bool upper_y, const bool upper_z) {
+        // ============================================================================
+        // Load Pressure for Unobstructed Tiles
+        // Use FP32 shared values when all stencil weights are one. The high exterior still reads zero.
+        // ============================================================================
         if (upper_x && idx.x >= params.size.x) return 0;
         if (upper_y && idx.y >= params.size.y) return 0;
         if (upper_z && idx.z >= params.size.z) return 0;
@@ -545,6 +626,12 @@ namespace pyro {
         float x_mpp    = x_o_mpp.x;
         float x_ppp    = x_o_ppp.x;
         float x_000    = x_o_000.x;
+
+        // ============================================================================
+        // Relax an Even Slice with Collision Weights
+        // x_target = (4 * b + sum(o_i * x_i)) / sum(o_i).
+        // x = mix(x_000, x_target, omega). Update the pressure half while preserving the occupancy half.
+        // ============================================================================
         float weight   = (o_mmm + o_pmm + o_mpm + o_ppm + o_mmp + o_pmp + o_mpp + o_ppp);
         float x        = 4.0f * b;
         x += o_ppp * x_ppp;
@@ -602,6 +689,12 @@ namespace pyro {
         float x_mpp    = x_o_mpp.x;
         float x_ppp    = x_o_ppp.x;
         float x_000    = x_o_000.x;
+
+        // ============================================================================
+        // Relax an Odd Slice with Collision Weights
+        // Use the same weighted stencil with the updated even-slice samples.
+        // Write the odd slice directly to the output field.
+        // ============================================================================
         float weight   = (o_mmm + o_pmm + o_mpm + o_ppm + o_mmp + o_pmp + o_mpp + o_ppp);
         float x        = 4.0f * b;
         x += o_ppp * x_ppp;
@@ -630,6 +723,12 @@ namespace pyro {
         float x_mpp = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(-1, +1, +1), shared_x);
         float x_ppp = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(+1, +1, +1), shared_x);
         float x_000 = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(+0, +0, +0), shared_x);
+
+        // ============================================================================
+        // Relax an Even Slice Without Collisions
+        // With eight unit weights, x_target = (4 * b + sum(x_i)) / 8.
+        // Keep the new value in shared memory for the odd slices.
+        // ============================================================================
         float x     = 4.0f * b;
         x += x_ppp;
         x += x_ppm;
@@ -662,6 +761,11 @@ namespace pyro {
         float x_mpp = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(-1, +1, +1), shared_x);
         float x_ppp = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(+1, +1, +1), shared_x);
         float x_000 = corner_sor_decode2(make_int3(2, 2, 1) + lid + make_int3(+0, +0, +0), shared_x);
+
+        // ============================================================================
+        // Relax an Odd Slice Without Collisions
+        // Read the updated even slices and write the relaxed result to the output field.
+        // ============================================================================
         float x     = 4.0f * b;
         x += x_ppp;
         x += x_ppm;
@@ -687,6 +791,12 @@ namespace pyro {
         int3 lid            = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
         int3 wid            = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
         unsigned int lindex = (threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z));
+
+        // ============================================================================
+        // Choose the Tile Stencil
+        // Use packed occupancy on collision or closed-wall tiles and unit weights elsewhere.
+        // The shared halo extends far enough to relax the even neighbors needed by the odd slices.
+        // ============================================================================
         if (corner_sor_has_collisions(params, to_uint3(wid))) {
             {
                 shared_x[1 + lid.z + 0][2 + lid.y + 0][2 + lid.x + 0] = corner_sor_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 0, 0), false, false, false, false, false, false);
@@ -731,6 +841,11 @@ namespace pyro {
             }
             __threadfence_block();
             __syncthreads();
+
+            // ============================================================================
+            // Update Even Slices and Their Halo
+            // Write the tile interior to the output field and update halo vertices in shared memory only.
+            // ============================================================================
             {
                 {
                     uint3 lid_6 = make_uint3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), extract_bits(lindex, 8, 1));
@@ -772,6 +887,11 @@ namespace pyro {
             }
             __threadfence_block();
             __syncthreads();
+
+            // ============================================================================
+            // Update Odd Slices from Shared Pressure
+            // After the barrier, all required even slices are ready. The odd slices write directly to the output field.
+            // ============================================================================
             {
                 corner_sor_process2(params, wid, make_int3(lid.x + 0, lid.y + 0, 2 * lid.z + 1), shared_x);
                 corner_sor_process2(params, wid, make_int3(lid.x + 8, lid.y + 0, 2 * lid.z + 1), shared_x);
@@ -822,6 +942,11 @@ namespace pyro {
             }
             __threadfence_block();
             __syncthreads();
+
+            // ============================================================================
+            // Update Even Slices with Unit Weights
+            // Use the same two-phase update without reading collision data.
+            // ============================================================================
             {
                 {
                     uint3 lid_17 = make_uint3(extract_bits(lindex, 0, 4), extract_bits(lindex, 4, 4), extract_bits(lindex, 8, 1));
@@ -863,6 +988,11 @@ namespace pyro {
             }
             __threadfence_block();
             __syncthreads();
+
+            // ============================================================================
+            // Finish the Unobstructed Tile
+            // The odd slices read the new even values after the block barrier.
+            // ============================================================================
             {
                 corner_sor_process4(params, wid, make_int3(lid.x + 0, lid.y + 0, 2 * lid.z + 1), shared_x);
                 corner_sor_process4(params, wid, make_int3(lid.x + 8, lid.y + 0, 2 * lid.z + 1), shared_x);
@@ -874,6 +1004,8 @@ namespace pyro {
 
     // ============================================================================
     // Corner Residual
+    // For the SOR stencil, A(x) = (sum(o_i) * x_000 - sum(o_i * x_i)) / 4.
+    // The next multigrid level receives a restricted form of b - A(x).
     // ============================================================================
     template <bool top_level>
     static __device__ __forceinline__ unsigned int corner_residual_fetch_and_encode(const CornerResidualParameters<top_level>& params, int3 idx) {
@@ -895,6 +1027,11 @@ namespace pyro {
     }
     template <bool top_level>
     __global__ void corner_residual(CornerResidualParameters<top_level> params) {
+        // ============================================================================
+        // Stage the Residual Stencil
+        // A 16-vertex tile needs one halo on either side of each axis.
+        // Collision tiles pack pressure and occupancy together. Other tiles keep pressure as FP32.
+        // ============================================================================
         __shared__ unsigned int shared_x[18][18][18];
         int3 lid   = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
         int3 wid   = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
@@ -992,6 +1129,12 @@ namespace pyro {
                             x_mpp = 0.0f;
                             x_ppp = 0.0f;
                         }
+
+                        // ============================================================================
+                        // Evaluate the Weighted Residual
+                        // r = b + (sum(o_i * x_i) - sum(o_i) * x_000) / 4.
+                        // Suppress the residual when no adjacent cell is fully fluid or the vertex is on a low face.
+                        // ============================================================================
                         float weight = (o_mmm + o_pmm + o_mpm + o_ppm + o_mmp + o_pmp + o_mpp + o_ppp);
                         float x_2    = 0.0f;
                         x_2 += o_ppp * x_ppp;
@@ -1078,6 +1221,11 @@ namespace pyro {
                             x_mpp_2 = 0.0f;
                             x_ppp_2 = 0.0f;
                         }
+
+                        // ============================================================================
+                        // Evaluate the Unit-Weight Residual
+                        // r = b + (sum(x_i) - 8 * x_000) / 4.
+                        // ============================================================================
                         float weight_2 = 8.0f;
                         float x_4      = 0.0f;
                         x_4 += x_ppp_2;
@@ -1099,6 +1247,7 @@ namespace pyro {
 
     // ============================================================================
     // Vertex Correction
+    // Apply a damped update with a wider stencil that includes axial, edge, and corner neighbors.
     // ============================================================================
     template <bool top_level>
     static __device__ __forceinline__ unsigned int vertex_correction_fetch_and_encode(const VertexCorrectionParameters<top_level>& params, uint3 idx) {
@@ -1122,6 +1271,10 @@ namespace pyro {
     }
     template <bool top_level>
     __global__ void vertex_correction(VertexCorrectionParameters<top_level> params) {
+        // ============================================================================
+        // Stage Pressure for the Wider Stencil
+        // Read from a fixed input tile. Each thread sweeps eight consecutive vertices along Z.
+        // ============================================================================
         __shared__ unsigned int shared_x[18][18][18];
         uint3 lid           = make_uint3(threadIdx.x, threadIdx.y, threadIdx.z);
         uint3 wid           = make_uint3(blockIdx.x, blockIdx.y, blockIdx.z);
@@ -1205,6 +1358,11 @@ namespace pyro {
             float o_pmp    = x_o_0m0.y;
             float o_mpp    = x_o_m00.y;
             float o_ppp    = x_o_000.y;
+
+            // ============================================================================
+            // Slide a Three-Plane Pressure Window
+            // Keep the upper and center 3 x 3 planes in registers and load one new lower plane per step.
+            // ============================================================================
             for (unsigned int k = 0; k < 8; k++) {
                 float b        = load(params.b_input, to_int3(index)).x;
                 float2 x_o_mmm = vertex_correction_decode(1 + lid_4 + to_uint3(make_int3(-1, -1, -1)), shared_x);
@@ -1229,6 +1387,13 @@ namespace pyro {
                 float x_0mm    = x_o_0mm.x;
                 float x_0pm    = x_o_0pm.x;
                 float x_00m    = x_o_00m.x;
+
+                // ============================================================================
+                // Solve the Weighted Vertex Stencil
+                // Per adjacent cell, combine 3 * corner + sum(three edge neighbors) - sum(three axial neighbors).
+                // x_target = (16 * b + sum(o_i * cell_term_i)) / (3 * sum(o_i)).
+                // Blend x_target and x_000 equally. An isolated or low-face vertex is set to zero.
+                // ============================================================================
                 float weight   = 3.0f * (o_mmm + o_pmm + o_mpm + o_ppm + o_mmp + o_pmp + o_mpp + o_ppp);
                 float x_2      = 16.0f * b;
                 x_2 += o_ppp * (3 * x_ppp + x_pp0 + x_p0p + x_0pp - x_p00 - x_0p0 - x_00p);
@@ -1243,6 +1408,11 @@ namespace pyro {
                 x_2 = mix(x_000, x_2, .5f);
                 if (weight == 0.0f || any(equal(index, to_uint3(0)))) x_2 = 0.0f;
                 store(params.x_output, to_int3(index), make_float4(x_2, 0.0f, 0.0f, 0.0f));
+
+                // ============================================================================
+                // Shift the Window Down One Slice
+                // Reuse the input center plane as the upper plane and the input lower plane as the center.
+                // ============================================================================
                 x_mmp = x_mm0;
                 x_pmp = x_pm0;
                 x_mpp = x_mp0;
@@ -1336,6 +1506,12 @@ namespace pyro {
                 float x_0mm_2  = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+0, -1, -1)), shared_x);
                 float x_0pm_2  = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+0, +1, -1)), shared_x);
                 float x_00m_2  = vertex_correction_decode2(1 + lid_7 + to_uint3(make_int3(+0, +0, -1)), shared_x);
+
+                // ============================================================================
+                // Solve the Unit-Weight Vertex Stencil
+                // All eight cell contributions have unit weight, so the denominator is 24.
+                // Blend halfway toward the update before moving the three-plane window.
+                // ============================================================================
                 float weight_2 = 24.0f;
                 float x_4      = 16.0f * b_2;
                 x_4 += (3 * x_ppp_2 + x_pp0_2 + x_p0p_2 + x_0pp_2 - x_p00_2 - x_0p0_2 - x_00p_2);
@@ -1386,6 +1562,8 @@ namespace pyro {
 
     // ============================================================================
     // Pressure Hierarchy Lifecycle
+    // Each level owns two pressure buffers, its RHS, and a byte obstacle field.
+    // Round the extent up when halving it for the next level.
     // ============================================================================
     Pressure::Pressure(int3 size, int level_count, ::cuda::stream_ref execution_stream)
         : levels(level_count),
@@ -1410,6 +1588,8 @@ namespace pyro {
     void Pressure::project(Grid& grid, unsigned int boundary_mask, const PressureConfig& config) {
         // ============================================================================
         // Select or Capture the Projection Graph
+        // Configuration and boundary changes invalidate the captured graphs.
+        // Reuse captured launches by velocity buffer identity and initial pressure parity.
         // ============================================================================
         if (captured_boundary_mask != boundary_mask || captured_config != config) {
             for (auto& graph : graphs) {
@@ -1425,6 +1605,12 @@ namespace pyro {
             accumulated         = {};
             accumulated_storage = {};
         }
+
+        // ============================================================================
+        // Track Pressure Buffer Parity
+        // Advance the logical parity by the number of pressure swaps per projection.
+        // For multiple projections, parity controls which pressure contributions are accumulated for reuse.
+        // ============================================================================
         int last_level      = static_cast<int>(levels.size()) - 1;
         int cycles          = config.prevent_velocity_leakage ? 0 : config.multigrid_cycles;
         int swaps           = (last_level == 0 ? config.solve_iterations * cycles : 2 * cycles) + (config.prevent_velocity_leakage ? 3 : 1) * config.sor_iterations + config.correction_iterations;
@@ -1449,6 +1635,11 @@ namespace pyro {
         auto extra_divergence = grid.extra_divergence;
         auto collision_groups = grid.collision_groups;
         auto collision_tiles  = grid.collision_tiles;
+
+        // ============================================================================
+        // Identify Coarse Boundary Tiles
+        // Convert the closed faces into lower and upper tile bounds for the collision-aware stencil.
+        // ============================================================================
         auto bounds           = [&](int3 extent) {
             uint3 lower = make_uint3((boundary_mask >> 2) & 1u, (boundary_mask >> 4) & 1u, boundary_mask & 1u);
             uint3 upper = to_uint3(extent / 16) - lower - make_uint3((boundary_mask >> 3) & 1u, (boundary_mask >> 5) & 1u, (boundary_mask >> 1) & 1u);
@@ -1462,6 +1653,8 @@ namespace pyro {
         for (int projection = 0; projection < config.projection_iterations; ++projection) {
             // ============================================================================
             // Build the Divergence RHS and Solve for Pressure
+            // Seed pressure from the new RHS when reuse is disabled or on later projections.
+            // One-level grids use relaxation directly. A hierarchy uses multigrid cycles.
             // ============================================================================
             ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), divergence, DivergenceParameters{velocity, extra_divergence, levels[0].obstacles, levels[0].rhs, levels[0].solution, true, projection > 0 || !config.reuse_solution});
             if (last_level == 0) {
@@ -1478,6 +1671,8 @@ namespace pyro {
                 for (int cycle = 0; cycle < cycles; ++cycle) {
                     // ============================================================================
                     // Smooth and Restrict Residuals
+                    // Keep the smoothed pressure while computing b - A(x) into the alternate buffer.
+                    // Restrict that residual to initialize the next level's error solve.
                     // ============================================================================
                     relax.template operator()<true>(levels[0].solution, levels[0].rhs, levels[0].obstacles, levels[0].temporary, size, config.smooth_weight);
                     ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), corner_residual<true>, CornerResidualParameters<true>{levels[0].temporary, levels[0].rhs, levels[0].obstacles, collision_tiles, levels[0].solution, size, make_uint3(0, 0, 0), upper});
@@ -1495,6 +1690,7 @@ namespace pyro {
 
                     // ============================================================================
                     // Solve on the Coarsest Level
+                    // Ping-pong the coarse solution for the configured relaxation count and normalize the final buffer identity.
                     // ============================================================================
                     int3 coarse_size = levels.back().solution.size;
                     dim3 coarse_blocks((coarse_size.x + 15) / 16, (coarse_size.y + 15) / 16, (coarse_size.z + 15) / 16);
@@ -1508,6 +1704,7 @@ namespace pyro {
 
                     // ============================================================================
                     // Prolongate Corrections and Post-Smooth
+                    // Walk back toward the fine grid. At each level add the interpolated error before relaxing again.
                     // ============================================================================
                     for (int level = last_level - 1; level > 0; --level) {
                         auto& current = levels[level];
@@ -1525,6 +1722,7 @@ namespace pyro {
 
             // ============================================================================
             // Fine-Level SOR and Vertex Correction
+            // Finish with the configured corner and wider vertex updates, alternating buffers after each pass.
             // ============================================================================
             auto input  = levels[0].solution;
             auto output = levels[0].temporary;
@@ -1539,6 +1737,8 @@ namespace pyro {
 
             // ============================================================================
             // Update Velocity and Accumulate Pressure
+            // Subtract the pressure gradient from velocity. The next projection uses this corrected field.
+            // When enabled by parity, retain pressure contributions across projections.
             // ============================================================================
             if (accumulate && projection == 0) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), copy_pressure, first_parity ? output : input, accumulated);
             if (input.surface != levels[0].solution.surface) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), copy_pressure, input, levels[0].solution);
@@ -1549,6 +1749,7 @@ namespace pyro {
 
         // ============================================================================
         // Finalize Pressure and Launch the Graph
+        // Publish accumulated pressure for the next step, then instantiate and launch the captured projection.
         // ============================================================================
         if (accumulate) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), copy_pressure, accumulated, levels[0].solution);
         cudaGraph_t captured{};

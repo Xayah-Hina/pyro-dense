@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-06
+ * Last Update: 2026-11-08
  */
 
 #include "scene.cuh"
@@ -20,6 +20,11 @@ namespace pyro {
           particle_feedback(execution_stream, memory_pool.as_ref()),
           pool(memory_pool),
           stream(execution_stream) {
+        // ============================================================================
+        // Initialize Default Curves
+        // values[curve * 256 + sample] = sample / 255 for the first 12 curves.
+        // The remaining layers stay zero.
+        // ============================================================================
         static constexpr auto values = [] {
             std::array<float, 256 * 64> result{};
             for (int curve = 0; curve < 12; ++curve)
@@ -29,6 +34,10 @@ namespace pyro {
         upload_curves(make_int2(256, 64), values);
     }
     void Scene::upload() {
+        // ============================================================================
+        // Upload Scene Descriptors
+        // Device buffers grow on demand. Host vector contents are consumed during the copy API call.
+        // ============================================================================
         auto upload = [&]<typename T>(const std::vector<T>& host, ::cuda::buffer<T, ::cuda::mr::device_accessible>& device) {
             if (host.size() > device.size()) device = ::cuda::make_buffer<T>(stream, pool.as_ref(), host.size(), ::cuda::no_init);
             if (!host.empty()) ::cuda::copy_bytes(stream, ::cuda::std::span(host.data(), host.size()), ::cuda::std::span(device.data(), host.size()), {.src_access_order = ::cuda::source_access_order::during_api_call});
@@ -42,10 +51,20 @@ namespace pyro {
         if (particles.size() > particle_feedback.size()) particle_feedback = ::cuda::make_buffer<ShapeParticleFeedback>(stream, pool.as_ref(), particles.size(), ::cuda::no_init);
     }
     void Scene::upload_curves(int2 size, ::cuda::std::span<const float> values) {
+        // ============================================================================
+        // Resize the Layered Curve Texture
+        // Wait for queued texture reads before replacing the underlying array.
+        // ============================================================================
         if (curves.surface != curve_storage.surface || curves.size.x != size.x || curves.size.y != size.y) {
             stream.sync();
             curves = create_field<Format::float1>(curve_storage, make_int3(size.x, size.y, 1), false, true);
         }
+
+        // ============================================================================
+        // Copy Curve Rows Into Layers
+        // Copy size.x samples per row and size.y layers.
+        // Wait for the copy before returning the borrowed host span to the caller.
+        // ============================================================================
         cudaMemcpy3DParms copy{};
         copy.srcPtr   = make_cudaPitchedPtr(const_cast<float*>(values.data()), size.x * sizeof(float), size.x, 1);
         copy.dstArray = curve_storage.array;
@@ -67,9 +86,20 @@ namespace pyro {
         unsigned int index = blockIdx.x * blockDim.x + threadIdx.x;
         if (index >= params.count) return;
         auto particle = params.queries.particles[index];
+
+        // ============================================================================
+        // Sample Velocity at the Particle Center
+        // uvw = (particle.position + 0.5) / velocity.size.
+        // ============================================================================
         ShapeParticleFeedback result{particle.position, 0, {}, 0, {}, 0};
         float3 point    = particle.position + .5f;
         result.velocity = to_float3(sample_linear(params.velocity, point / to_float3(params.velocity.size)));
+
+        // ============================================================================
+        // Collect Collider Feedback
+        // Contact begins at distance < 1.5 + particle.size for an active collider.
+        // velocity = (collider velocity + shape motion) * velocity_transfer_volume.
+        // ============================================================================
         for (int id = 0; id < params.collider_count; ++id) {
             const auto& collider = params.colliders[id];
             int closest          = -1;
@@ -80,6 +110,11 @@ namespace pyro {
                 float3 velocity = (collider_velocity(params, point, id, closest) + speed) * collider.velocity_transfer_volume;
                 float3 gradient = collider_gradient<8>(params, point, id);
                 if (collider.flags & 8u) {
+                    // ============================================================================
+                    // Apply Contact Correction
+                    // Move back along the incoming particle velocity by the overlap depth.
+                    // position' = position - velocity / (length(velocity) + 0.0001) * (width - distance).
+                    // ============================================================================
                     result.position  = particle.position - (particle.velocity / (length(particle.velocity) + .0001f)) * (width - distance);
                     result.collision = 1;
                     result.normal    = gradient;
@@ -91,6 +126,11 @@ namespace pyro {
     }
     void Scene::sample_shape_particles(Field<Format::half4> velocity, ::cuda::std::span<ShapeParticleFeedback> feedback, float time) {
         if (feedback.empty()) return;
+
+        // ============================================================================
+        // Return Feedback to the CPU
+        // Sample on the scene stream and wait for the device-to-host copy before returning.
+        // ============================================================================
         ShapeParticleParameters params{};
         params.queries.particles = this->particle_storage.data();
         params.queries.time      = time;

@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-08
  */
 
 #include "grid.cuh"
@@ -11,6 +11,11 @@
 #include <utility>
 namespace pyro {
     FieldStorage::FieldStorage(int3 size, Format format, bool border, bool layered) {
+        // ============================================================================
+        // Allocate the Field Array
+        // Surface stores and texture reads share the same CUDA array.
+        // A layered curve array uses size.x samples per layer and size.y layers.
+        // ============================================================================
         cudaChannelFormatDesc channel{};
         if (format == Format::half4) channel = cudaCreateChannelDesc(16, 16, 16, 16, cudaChannelFormatKindFloat);
         else if (format == Format::half1) channel = cudaCreateChannelDesc(16, 0, 0, 0, cudaChannelFormatKindFloat);
@@ -23,6 +28,12 @@ namespace pyro {
         resource.resType         = cudaResourceTypeArray;
         resource.res.array.array = array;
         cudaCreateSurfaceObject(&surface, &resource);
+
+        // ============================================================================
+        // Configure Field Sampling
+        // Point reads use unnormalized texel coordinates and a zero border.
+        // Linear reads use normalized coordinates with clamp or zero border.
+        // ============================================================================
         cudaTextureDesc sampling{};
         for (auto& mode : sampling.addressMode) mode = cudaAddressModeBorder;
         sampling.filterMode = cudaFilterModePoint;
@@ -55,6 +66,11 @@ namespace pyro {
     }
     template <Format format, typename Value>
     __global__ void clear_values(Field<format> field, Value value) {
+        // ============================================================================
+        // Clear One Grid Cell
+        // Guard the tail of a padded 8 x 8 x 8 launch.
+        // Integer fields take the clear value from value.x.
+        // ============================================================================
         int3 index = make_int3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z);
         if (index.x >= field.size.x || index.y >= field.size.y || index.z >= field.size.z) return;
         if constexpr (format == Format::byte_uint || format == Format::word_uint) store(field, index, make_uint4(static_cast<unsigned int>(value.x), 0, 0, 0));
@@ -82,6 +98,11 @@ namespace pyro {
           upscale(scale),
           group_storage(::cuda::make_buffer<unsigned int>(stream, pool.as_ref(), static_cast<std::size_t>((size.x + 7) / 8) * ((size.y + 7) / 8) * ((size.z + 7) / 8), ::cuda::no_init)),
           tile_storage(::cuda::make_buffer<unsigned int>(stream, pool.as_ref(), static_cast<std::size_t>((size.x + 15) / 16) * ((size.y + 15) / 16) * ((size.z + 15) / 16), ::cuda::no_init)) {
+        // ============================================================================
+        // Allocate Paired State Fields
+        // Base velocity and scalars each have a second field for ping-pong passes.
+        // The optional scalar pair has size * upscale cells along each axis.
+        // ============================================================================
         state.velocity = create_field<Format::half4>(storage[0], size);
         state.scalars  = create_field<Format::half4>(storage[2], size, true);
         next.velocity  = create_field<Format::half4>(storage[1], size);
@@ -90,6 +111,12 @@ namespace pyro {
             upscaled_scalars[0] = create_field<Format::half4>(storage[7], size * upscale, true);
             upscaled_scalars[1] = create_field<Format::half4>(storage[8], size * upscale, true);
         }
+
+        // ============================================================================
+        // Allocate Projection and Collision Fields
+        // Coarse velocity and vorticity cover 4 x 4 x 4 fine cells per sample.
+        // Collision flags are stored per 8-cell group and per 16-cell tile along each axis.
+        // ============================================================================
         extra_divergence = create_field<Format::half1>(storage[4], size);
         velocity_coarse  = create_field<Format::half4>(storage[5], (size + 3) / 4, true);
         vorticity_coarse = create_field<Format::half4>(storage[6], (size + 3) / 4, true);

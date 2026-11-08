@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-08
  */
 
 #include "grid_device.cuh"
@@ -8,6 +8,11 @@
 #include <cuda/launch>
 namespace pyro {
     __device__ float3 vorticle_hash(unsigned int n) {
+        // ============================================================================
+        // Generate Repeatable Random Channels
+        // Hash the seed with unsigned integer wraparound.
+        // Each channel maps its low 31 bits to [0, 1].
+        // ============================================================================
         n      = (n << 13) ^ n;
         n      = n * (n * n * 15731u + 789221u) + 1376312589u;
         auto x = n * n, y = n * (n * 16807u), z = n * (n * 48271u);
@@ -17,6 +22,11 @@ namespace pyro {
     __device__ float3 vorticle_normalize(float3 v) { return v * rsqrtf(dot(v, v)); }
     __device__ float3 vorticle_cross(float3 a, float3 b) { return make_float3(__fmaf_rn(a.y, b.z, -__fmul_rn(a.z, b.y)), __fmaf_rn(a.z, b.x, -__fmul_rn(a.x, b.z)), __fmaf_rn(a.x, b.y, -__fmul_rn(a.y, b.x))); }
     __device__ float3 vorticle_rotate(float3 p, float4 q) {
+        // ============================================================================
+        // Rotate by a Unit Quaternion
+        // inner = q.xyz cross p + q.w * p.
+        // rotated = p + 2 * (q.xyz cross inner).
+        // ============================================================================
         auto inner = make_float3(__fmaf_rn(p.z, q.y, -__fmul_rn(p.y, q.z)), __fmaf_rn(p.x, q.z, -__fmul_rn(p.z, q.x)), __fmaf_rn(p.y, q.x, -__fmul_rn(p.x, q.y)));
         inner      = make_float3(__fmaf_rn(p.x, q.w, inner.x), __fmaf_rn(p.y, q.w, inner.y), __fmaf_rn(p.z, q.w, inner.z));
         auto outer = make_float3(__fmaf_rn(inner.z, q.y, -__fmul_rn(inner.y, q.z)), __fmaf_rn(inner.x, q.z, -__fmul_rn(inner.z, q.x)), __fmaf_rn(inner.y, q.x, -__fmul_rn(inner.x, q.y)));
@@ -25,6 +35,7 @@ namespace pyro {
 
     // ============================================================================
     // Vorticle Initialization and Update
+    // current_lifetime = 1 marks a slot for respawn on the next update.
     // ============================================================================
     __global__ void initialize_vorticles(Vorticle* values) {
         Vorticle value{};
@@ -38,6 +49,8 @@ namespace pyro {
         if (vt.current_lifetime >= 1.0f) {
             // ============================================================================
             // Choose Spawn Position and Size
+            // Use the frame and slot to seed independent position, size, and orientation samples.
+            // Spawn in grid or shape-local coordinates. Shape paths then apply the configured pose.
             // ============================================================================
             float3 rnd1     = vorticle_hash((frame_count * 64 + index) % 50000);
             float3 rnd2     = vorticle_hash(50001 + ((frame_count * 64 + index) % 50000));
@@ -135,6 +148,12 @@ namespace pyro {
                 break;
             case 4:
                 {
+                    // ============================================================================
+                    // Lay Out a Spiral
+                    // rel_pos = index / count, angle = 2 * pi * turns * rel_pos.
+                    // radius = start_radius * (1 - shrink * rel_pos).
+                    // The primary axis follows the difference from the previous angle at the same radius.
+                    // ============================================================================
                     float rel_pos   = float(index) / float(config.count);
                     float angle     = __fmul_rn(__fmul_rn(rel_pos, config.param1), 6.2831853071795864769f);
                     float angle_old = __fmul_rn(__fdividef(__fmul_rn(float(index - 1), config.param1), float(config.count)), 6.2831853071795864769f);
@@ -166,6 +185,8 @@ namespace pyro {
 
             // ============================================================================
             // Initialize Rotation, Push, and Lifetime
+            // Select a spawn axis, apply optional sign and orientation changes, then rotate to grid space.
+            // Spin and push are divided by size + 0.01. Age starts at zero.
             // ============================================================================
             vt.rotation_axis = make_float3(1.0f, 0.0f, 0.0f);
             float len;
@@ -212,6 +233,9 @@ namespace pyro {
         } else {
             // ============================================================================
             // Advect, Track Local Curl, and Age
+            // Use six samples at offsets of half_radius along the grid axes.
+            // position += sum(samples) * advection * timestep * 10.
+            // Blend the axis toward the discrete curl numerator by 1 - damping. Age advances by timestep / lifetime.
             // ============================================================================
             int3 pos          = to_int3(vt.position + to_float3(0.5f));
             int half_radius   = max(1, int(vt.size / 2.0f));
@@ -233,6 +257,8 @@ namespace pyro {
 
     // ============================================================================
     // Fixed-Point Velocity Accumulation
+    // The accumulator represents hi * 2^8 + lo / 2^24.
+    // Unsigned low-word wrap carries or borrows one high-word unit.
     // ============================================================================
     __device__ void accumulate_vorticle(unsigned int& lo, int& hi, float x) {
         int new_hi          = int(x / float(1 << 8));
@@ -250,6 +276,8 @@ namespace pyro {
 
     // ============================================================================
     // Vorticle Tile Culling and Injection
+    // For each 8 x 8 x 8 tile, compact vorticles within 7 + size of its center into shared memory.
+    // The block synchronizes before voxel threads read the compact list.
     // ============================================================================
     __global__ void inject_vorticles(const Vorticle* values, Field<Format::half4> velocity, VorticleConfig config) {
         __shared__ unsigned int shared_vorticles_count;
@@ -275,6 +303,9 @@ namespace pyro {
 
         // ============================================================================
         // Accumulate Spin and Push
+        // Inside the radius, weight = (1 - dist / (size + 0.001))^ramp.
+        // A lifetime envelope fades the contribution at both ends.
+        // Add tangential spin and axial push in fixed point before updating velocity.
         // ============================================================================
         if (shared_vorticles_count > 0) {
             int3 gid = make_int3(blockIdx.x * 8 + threadIdx.x, blockIdx.y * 8 + threadIdx.y, blockIdx.z * 8 + threadIdx.z);
@@ -308,6 +339,7 @@ namespace pyro {
 
     // ============================================================================
     // Vorticle Storage and Dispatch
+    // The update owns 512 slots. The injection kernel culls the configured prefix per tile.
     // ============================================================================
     Vorticles::Vorticles(std::uint64_t identity, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool)
         : id(identity),

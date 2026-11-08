@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-08
  */
 
 #include "diffusion.cuh"
@@ -10,9 +10,6 @@
 #include <cuda/launch>
 #include <stdexcept>
 namespace pyro {
-    // ============================================================================
-    // Separable Gaussian Convolution
-    // ============================================================================
     struct DiffusionParameters {
         Field<Format::half4> input{};
         Field<Format::half4> output{};
@@ -21,6 +18,11 @@ namespace pyro {
     };
     template <int axis, int radius = 4>
     __global__ void diffuse_kernel(DiffusionParameters params) {
+        // ============================================================================
+        // Load the Convolution Halo
+        // Expand the shared tile to 8 + 2 * radius along the pass axis.
+        // Loads begin at index - radius on that axis. Outside samples contribute zero.
+        // ============================================================================
         __shared__ uint2 values[axis == 2 ? 8 + 2 * radius : 8][axis == 1 ? 8 + 2 * radius : 8][axis == 0 ? 8 + 2 * radius : 8];
         __shared__ uint2 weights[radius + 1];
         uint3 local         = make_uint3(threadIdx.x, threadIdx.y, threadIdx.z);
@@ -38,12 +40,23 @@ namespace pyro {
                 values[tile.z][tile.y][tile.x] = make_uint2(pack_half(to_float2(value)), pack_half(swizzle<2, 3>(value)));
             }
         }
+
+        // ============================================================================
+        // Build Symmetric Gaussian Weights
+        // weight[|i|] = exp(-i^2 / (2 * sigma^2)) / total_weight per channel.
+        // Weights and tile values are packed as pairs of half-precision channels.
+        // ============================================================================
         if (thread < radius + 1) {
             float4 weight   = params.config.reciprocal_total_weight * exp(float(thread * thread) * params.config.negative_reciprocal_half_sigma_squared);
             weights[thread] = make_uint2(pack_half(to_float2(weight)), pack_half(swizzle<2, 3>(weight)));
         }
         __threadfence_block();
         __syncthreads();
+
+        // ============================================================================
+        // Convolve One Axis
+        // output[index] = sum(weight[|i|] * input[index + i * axis], i = -radius..radius).
+        // ============================================================================
         float4 sum = make_float4(0, 0, 0, 0);
         for (int i = -radius; i <= radius; ++i) {
             uint3 tile = local;
@@ -59,6 +72,8 @@ namespace pyro {
 
         // ============================================================================
         // Accumulate Diffusion Variance
+        // variance += (speed / voxel_size)^2 / fps, capped at 160 voxel^2.
+        // Consume a channel's accumulated variance once it reaches 0.0625 voxel^2.
         // ============================================================================
         float4 consumed;
         for (int channel = 0; channel < 4; ++channel) {
@@ -78,6 +93,8 @@ namespace pyro {
 
         // ============================================================================
         // Build Per-Field Convolution Passes
+        // Multiply the variance by upscale^2 on the upscaled scalar field.
+        // Split each channel into ceil(variance / 120.9780044555664) equal portions.
         // ============================================================================
         float4 low              = colored_smoke ? make_float4(consumed.x, color, color, color) : consumed;
         for (int target = 0; target < (upscale > 1 ? 3 : 2); ++target) {
@@ -92,6 +109,12 @@ namespace pyro {
                 passes                      = std::max(passes, count[channel]);
                 component(portion, channel) = component(remaining, channel) / static_cast<float>(std::max(count[channel], 1));
             }
+
+            // ============================================================================
+            // Choose the Shared Convolution Radius
+            // sigma = sqrt(max(variance, 0.01)) per channel.
+            // Round up 4 * max(sigma) to a multiple of 4. The largest supported radius is 40.
+            // ============================================================================
             for (int pass = 0; pass < passes; ++pass) {
                 float4 denominator;
                 float maximum_sigma = 0;
@@ -106,6 +129,12 @@ namespace pyro {
                 if (target == 0 && radius > 40) throw std::runtime_error("Velocity diffusion exceeds EmberGen's supported convolution radius of 40 voxels");
                 radius = std::min(radius, 40);
                 DiffusionCoefficients coefficients;
+
+                // ============================================================================
+                // Normalize the Discrete Gaussian
+                // total_weight = sum(exp(-i^2 / (2 * sigma^2)), i = -radius..radius).
+                // The velocity path uses a different floating-point summation order.
+                // ============================================================================
                 for (int channel = 0; channel < 4; ++channel) {
                     float denominator_channel = component(denominator, channel);
                     float total;
@@ -126,6 +155,8 @@ namespace pyro {
 
     // ============================================================================
     // Three-Axis Diffusion Dispatch
+    // X writes current to scratch, Y writes back, and Z writes to scratch.
+    // Swap the handles so current refers to the final field.
     // ============================================================================
     void Diffusion::apply(Grid& grid, ::cuda::stream_ref stream) {
         for (const auto& pass : this->passes) {

@@ -1,15 +1,12 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-08
  */
 
 #include "forces.cuh"
 #include "scene_device.cuh"
 #include <cuda/launch>
 namespace pyro {
-    // ============================================================================
-    // Coarse Velocity and Vorticity
-    // ============================================================================
     struct VelocityReductionParameters {
         Field<Format::half4> velocity_input{};
         Field<Format::half4> reduced_velocity_output{};
@@ -31,6 +28,11 @@ namespace pyro {
         VorticityConfig config;
     };
     __global__ void velocity_reduction(VelocityReductionParameters params) {
+        // ============================================================================
+        // Reduce Fine Velocity by Four
+        // Average eight trilinear samples at 4 * gid + 1 + 2 * offset, offset in {0, 1}^3.
+        // Each sample averages eight fine cells, giving one mean per 4 x 4 x 4 region.
+        // ============================================================================
         int3 gid   = to_int3((make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
         float3 uvw = (to_float3((4 * gid + 1)) * params.reciprocal_size);
         float3 sum = to_float3(0.0f);
@@ -45,6 +47,12 @@ namespace pyro {
         store(params.reduced_velocity_output, gid, to_float4(sum / 8.0f, 0.0f));
     }
     __global__ void vorticity(VorticityParameters params) {
+        // ============================================================================
+        // Compute Curl at Grid Vertices
+        // For each derivative, subtract the means of the four cells on opposite faces.
+        // curl = (dwdy - dvdz, dudz - dwdx, dvdx - dudy).
+        // Zero the curl at the low coordinate faces.
+        // ============================================================================
         int3 index   = to_int3((make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
         int3 upper   = make_int3(index.x, index.y, index.z);
         int3 lower   = upper - 1;
@@ -69,8 +77,13 @@ namespace pyro {
 
     // ============================================================================
     // Vorticity Confinement
+    // Apply confinement in the direction cross(grad(|curl|) / (|grad(|curl|)| + epsilon), curl).
     // ============================================================================
     static __device__ __forceinline__ uint2 vorticity_confinement_fetch_and_encode(const VorticityConfinementParameters& params, int3 idx) {
+        // ============================================================================
+        // Pack Curl and Its Magnitude
+        // Clamp to interior vertices and store (curl.x, curl.y, curl.z, |curl|) as two half pairs.
+        // ============================================================================
         int3 idx2 = clamp(idx, to_int3(1), params.size - 1);
         float3 w  = to_float3(load(params.vorticity_input, idx2));
         return make_uint2(pack_half(to_float2(w)), pack_half(make_float2(w.z, length(w))));
@@ -80,6 +93,11 @@ namespace pyro {
         return to_float4(unpack_half(u.x), unpack_half(u.y));
     }
     __global__ void vorticity_confinement(VorticityConfinementParameters params) {
+        // ============================================================================
+        // Stage Vertex Curl for a Cell Tile
+        // A 16 x 16 x 16 cell tile needs 17 vertices along each axis.
+        // Load the positive faces, edges, and corner before synchronizing the block.
+        // ============================================================================
         __shared__ uint2 shared_v[17][17][17];
         int3 lid                                  = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
         int3 wid                                  = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
@@ -131,6 +149,12 @@ namespace pyro {
                     float coarse_velocity = length(to_float3(sample_linear(params.velocity_coarse_input, uvw)));
                     float4 vox_data       = load(params.voxel_input, index);
                     if (coarse_velocity > 0.0f) coarse_velocity = log2(coarse_velocity + 1.0f);
+
+                    // ============================================================================
+                    // Gate Confinement by Local Fields
+                    // The mask combines smoke, temperature, and log2(1 + coarse speed).
+                    // Smoke and temperature thresholds can suppress both scales.
+                    // ============================================================================
                     float vorticity_mask = params.config.vorticity_temperature * vox_data.y * 0.00025f;
                     vorticity_mask       = __fmaf_rn(params.config.vorticity_velocity, coarse_velocity, vorticity_mask);
                     vorticity_mask       = __fmaf_rn(params.config.vorticity_smoke, vox_data.x, vorticity_mask);
@@ -140,6 +164,11 @@ namespace pyro {
                     if (vorticity_mask != 0.0f) {
                         float3 base_vorticity_vector = to_float3(0.0f);
                         if (params.config.vorticity > 0.0f) {
+                            // ============================================================================
+                            // Build the Fine Confinement Vector
+                            // w is the eight-vertex mean curl. n is the normalized face difference of |curl|.
+                            // Optionally ramp n by min(mean(|curl|) * ramp, 1)^3, then take cross(n, w).
+                            // ============================================================================
                             float4 w_wsd = vorticity_confinement_decode(lid_7 + make_int3(0, 0, 0), shared_v);
                             float4 w_esd = vorticity_confinement_decode(lid_7 + make_int3(+1, 0, 0), shared_v);
                             float4 w_wnd = vorticity_confinement_decode(lid_7 + make_int3(0, +1, 0), shared_v);
@@ -163,6 +192,11 @@ namespace pyro {
                         }
                         float3 large_vorticity_vector = to_float3(0.0f);
                         if (params.config.large_vorticity > 0.0f) {
+                            // ============================================================================
+                            // Build the Coarse Confinement Vector
+                            // Take centered differences of interpolated |curl| at offsets of +/-1 coarse texel.
+                            // Normalize the difference and cross it with the interpolated coarse curl.
+                            // ============================================================================
                             float3 vorticity_small_volume_size = to_float3(params.vorticity_small_input.size);
                             float3 inv_size                    = to_float3(1.0f) / vorticity_small_volume_size;
                             float3 uvw2                        = uvw + 0.5f * inv_size;
@@ -184,6 +218,11 @@ namespace pyro {
                             }
                             large_vorticity_vector = cross(n_2, w_2);
                         }
+
+                        // ============================================================================
+                        // Apply the Blended Confinement Force
+                        // dv = dt * 60 * mask * (vorticity * fine + large_vorticity * coarse) in the interior.
+                        // ============================================================================
                         bool is_inside          = all(greater(index, to_int3(0))) && all(less(index, volume_size - 1));
                         float3 combined         = make_float3(__fmaf_rn(params.config.vorticity, base_vorticity_vector.x, __fmul_rn(params.config.large_vorticity, large_vorticity_vector.x)), __fmaf_rn(params.config.vorticity, base_vorticity_vector.y, __fmul_rn(params.config.large_vorticity, large_vorticity_vector.y)), __fmaf_rn(params.config.vorticity, base_vorticity_vector.z, __fmul_rn(params.config.large_vorticity, large_vorticity_vector.z)));
                         float3 vorticity_vector = float(is_inside) * vorticity_mask * combined;
@@ -193,9 +232,6 @@ namespace pyro {
                 }
     }
 
-    // ============================================================================
-    // Source Injection Inputs and Emitter Queries
-    // ============================================================================
     struct InjectionParameters {
         SceneQueries queries;
         Field<Format::half4> velocity_input{};
@@ -211,6 +247,11 @@ namespace pyro {
         SourceConfig config;
     };
     static __device__ __forceinline__ float3 inject_noise_continuous_in1_d_out3_d(float p) {
+        // ============================================================================
+        // Interpolate Three Noise Channels
+        // Offset the scalar coordinate by (0, 1, 2) / 3 and hash the two enclosing integers per channel.
+        // Use f^2 * (3 - 2 * f) to blend the hashes continuously.
+        // ============================================================================
         float3 f  = fract(p + make_float3(0.0f, 1.0f, 2.0f) / 3.0f);
         float3 i  = floor(p + make_float3(0.0f, 1.0f, 2.0f) / 3.0f);
         float3 f2 = f * f;
@@ -219,6 +260,11 @@ namespace pyro {
         return mix(fract(sin(543.0f * (i + make_float3(0.0f, 71.0f, 153.0f))) * 43758.5453123f), fract(sin(543.0f * (i + make_float3(1.0f, 72.0f, 154.0f))) * 43758.5453123f), f);
     }
     static __device__ __forceinline__ float inject_get_emitter_mask(const InjectionParameters& params, float3 p, int emit_id, int& closest, float3& extra_speed) {
+        // ============================================================================
+        // Evaluate the Emitter Shape Stack
+        // Primitives push distance and shape ID. Modifiers replace the top distance.
+        // A binary blend reduces the top pair and retains the winning shape ID.
+        // ============================================================================
         Emitter e   = params.emitter[emit_id];
         closest     = -1;
         extra_speed = to_float3(0.0f);
@@ -257,12 +303,23 @@ namespace pyro {
         if (stack_len == 0) return 0.0f;
         dist_all = stack_dist[0];
         closest  = stack_id[0];
+
+        // ============================================================================
+        // Feather and Pulse the Emitter
+        // w = 1 + emission_smoothness. Feather the signed distance across [-w/2, w/2].
+        // The phase fract(time / emit_pulse_cycle) gates the mask.
+        // ============================================================================
         float w  = 1.0f + e.emission_smoothness;
         float s  = smoothstep(0.0f, -w, dist_all - w * 0.5f);
         s *= step(fract(params.queries.time / e.emit_pulse_cycle), e.emit_pulse_active) * e.emit_active;
         return s;
     }
     static __device__ __forceinline__ float3 inject_get_emitter_velocity(const InjectionParameters& params, float3 p, int emit_id, int shape_id) {
+        // ============================================================================
+        // Recover Emitter Displacement
+        // Map the current world point into shape-local space, then apply the previous pose.
+        // Return the current point minus its previous world position.
+        // ============================================================================
         DistanceOp op     = params.queries.shape_ops[shape_id];
         float3 spd        = to_float3(0.0f);
         float3 original_p = p;
@@ -277,8 +334,14 @@ namespace pyro {
 
     // ============================================================================
     // Voxel Combustion and Extinction
+    // Scalar lanes hold smoke, temperature, fuel, and flames in that order.
     // ============================================================================
     static __device__ __forceinline__ float4 inject_emit_voxel_combustion(const InjectionParameters& params, float4 old_voxel, float4 source, float& additional_divergence) {
+        // ============================================================================
+        // Dissipate the Previous Scalars and Add Emission
+        // Subtract constant loss after multiplying smoke, fuel, and flames by their retention rates.
+        // Temperature uses multiplicative cooling.
+        // ============================================================================
         float fuel   = max(0.0f, old_voxel.z * params.config.fuel_dissipation_rate - params.config.fuel_dissipation);
         float flames = max(0.0f, old_voxel.w * params.config.flames_dissipation_rate - params.config.flames_dissipation);
         float temp   = mix(0.0f, old_voxel.y, params.config.temperature_cooling);
@@ -287,9 +350,20 @@ namespace pyro {
         temp = __fmaf_rn(old_voxel.y, params.config.temperature_cooling, source.y);
         fuel += source.z;
         flames += source.w;
+
+        // ============================================================================
+        // Compute Available Oxygen
+        // oxygen = clamp(1 - smoke - fuel - flames * flames_oxygen_weight + fuel * fuel_oif, 0, 1).
+        // ============================================================================
         float oxygen                              = __fmaf_rn(-flames, params.config.flames_oxygen_weight, -smoke - fuel);
         oxygen                                    = __fmaf_rn(fuel, params.config.fuel_oif, oxygen);
         oxygen                                    = clamp(oxygen + 1.0f, 0.0f, 1.0f);
+
+        // ============================================================================
+        // Convert Cool Flames to Smoke
+        // Blend a threshold gate with exp(-(temp / extinction_smoke_temperature)^2).
+        // Multiply by flames * dt * 60 to scale the flame loss and smoke gain.
+        // ============================================================================
         float arg1                                = temp / params.config.extinction_smoke_temperature;
         float temperature_dependence_extinction_p = exp(-(arg1 * arg1));
         float temperature_dependence_extinction_s = step(temp, params.config.extinction_smoke_temperature);
@@ -299,6 +373,13 @@ namespace pyro {
         flames -= params.config.extinction_flames_loss * extinction_change;
         smoke += params.config.extinction_smoke_gain * extinction_change;
         flames                                    = max(flames, 0.0f);
+
+        // ============================================================================
+        // Burn Fuel and Expand the Gas
+        // Blend the ignition threshold with exp(-ignition_temperature / max(temp, 0.01)).
+        // combustion_change = response * max(0, min(fuel, oxygen)) * dt * 60 when fuel is present.
+        // The same change drives fuel loss, heat, flame gain, and the pressure RHS contribution.
+        // ============================================================================
         float temperature_dependence_combustion_p = exp(-params.config.combustion_ignition_temperature / max(temp, 0.01f));
         float temperature_dependence_combustion_s = step(params.config.combustion_ignition_temperature, temp);
         float temperature_dependence_combustion   = mix(temperature_dependence_combustion_s, temperature_dependence_combustion_p, params.config.combustion_prog_combustion);
@@ -315,11 +396,12 @@ namespace pyro {
         return make_float4(smoke, temp, fuel, flames);
     }
 
-    // ============================================================================
-    // Source Injection Kernel
-    // ============================================================================
     template <bool colored_smoke>
     __global__ void inject(InjectionParameters params) {
+        // ============================================================================
+        // Map Scalars to the Velocity Grid
+        // index is the coarse cell. findex is the scalar cell center in coarse voxel units.
+        // ============================================================================
         int3 index              = to_int3((make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
         int3 original_index     = index;
         float3 volume_size      = to_float3(params.velocity_input.size);
@@ -334,6 +416,7 @@ namespace pyro {
 
         // ============================================================================
         // Apply Wind
+        // Integrate the wind direction and space-time noise perturbation over dt.
         // ============================================================================
         {
             if (params.config.wind_speed + params.config.wind_chaos > 0.0f) {
@@ -349,6 +432,7 @@ namespace pyro {
 
         // ============================================================================
         // Accumulate Emission and Forces
+        // Accumulate weighted source deltas and force impulses before normalizing across emitters.
         // ============================================================================
         {
             set_swizzle<0, 1, 2>(advected_velocity, (advected_velocity) * (params.config.force_dissipation_rate));
@@ -385,6 +469,12 @@ namespace pyro {
                     divergence_scale    = __fmaf_rn(e.divergence_rnd_intensity, difference, 1.f);
                 }
                 extra_divergence += e.divergence_rate * m.x * divergence_scale;
+
+                // ============================================================================
+                // Blend Additive and Replacement Emission
+                // Interpolate between rate * dt and strength - current by channel tightness.
+                // Apply the remaining capacity and emitter coverage before accumulating.
+                // ============================================================================
                 float4 mixed = m * min(max_voxel - advected_voxel, mix(r * params.dt, s - advected_voxel, t));
                 if constexpr (colored_smoke) {
                     sums.x += m.x * mixed.x;
@@ -404,6 +494,12 @@ namespace pyro {
                     sums2 += mixed2;
                 }
             }
+
+            // ============================================================================
+            // Normalize Overlapping Emitters
+            // Divide each accumulated scalar lane by its weight sum. Force uses the smoke mask sum.
+            // Scene-wide forces are then applied independently of emitter coverage.
+            // ============================================================================
             float4 source  = make_float4(abs(component(sums, 0) * component(norms, 0)) > 0 ? component(sums, 0) / component(norms, 0) : 0.0f, abs(component(sums, 1) * component(norms, 1)) > 0 ? component(sums, 1) / component(norms, 1) : 0.0f, abs(component(sums, 2) * component(norms, 2)) > 0 ? component(sums, 2) / component(norms, 2) : 0.0f, abs(component(sums, 3) * component(norms, 3)) > 0 ? component(sums, 3) / component(norms, 3) : 0.0f);
             float3 source2 = make_float3(abs(component(sums2, 0) * component(norms, 0)) > 0 ? component(sums2, 0) / component(norms, 0) : 0.0f, abs(component(sums2, 1) * component(norms, 0)) > 0 ? component(sums2, 1) / component(norms, 0) : 0.0f, abs(component(sums2, 2) * component(norms, 0)) > 0 ? component(sums2, 2) / component(norms, 0) : 0.0f);
             if (params.config.num_forces > 0) {
@@ -416,6 +512,7 @@ namespace pyro {
 
             // ============================================================================
             // Update Color or Combustion Fields
+            // Color blends by the new smoke fraction. Combustion uses the other three lanes for thermochemical state.
             // ============================================================================
             if constexpr (colored_smoke) {
                 float smoke    = max(0.f, advected_voxel.x * params.config.smoke_dissipation_rate - params.config.smoke_dissipation);
@@ -433,6 +530,8 @@ namespace pyro {
 
         // ============================================================================
         // Apply Flame Shredding
+        // Scale velocity up above the hot threshold and down below the cool threshold.
+        // Both adjustments are weighted by the flame amount.
         // ============================================================================
         if constexpr (!colored_smoke) {
             float temperature = advected_voxel.y;
@@ -457,6 +556,8 @@ namespace pyro {
 
         // ============================================================================
         // Apply Buoyancy and Gravity
+        // dv.z = (buoyancy - weight) * overall_gravity * dt * 60.
+        // Smoke drives buoyancy in color mode. Temperature drives it in combustion mode.
         // ============================================================================
         {
             float smoke_weight    = params.config.smoke_weight;
@@ -486,6 +587,8 @@ namespace pyro {
 
         // ============================================================================
         // Apply Volume Mask and Write Fields
+        // Fade scalars using the analytic mask in domain-normalized coordinates.
+        // The write bits select velocity and divergence, scalars, or both.
         // ============================================================================
         {
             float mask_intensity = params.config.mask_intensity;
@@ -520,6 +623,7 @@ namespace pyro {
 
     // ============================================================================
     // Source Injection Dispatch
+    // Apply the base source pass in place. A separately evolved upscaled field gets a scalar-only pass.
     // ============================================================================
     void Forces::apply_sources(Grid& grid, const Scene& scene, const SourceConfig& config, float timestep, float time, bool fast_upscaler, ::cuda::stream_ref stream) {
         InjectionParameters params;
@@ -551,6 +655,7 @@ namespace pyro {
 
     // ============================================================================
     // Vorticity Dispatch
+    // Reduce velocity, compute curl on both grids, and apply confinement to grid.next.velocity.
     // ============================================================================
     void Forces::apply_vorticity(Grid& grid, const VorticityConfig& config, float timestep, ::cuda::stream_ref stream) {
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.velocity_coarse.size.x + 7) / 8, (grid.velocity_coarse.size.y + 7) / 8, (grid.velocity_coarse.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), velocity_reduction, VelocityReductionParameters{grid.next.velocity, grid.velocity_coarse, to_float3(1.f) / to_float3(grid.size)});
