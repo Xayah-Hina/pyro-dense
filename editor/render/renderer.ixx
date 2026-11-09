@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-09
  */
 
 module;
@@ -48,6 +48,7 @@ export namespace render {
     struct Volume {
         Texture density;
         Texture base_density;
+        Texture particle_light;
     };
     struct Frame {
         vk::raii::QueryPool timestamps{nullptr};
@@ -82,6 +83,7 @@ export namespace render {
         std::array<std::array<Texture, 2>, 4> mips;
         Texture lighting;
         Texture lighting_scratch;
+        Texture empty_particle_light;
         Texture occupancy;
         Texture scattering_density;
         Texture gradients;
@@ -97,6 +99,9 @@ export namespace render {
         std::array<Frame, 2> frames;
         vk::Extent2D extent;
         vk::Extent3D lighting_size;
+        unsigned int lighting_stride{1};
+        bool sky_palette_ready{};
+        bool shared_particle_light{};
         std::array<float, 3> minimum{};
         std::uint64_t render_serial{};
         std::uint64_t completed_frames{};
@@ -104,10 +109,10 @@ export namespace render {
         float timestamp_period{};
         std::uint64_t timestamp_mask{};
         std::array<std::uint64_t, 2> last_use{};
-        Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const node::Domain& scene, bool presentation = false);
+        Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const node::Domain& scene, bool particle_input, bool presentation = false);
         Renderer(const Renderer&)            = delete;
         Renderer& operator=(const Renderer&) = delete;
-        void set_domain(const node::Domain& scene);
+        void set_domain(const node::Domain& scene, bool particle_input);
         SharedVolume export_volume() const;
         void collect();
         void wait();

@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-09
  */
 
 import math;
@@ -29,6 +29,7 @@ cbuffer NativeParameters : register(b30, space0) {
     float3 precomputed_light_dir : packoffset(c12);
     uint use_precomputed_light_dir : packoffset(c12.w);
     int frame_oddness : packoffset(c13);
+    uint initialize_palette : packoffset(c13.y);
 };
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
@@ -227,7 +228,7 @@ void comp_main() {
     color.y                 = _719.y;
     color.z                 = _719.z;
     color.w                 = 0.0f;
-    if (all(bool2(index.x == int2(0, 0).x, index.y == int2(0, 0).y))) {
+    if (all(dispatch_index.xy == 0u.xx)) {
         float4 sun_color     = 0.0f.xxxx;
         float4 average_color = 0.0f.xxxx;
         for (float i = -4.0f; i <= 4.0f; i += 1.0f) {
@@ -245,7 +246,7 @@ void comp_main() {
         sun_color /= 9.0f.xxxx;
         sun_color                    = max(0.0f.xxxx, sun_color);
         float4 old_sun               = skypalette.Load(int3(int2(0, 0), 0));
-        float4 new_sun               = lerp(old_sun, sun_color * 0.300000012f, 0.150000006f.xxxx);
+        float4 new_sun               = lerp(old_sun, sun_color * 0.300000012f, (initialize_palette != 0u ? 1.0f : 0.15f).xxxx);
         skypalette_image[int2(0, 0)] = new_sun;
         float count                  = 0.0f;
         for (float i_1 = -4.0f; i_1 <= 4.0f; i_1 += 1.0f) {
@@ -266,7 +267,7 @@ void comp_main() {
         average_color /= count.xxxx;
         average_color                = max(0.0f.xxxx, average_color);
         float4 old_ambient           = skypalette.Load(int3(int2(1, 0), 0));
-        float4 new_ambient           = lerp(old_ambient, average_color * 2.0f, 0.150000006f.xxxx);
+        float4 new_ambient           = lerp(old_ambient, average_color * 2.0f, (initialize_palette != 0u ? 1.0f : 0.15f).xxxx);
         skypalette_image[int2(1, 0)] = new_ambient;
     }
     raytrace_image[index] = color;

@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-09
  */
 
 #ifndef PYRO_NODE_GRAPH_CUH
@@ -20,7 +20,7 @@
 #include <vector>
 namespace node {
     enum struct Kind { shape, modifier, blend, emitter, collider, force_point, simulation, output, constant, oscillator, math, time_shift, camera, light, shading, scene, render, force_line, force_noise, force_toroidal, shape_noise, shape_transform, shape_burst, force_vorticles, cycle, combine, adsr, emitter_particles, color_constant, color_gradient, color_selector, shape_particles, light_ambient, light_point, light_spot, skybox, ground };
-    enum struct Port { shapes, first, second, forces, emitters, colliders, simulation, camera, lights, shading, scene, third, skybox, ground, smoke_color, flames_color };
+    enum struct Port { shapes, first, second, forces, emitters, colliders, simulation, camera, lights, shading, scene, third, skybox, ground, smoke_color, flames_color, particles };
     enum struct Payload { shape, emitter, collider, force, simulation, signal, camera, light, shading, scene, render, particles, color, gradient, skybox, ground };
     enum struct Change { simulation, rendering, reset };
     using Value = std::variant<bool, int, unsigned int, float, double, std::array<float, 2>, std::array<float, 3>, std::array<float, 4>, std::array<int, 4>, std::array<double, 3>, std::array<double, 2>, std::string, std::array<double, 4>>;

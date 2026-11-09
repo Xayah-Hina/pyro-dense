@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-09
  */
 
 #include "graph.cuh"
@@ -68,6 +68,7 @@ namespace node {
                 result.shading.direct_scattering_contribution           = std::get<double>(read("direct_scattering_contribution"));
                 result.shading.flames_scattering_contribution_intensity = std::get<double>(read("flames_scattering_contribution_intensity"));
                 result.shading.scattering_radius                        = std::get<double>(read("scattering_radius"));
+                result.shading.particles_scattering_contribution        = std::get<double>(read("particles_scattering_contribution"));
                 result.shading.scattering_occlusion                     = std::get<double>(read("scattering_occlusion"));
                 result.shading.master_extinction_color                  = std::get<std::array<double, 3>>(read("master_extinction_color"));
                 result.shading.master_shadowing_intensity               = std::get<double>(read("master_shadowing_intensity"));
@@ -236,10 +237,11 @@ namespace node {
                     break;
                 }
             case Kind::render:
-                result.show_shapes         = std::get<bool>(read("show_shapes"));
-                result.checkerboard        = std::get<bool>(read("checkerboard_rendering"));
-                result.fxaa                = std::get<bool>(read("enable_fxaa"));
-                result.step_length         = static_cast<float>(std::get<double>(read("raymarch_step_len")));
+                result.show_shapes              = std::get<bool>(read("show_shapes"));
+                result.half_resolution_lighting = std::get<bool>(read("half_resolution_lighting"));
+                result.checkerboard             = std::get<bool>(read("checkerboard_rendering"));
+                result.fxaa                     = std::get<bool>(read("enable_fxaa"));
+                result.step_length              = static_cast<float>(std::get<double>(read("raymarch_step_len")));
                 result.dithering           = std::get<bool>(read("raymarch_dithering"));
                 result.dithering_intensity = static_cast<float>(std::get<double>(read("raymarch_dithering_intensity")));
                 result.tricubic            = std::get<bool>(read("raymarch_tricubic"));
@@ -249,6 +251,7 @@ namespace node {
             }
         }
         for (const auto& edge : plan.connections) {
+            if (!edge.is_parameter && edge.port == Port::particles && edge.source == plan.simulation && graph.nodes[edge.target].kind == Kind::scene && graph.nodes[edge.target].enabled) result.has_particle_input = true;
             if (edge.is_parameter || graph.nodes[edge.target].kind != Kind::shading || graph.nodes[edge.source].kind != Kind::color_gradient || !graph.nodes[edge.source].enabled) continue;
             int row = edge.port == Port::smoke_color ? 0 : edge.port == Port::flames_color ? 1 : -1;
             if (row < 0) continue;

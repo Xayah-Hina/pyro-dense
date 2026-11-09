@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-09
  */
 
 #ifndef PYRO_NODE_RENDERING_CUH
@@ -49,6 +49,7 @@ namespace node {
         double direct_scattering_contribution             = 5.0;
         double flames_scattering_contribution_intensity   = 46.6666666666667;
         double scattering_radius                          = 20.0;
+        double particles_scattering_contribution = 100.0;
         double scattering_occlusion                       = 5.633333333333331;
         std::array<double, 3> master_extinction_color     = {0.5354760502169074, 0.535451335937667, 0.5354225026118857};
         double master_shadowing_intensity                 = 81.66666666666684;
@@ -169,6 +170,8 @@ namespace node {
     struct Appearance {
         bool has_shading{};
         bool has_skybox{};
+        bool has_particle_input{};
+        bool has_particle_light{};
         std::array<SurfaceSettings, 8> emitter_surfaces;
         std::array<SurfaceSettings, 8> collider_surfaces;
         bool colored_smoke{};
@@ -199,6 +202,7 @@ namespace node {
         float time{};
         int frame{};
         bool show_shapes{};
+        bool half_resolution_lighting{};
         bool checkerboard{true};
         bool fxaa{true};
         float step_length{.5f};

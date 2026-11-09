@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-09
  */
 
 module;
@@ -67,7 +67,7 @@ namespace render {
         camera.up      = {-sp * sy * pose.lens, sp * cy * pose.lens, cp * pose.lens, viewport[3]};
         return camera;
     }
-    Renderer::Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const node::Domain& scene, bool presentation) {
+    Renderer::Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const node::Domain& scene, bool particle_input, bool presentation) {
         vk::ApplicationInfo application{.pApplicationName = "Pyro", .applicationVersion = 1, .pEngineName = "Pyro", .engineVersion = 1, .apiVersion = vk::ApiVersion14};
         std::array instance_extensions{"VK_KHR_surface", "VK_KHR_win32_surface", "VK_KHR_get_surface_capabilities2", "VK_KHR_surface_maintenance1"};
         instance      = vk::raii::Instance(context, {.pApplicationInfo = &application, .enabledExtensionCount = presentation ? static_cast<std::uint32_t>(instance_extensions.size()) : 0u, .ppEnabledExtensionNames = instance_extensions.data()});
@@ -142,7 +142,7 @@ namespace render {
                 {.binding = 37, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}});
         passes[static_cast<std::size_t>(Stage::volume_unlit)]         = ComputePass(device, shaders / "volume_unlit.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 7, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 8, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 32, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}, {.binding = 39, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}});
         passes[static_cast<std::size_t>(Stage::volume_unlit_colored)] = ComputePass(device, shaders / "volume_unlit_colored.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 8, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 32, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}});
-        passes[static_cast<std::size_t>(Stage::shape_inject)]         = ComputePass(device, shaders / "shape_inject.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 31, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 64, .descriptorType = buffer, .descriptorCount = 1, .stageFlags = compute}, {.binding = 65, .descriptorType = buffer, .descriptorCount = 1, .stageFlags = compute}, {.binding = 66, .descriptorType = buffer, .descriptorCount = 1, .stageFlags = compute}});
+        passes[static_cast<std::size_t>(Stage::shape_inject)]         = ComputePass(device, shaders / "shape_inject.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 1, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 31, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 64, .descriptorType = buffer, .descriptorCount = 1, .stageFlags = compute}, {.binding = 65, .descriptorType = buffer, .descriptorCount = 1, .stageFlags = compute}, {.binding = 66, .descriptorType = buffer, .descriptorCount = 1, .stageFlags = compute}});
         passes[static_cast<std::size_t>(Stage::shadow_x)]             = ComputePass(device, shaders / "shadow-x.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}});
         passes[static_cast<std::size_t>(Stage::shadow_y)]             = ComputePass(device, shaders / "shadow-y.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}});
         passes[static_cast<std::size_t>(Stage::shadow_z)]             = ComputePass(device, shaders / "shadow-z.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}});
@@ -181,16 +181,19 @@ namespace render {
             frame.fence      = vk::raii::Fence(device, {.flags = vk::FenceCreateFlagBits::eSignaled});
             frame.upload     = Upload(device, physical, 4 * 1024 * 1024);
         }
-        set_domain(scene);
+        set_domain(scene, particle_input);
         resize(width, height);
     }
-    void Renderer::set_domain(const node::Domain& scene) {
+    void Renderer::set_domain(const node::Domain& scene, bool particle_input) {
         wait();
+        shared_particle_light = particle_input;
         volume_size   = {scene.size[0] * scene.upscale, scene.size[1] * scene.upscale, scene.size[2] * scene.upscale};
         voxel_size    = static_cast<float>(scene.voxel_size);
         upscale       = static_cast<float>(scene.upscale);
         minimum       = {static_cast<float>(scene.minimum[0]), static_cast<float>(scene.minimum[1]), static_cast<float>(scene.minimum[2])};
         render_serial = 0;
+        lighting_stride = 1;
+        sky_palette_ready = false;
         last_use      = {};
         vk::ExportSemaphoreCreateInfo external{.handleTypes = vk::ExternalSemaphoreHandleTypeFlagBits::eOpaqueWin32};
         vk::SemaphoreTypeCreateInfo timeline{.pNext = &external, .semaphoreType = vk::SemaphoreType::eTimeline};
@@ -200,6 +203,8 @@ namespace render {
         for (auto& volume : volumes) volume.density = Texture(device, physical, volume_size, vk::Format::eR16G16B16A16Sfloat, usage, vk::ImageType::e3D, true);
         lighting_size = {scene.size[0], scene.size[1], scene.size[2]};
         for (auto& volume : volumes) volume.base_density = scene.upscale > 1 ? Texture(device, physical, lighting_size, vk::Format::eR16G16B16A16Sfloat, usage, vk::ImageType::e3D, true) : Texture{};
+        for (auto& volume : volumes) volume.particle_light = particle_input ? Texture(device, physical, lighting_size, vk::Format::eR32Uint, usage, vk::ImageType::e3D, true) : Texture{};
+        empty_particle_light = particle_input ? Texture{} : Texture(device, physical, {1, 1, 1}, vk::Format::eR32Uint, usage, vk::ImageType::e3D);
         lighting_scratch = Texture(device, physical, lighting_size, vk::Format::eR16G16B16A16Sfloat, usage, vk::ImageType::e3D);
         lighting         = Texture(device, physical, lighting_size, vk::Format::eR16G16B16A16Sfloat, usage, vk::ImageType::e3D);
         for (unsigned int level = 0; level < 4; ++level) {
@@ -215,13 +220,14 @@ namespace render {
         setup.reset();
         setup.begin({.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit});
         for (const auto& volume : volumes) {
-            for (const auto* image : std::array{&volume.density, &volume.base_density}) {
+            for (const auto* image : std::array{&volume.density, &volume.base_density, &volume.particle_light}) {
                 if (!*image->image) continue;
                 vk::ImageMemoryBarrier2 barrier{.dstStageMask = vk::PipelineStageFlagBits2::eNone, .oldLayout = vk::ImageLayout::eUndefined, .newLayout = vk::ImageLayout::eGeneral, .srcQueueFamilyIndex = queue_family, .dstQueueFamilyIndex = vk::QueueFamilyExternal, .image = *image->image, .subresourceRange = {.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1}};
                 setup.pipelineBarrier2({.dependencyFlags = vk::DependencyFlagBits::eQueueFamilyOwnershipTransferUseAllStagesKHR, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &barrier});
             }
         }
         std::vector<const Texture*> initialized{&lighting_scratch, &lighting, &occupancy, &gradients, &palette, &scattering_density, &opaque};
+        if (!particle_input) initialized.push_back(&empty_particle_light);
         for (const auto& level : mips)
             for (const auto& image : level) initialized.push_back(&image);
         for (const auto* image : initialized) {
@@ -239,8 +245,11 @@ namespace render {
     SharedVolume Renderer::export_volume() const {
         SharedVolume shared;
         for (unsigned int i = 0; i < volumes.size(); ++i) {
-            for (int level = 0; level < (upscale > 1 ? 2 : 1); ++level) {
-                const auto& image                 = level ? volumes[i].base_density : volumes[i].density;
+            const auto& volume = volumes[i];
+            std::array images{&volume.density, &volume.base_density, &volume.particle_light};
+            for (std::size_t level = 0; level < images.size(); ++level) {
+                const auto& image = *images[level];
+                if (!*image.image) continue;
                 shared.memory[i][level]           = device.getMemoryWin32HandleKHR({.memory = *image.memory, .handleType = vk::ExternalMemoryHandleTypeFlagBits::eOpaqueWin32});
                 shared.allocation_bytes[i][level] = image.image.getMemoryRequirements().size;
             }
@@ -371,8 +380,8 @@ namespace render {
         if constexpr (requires { p.viewpos; }) p.viewpos = viewpos;
         if constexpr (requires { p.time_in_seconds; }) p.time_in_seconds = appearance.time;
         if constexpr (requires { p.simulation_mode; }) p.simulation_mode = appearance.colored_smoke ? 1 : 0;
-        if constexpr (requires { p.lighting_quality_multiplier; }) p.lighting_quality_multiplier = 1;
-        if constexpr (requires { p.quality_multiplier; }) p.quality_multiplier = 1;
+        if constexpr (requires { p.lighting_quality_multiplier; }) p.lighting_quality_multiplier = appearance.half_resolution_lighting ? 2 : 1;
+        if constexpr (requires { p.quality_multiplier; }) p.quality_multiplier = appearance.half_resolution_lighting ? 2 : 1;
         if constexpr (requires { p.upscale; }) p.upscale = upscale;
         if constexpr (requires { p.inverse_upscale; }) p.inverse_upscale = 1.f / upscale;
         if constexpr (requires { p.volume_size; }) p.volume_size = size;
@@ -440,7 +449,7 @@ namespace render {
         if constexpr (requires { p.ao_intensity_dl; }) p.ao_intensity_dl = ao_dl;
         if constexpr (requires { p.ao_max_attenuation_em; }) p.ao_max_attenuation_em = static_cast<float>(material.advanced_ao_max_attenuation_em * .01);
         if constexpr (requires { p.ao_max_attenuation_dl; }) p.ao_max_attenuation_dl = static_cast<float>(material.advanced_ao_max_attenuation_dl * .01);
-        if constexpr (requires { p.force_complete_lighting; }) p.force_complete_lighting = false;
+        if constexpr (requires { p.force_complete_lighting; }) p.force_complete_lighting = appearance.has_particle_input;
         if constexpr (requires { p.max_shadow_density; }) p.max_shadow_density = static_cast<float>(material.advanced_max_shadow_density) + .001f;
         if constexpr (requires { p.spread; }) p.spread = static_cast<float>(material.advanced_shadowing_scattering);
         if constexpr (requires { p.extinction_color; }) p.extinction_color = extinction;
@@ -561,6 +570,10 @@ namespace render {
             acquired.image = *volume.base_density.image;
             command.pipelineBarrier2({.dependencyFlags = vk::DependencyFlagBits::eQueueFamilyOwnershipTransferUseAllStagesKHR, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &acquired});
         }
+        if (shared_particle_light) {
+            acquired.image = *volume.particle_light.image;
+            command.pipelineBarrier2({.dependencyFlags = vk::DependencyFlagBits::eQueueFamilyOwnershipTransferUseAllStagesKHR, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &acquired});
+        }
         command.writeTimestamp2(vk::PipelineStageFlagBits2::eAllCommands, *frame.timestamps, 0);
         std::memset(frame.upload.mapped, 0, 256);
         frame.cursor = 256;
@@ -601,7 +614,16 @@ namespace render {
         command.copyBufferToImage(*frame.upload.buffer, *gradients.image, vk::ImageLayout::eGeneral, gradient_copy);
         frame.cursor += 256 * 64 * 16;
         auto material          = appearance.shading;
-        auto volume_groups     = vk::Extent3D{(lighting_size.width + 7) / 8, (lighting_size.height + 7) / 8, (lighting_size.depth + 7) / 8};
+        unsigned int stride = appearance.half_resolution_lighting ? 2 : 1;
+        if (lighting_stride != stride) {
+            command.pipelineBarrier2({.memoryBarrierCount = 1, .pMemoryBarriers = &writable});
+            vk::ImageSubresourceRange range{.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1};
+            command.clearColorImage(*lighting.image, vk::ImageLayout::eGeneral, vk::ClearColorValue{}, range);
+            command.clearColorImage(*lighting_scratch.image, vk::ImageLayout::eGeneral, vk::ClearColorValue{}, range);
+            lighting_stride = stride;
+        }
+        unsigned int light_group = 8 * lighting_stride;
+        auto light_groups = vk::Extent3D{(lighting_size.width + light_group - 1) / light_group, (lighting_size.height + light_group - 1) / light_group, (lighting_size.depth + light_group - 1) / light_group};
         auto mip_groups        = [&](unsigned int level) { return vk::Extent3D{(std::max(1u, lighting_size.width >> (level + 1)) + 7) / 8, (std::max(1u, lighting_size.height >> (level + 1)) + 7) / 8, (std::max(1u, lighting_size.depth >> (level + 1)) + 7) / 8}; };
         auto image_groups      = vk::Extent3D{(extent.width + 15) / 16, (extent.height + 15) / 16, 1};
         auto half_image_groups = vk::Extent3D{((extent.width + 1) / 2 + 15) / 16, (extent.height + 15) / 16, 1};
@@ -611,6 +633,28 @@ namespace render {
         dispatch(frame, Stage::mip_mix, {{0, &base_density, true}, {1, &lighting}, {2, &gradients}, {16, &mips[0][0]}, {18, &scattering_density}}, std::as_bytes(std::span{&mixed, 1}), mip_groups(0));
         dispatch(frame, Stage::occupancy, {{0, &volume.density, true}, {16, &occupancy}}, {}, {(std::max(1u, volume_size.width / 2) + 7) / 8, (std::max(1u, volume_size.height / 2) + 7) / 8, (std::max(1u, volume_size.depth / 2) + 7) / 8});
         for (unsigned int level = 1; level < 4; ++level) dispatch(frame, Stage::mip_reduce, {{0, &mips[level - 1][0], true}, {16, &mips[level][0]}}, {}, mip_groups(level));
+        SkyParameters sky;
+        prepare_parameters(sky, appearance, material, camera, minimum, volume_size, extent, voxel_size, upscale);
+        if (appearance.sun) {
+            sky.has_sun         = true;
+            sky.light_azimuth   = static_cast<float>(appearance.sun->azimuth);
+            sky.light_elevation = static_cast<float>(appearance.sun->elevation);
+            if (appearance.sun->direction_definition) {
+                const auto& sun = *appearance.sun;
+                double x = sun.position[0] - sun.target[0], y = sun.position[1] - sun.target[1], z = sun.position[2] - sun.target[2];
+                sky.light_azimuth   = static_cast<float>(std::atan2(x, y) * 180.0 / std::numbers::pi);
+                sky.light_elevation = static_cast<float>(std::atan2(z, std::sqrt(x * x + y * y)) * 180.0 / std::numbers::pi);
+            }
+        }
+        bool atmosphere = appearance.has_skybox && sky.background_style == 2;
+        sky.initialize_palette = atmosphere && !sky_palette_ready;
+        sky_palette_ready = atmosphere;
+        if (appearance.has_skybox) dispatch(frame, Stage::sky, {{0, &palette}, {16, &hdr}, {17, &palette}}, std::as_bytes(std::span{&sky, 1}), half_image_groups);
+        else {
+            vk::MemoryBarrier2 clearable{.srcStageMask = vk::PipelineStageFlagBits2::eAllCommands, .srcAccessMask = vk::AccessFlagBits2::eMemoryRead | vk::AccessFlagBits2::eMemoryWrite, .dstStageMask = vk::PipelineStageFlagBits2::eClear, .dstAccessMask = vk::AccessFlagBits2::eTransferWrite};
+            command.pipelineBarrier2({.memoryBarrierCount = 1, .pMemoryBarriers = &clearable});
+            command.clearColorImage(*hdr.image, vk::ImageLayout::eGeneral, vk::ClearColorValue{}, vk::ImageSubresourceRange{.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1});
+        }
         LightingParameters light;
         prepare_parameters(light, appearance, material, camera, minimum, lighting_size, extent, voxel_size);
         std::vector<LightingParameters> lights;
@@ -618,7 +662,7 @@ namespace render {
             auto current                = light;
             current.light_mode          = authored.mode;
             current.light_bulb_size     = static_cast<float>(authored.bulb_size) / voxel_size;
-            current.light_inherit_sun   = static_cast<float>(authored.inherit_sky * .01);
+            current.light_inherit_sun   = atmosphere ? static_cast<float>(authored.inherit_sky * .01) : 0.f;
             current.ambient_inherit_sky = current.light_inherit_sun;
             current.ambient_shadowing   = static_cast<float>(authored.shadowing * .01);
             float azimuth               = (static_cast<float>(authored.azimuth) * std::numbers::pi_v<float>) / 180.f;
@@ -649,16 +693,16 @@ namespace render {
         }
         for (std::size_t i = 0; i < lights.size(); ++i) {
             lights[i].initial_pass = i == 0;
-            dispatch(frame, Stage::lighting, {{0, &base_density, true}, {1, &mips[0][0], true}, {2, &mips[1][0], true}, {3, &mips[2][0], true}, {4, &mips[3][0], true}, {6, &lighting}, {7, &palette}, {16, &lighting}}, std::as_bytes(std::span{&lights[i], 1}), volume_groups);
+            dispatch(frame, Stage::lighting, {{0, &base_density, true}, {1, &mips[0][0], true}, {2, &mips[1][0], true}, {3, &mips[2][0], true}, {4, &mips[3][0], true}, {6, &lighting}, {7, &palette}, {16, &lighting}}, std::as_bytes(std::span{&lights[i], 1}), light_groups);
         }
         if (material.advanced_shadowing_scattering > 0) {
             vk::MemoryBarrier2 clearable{.srcStageMask = vk::PipelineStageFlagBits2::eAllCommands, .srcAccessMask = vk::AccessFlagBits2::eMemoryRead | vk::AccessFlagBits2::eMemoryWrite, .dstStageMask = vk::PipelineStageFlagBits2::eClear, .dstAccessMask = vk::AccessFlagBits2::eTransferWrite};
             command.pipelineBarrier2({.memoryBarrierCount = 1, .pMemoryBarriers = &clearable});
             command.clearColorImage(*lighting_scratch.image, vk::ImageLayout::eGeneral, vk::ClearColorValue{}, vk::ImageSubresourceRange{.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1});
-            float shadow_radius = static_cast<float>(material.advanced_shadowing_scattering) / voxel_size;
-            dispatch(frame, Stage::shadow_x, {{0, &lighting}, {16, &lighting_scratch}}, std::as_bytes(std::span{&shadow_radius, 1}), volume_groups);
-            dispatch(frame, Stage::shadow_y, {{0, &lighting_scratch}, {16, &lighting}}, std::as_bytes(std::span{&shadow_radius, 1}), volume_groups);
-            dispatch(frame, Stage::shadow_z, {{0, &lighting}, {16, &lighting_scratch}}, std::as_bytes(std::span{&shadow_radius, 1}), volume_groups);
+            float shadow_radius = static_cast<float>(material.advanced_shadowing_scattering) / (voxel_size * static_cast<float>(lighting_stride));
+            dispatch(frame, Stage::shadow_x, {{0, &lighting}, {16, &lighting_scratch}}, std::as_bytes(std::span{&shadow_radius, 1}), light_groups);
+            dispatch(frame, Stage::shadow_y, {{0, &lighting_scratch}, {16, &lighting}}, std::as_bytes(std::span{&shadow_radius, 1}), light_groups);
+            dispatch(frame, Stage::shadow_z, {{0, &lighting}, {16, &lighting_scratch}}, std::as_bytes(std::span{&shadow_radius, 1}), light_groups);
             std::swap(lighting, lighting_scratch);
         }
         mixed.convert_mode = 2;
@@ -666,12 +710,13 @@ namespace render {
         ShapeInjectParameters injected;
         prepare_parameters(injected, appearance, material, camera, minimum, lighting_size, extent, voxel_size);
         injected.shapes_emissive_intensity = 1;
-        dispatch(frame, Stage::shape_inject, {{0, &mips[0][0], true}, {16, &mips[0][0]}}, std::as_bytes(std::span{&injected, 1}), mip_groups(0));
+        injected.particles_contribution = appearance.has_shading && appearance.has_particle_light ? static_cast<float>(material.particles_scattering_contribution * .01) : 0.f;
+        dispatch(frame, Stage::shape_inject, {{0, &mips[0][0], true}, {1, shared_particle_light ? &volume.particle_light : &empty_particle_light}, {16, &mips[0][0]}}, std::as_bytes(std::span{&injected, 1}), mip_groups(0));
         for (unsigned int level = 1; level < 4; ++level) dispatch(frame, Stage::mip_reduce, {{0, &mips[level - 1][0], true}, {16, &mips[level][0]}}, {}, mip_groups(level));
         for (unsigned int level = 0; level < 4; ++level) {
             ScatterParameters scatter;
             scatter.radius               = static_cast<float>(material.scattering_radius);
-            scatter.distance_attenuation = std::exp(std::min(0.f, -static_cast<float>(material.advanced_scattering_attenuation) * .01f));
+            scatter.distance_attenuation = 1.0f - static_cast<float>(material.advanced_scattering_attenuation);
             for (int c = 0; c < 3; ++c) scatter.occlusion[c] = (1.f - static_cast<float>(material.advanced_scattering_tinting[c])) * static_cast<float>(material.scattering_occlusion);
             dispatch(frame, Stage::scatter_x, {{0, &mips[level][0], true}, {16, &mips[level][1]}}, std::as_bytes(std::span{&scatter, 1}), mip_groups(level));
             dispatch(frame, Stage::scatter_y, {{0, &mips[level][1], true}, {16, &mips[level][0]}}, std::as_bytes(std::span{&scatter, 1}), mip_groups(level));
@@ -687,25 +732,6 @@ namespace render {
         prepare_parameters(shapes_depth, appearance, material, camera, minimum, volume_size, extent, voxel_size, upscale);
         shapes_depth.image_size = accelerator.image_size;
         dispatch(frame, Stage::shape_depth, {{16, &depth[1]}}, std::as_bytes(std::span{&shapes_depth, 1}), depth_groups);
-        SkyParameters sky;
-        prepare_parameters(sky, appearance, material, camera, minimum, volume_size, extent, voxel_size, upscale);
-        if (appearance.sun) {
-            sky.has_sun         = true;
-            sky.light_azimuth   = static_cast<float>(appearance.sun->azimuth);
-            sky.light_elevation = static_cast<float>(appearance.sun->elevation);
-            if (appearance.sun->direction_definition) {
-                const auto& sun = *appearance.sun;
-                double x = sun.position[0] - sun.target[0], y = sun.position[1] - sun.target[1], z = sun.position[2] - sun.target[2];
-                sky.light_azimuth   = static_cast<float>(std::atan2(x, y) * 180.0 / std::numbers::pi);
-                sky.light_elevation = static_cast<float>(std::atan2(z, std::sqrt(x * x + y * y)) * 180.0 / std::numbers::pi);
-            }
-        }
-        if (appearance.has_skybox) dispatch(frame, Stage::sky, {{0, &palette}, {16, &hdr}, {17, &palette}}, std::as_bytes(std::span{&sky, 1}), half_image_groups);
-        else {
-            vk::MemoryBarrier2 clearable{.srcStageMask = vk::PipelineStageFlagBits2::eAllCommands, .srcAccessMask = vk::AccessFlagBits2::eMemoryRead | vk::AccessFlagBits2::eMemoryWrite, .dstStageMask = vk::PipelineStageFlagBits2::eClear, .dstAccessMask = vk::AccessFlagBits2::eTransferWrite};
-            command.pipelineBarrier2({.memoryBarrierCount = 1, .pMemoryBarriers = &clearable});
-            command.clearColorImage(*hdr.image, vk::ImageLayout::eGeneral, vk::ClearColorValue{}, vk::ImageSubresourceRange{.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1});
-        }
         if (appearance.ground.ground_style) {
             GroundParameters ground;
             prepare_parameters(ground, appearance, material, camera, minimum, volume_size, extent, voxel_size, upscale);
@@ -778,6 +804,10 @@ namespace render {
         command.pipelineBarrier2({.dependencyFlags = vk::DependencyFlagBits::eQueueFamilyOwnershipTransferUseAllStagesKHR, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &released});
         if (upscale > 1) {
             released.image = *volume.base_density.image;
+            command.pipelineBarrier2({.dependencyFlags = vk::DependencyFlagBits::eQueueFamilyOwnershipTransferUseAllStagesKHR, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &released});
+        }
+        if (shared_particle_light) {
+            released.image = *volume.particle_light.image;
             command.pipelineBarrier2({.dependencyFlags = vk::DependencyFlagBits::eQueueFamilyOwnershipTransferUseAllStagesKHR, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &released});
         }
         vk::ImageMemoryBarrier2 readable{.srcStageMask = vk::PipelineStageFlagBits2::eComputeShader, .srcAccessMask = vk::AccessFlagBits2::eShaderWrite, .dstStageMask = vk::PipelineStageFlagBits2::eFragmentShader, .dstAccessMask = vk::AccessFlagBits2::eShaderRead, .oldLayout = vk::ImageLayout::eGeneral, .newLayout = vk::ImageLayout::eGeneral, .srcQueueFamilyIndex = vk::QueueFamilyIgnored, .dstQueueFamilyIndex = vk::QueueFamilyIgnored, .image = *post[0].image, .subresourceRange = {.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1}};

@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-09
  */
 
 #include "graph.cuh"
@@ -37,6 +37,7 @@ namespace node {
             items[static_cast<std::size_t>(Kind::shading)].inputs.push_back({Port::flames_color, "Flames Color", Payload::gradient});
             items[static_cast<std::size_t>(Kind::scene)].inputs.push_back({Port::skybox, "Skybox", Payload::skybox});
             items[static_cast<std::size_t>(Kind::scene)].inputs.push_back({Port::ground, "Ground", Payload::ground});
+            items[static_cast<std::size_t>(Kind::scene)].inputs.push_back({Port::particles, "Particles", Payload::particles});
             return items;
         }();
         return items;
@@ -2485,6 +2486,7 @@ namespace node {
                 result.push_back({"direct_scattering_contribution", defaults.direct_scattering_contribution, {}, false, {0, 200}, 1});
                 result.push_back({"flames_scattering_contribution_intensity", defaults.flames_scattering_contribution_intensity, {}, false, {0, 1000}, 1});
                 result.push_back({"scattering_radius", defaults.scattering_radius, {}, false, {1, 20}, 1});
+                result.push_back({"particles_scattering_contribution", defaults.particles_scattering_contribution, {}, false, {0, 1000}, 1});
                 result.push_back({"scattering_occlusion", defaults.scattering_occlusion, {}, false, {0, 10}, 1});
                 result.push_back({"master_extinction_color", defaults.master_extinction_color, {}, false, {0, 1}, 1});
                 result.push_back({"master_shadowing_intensity", defaults.master_shadowing_intensity, {}, false, {0, 500}, 1});
@@ -2622,7 +2624,7 @@ namespace node {
             break;
         case Kind::emitter: result = {{"emitter_emit_light", false, {}}, {"emitter_emissive_intensity", 100.0, {}}}; break;
         case Kind::collider: result = {{"show_collider", true, {}}, {"shadow_caster", true, {}}, {"collider_emit_light", false, {}}, {"collider_albedo", std::array<double, 3>{.05, .05, .05}, {}}, {"collider_emissive", std::array<double, 3>{1, 1, 1}, {}}, {"collider_emissive_intensity", 100.0, {}}}; break;
-        case Kind::render: result = {{"show_shapes", false, {}}, {"checkerboard_rendering", true, {}}, {"enable_fxaa", true, {}}, {"raymarch_step_len", .5, {}}, {"raymarch_dithering", true, {}}, {"raymarch_dithering_intensity", .5, {}}, {"raymarch_tricubic", true, {}}, {"raymarch_HQgradients", true, {}}}; break;
+        case Kind::render: result = {{"show_shapes", false, {}}, {"half_resolution_lighting", false, {}}, {"checkerboard_rendering", true, {}}, {"enable_fxaa", true, {}}, {"raymarch_step_len", .5, {}}, {"raymarch_dithering", true, {}}, {"raymarch_dithering_intensity", .5, {}}, {"raymarch_tricubic", true, {}}, {"raymarch_HQgradients", true, {}}}; break;
         default: break;
         }
         for (auto& value : result) {
@@ -2673,6 +2675,7 @@ namespace node {
             if (key == "direct_scattering_contribution") return {"Direct light contribution", "Lighting", {}, "%", 1, Widget::number};
             if (key == "flames_scattering_contribution_intensity") return {"Flames contribution", "Flames", {}, "%", 1, Widget::number};
             if (key == "scattering_radius") return {"Scattering radius", "Lighting", {}, "m", 1, Widget::number};
+            if (key == "particles_scattering_contribution") return {"Particles contribution", "Multiple scattering", {}, "%", 1, Widget::number};
             if (key == "scattering_occlusion") return {"Scattering occlusion", "Lighting", {}, "", 1, Widget::number};
             if (key == "master_extinction_color") return {"Extinction color", "Lighting", {}, "", 1, Widget::color};
             if (key == "master_shadowing_intensity") return {"Smoke shadow density", "Lighting", {}, "%", 1, Widget::number};
@@ -2758,6 +2761,7 @@ namespace node {
             if (key == "vignette_roundness") return {"Roundness", "Scene", {}, "%", 1, Widget::number};
             if (key == "vignette_intensity") return {"Intensity", "Scene", {}, "%", 1, Widget::number};
         }
+        if (item.kind == Kind::render && key == "half_resolution_lighting") return {"Half-resolution lighting", "Render", {}, {}, 1, Widget::toggle};
         if (item.kind == Kind::emitter || item.kind == Kind::collider) {
             if (key == "emitter_emit_light" || key == "collider_emit_light") return {"Emit light", "Surface", {}, {}, 1, Widget::toggle};
             if (key == "emitter_emissive_intensity" || key == "collider_emissive_intensity") return {"Emission intensity", "Surface", {}, {}, 1, Widget::number};

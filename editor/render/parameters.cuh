@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-09
  */
 
 #ifndef PYRO_RENDER_PARAMETERS_CUH
@@ -228,8 +228,10 @@ namespace render {
         float shapes_shadowing_intensity{};
         float shadowing_intensity{};
         float shapes_emissive_intensity{};
+        float particles_contribution{};
+        std::array<std::byte, 12> padding_end{};
     };
-    static_assert(sizeof(ShapeInjectParameters) == 16);
+    static_assert(sizeof(ShapeInjectParameters) == 32);
     struct alignas(16) SkyParameters {
         std::array<int, 2> pixel_offset{};
         float light_azimuth{};
@@ -261,7 +263,8 @@ namespace render {
         std::array<float, 3> precomputed_light_dir{};
         unsigned int use_precomputed_light_dir{};
         int frame_oddness{};
-        std::array<std::byte, 12> padding_end{};
+        unsigned int initialize_palette{};
+        std::array<std::byte, 8> padding_end{};
     };
     static_assert(sizeof(SkyParameters) == 224);
     struct alignas(16) TonemapParameters {

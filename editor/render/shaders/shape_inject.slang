@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-09
  */
 
 import math;
@@ -11,9 +11,12 @@ cbuffer NativeParameters : register(b30, space0) {
     float shapes_shadowing_intensity : packoffset(c0.y);
     float shadowing_intensity : packoffset(c0.z);
     float shapes_emissive_intensity : packoffset(c0.w);
+    float particles_contribution : packoffset(c1);
 };
 [[vk::binding(0, 0)]]
 Texture3D<float4> x_sampler : register(t0, space0);
+[[vk::binding(1, 0)]]
+Texture3D<uint> particle_light : register(t1, space0);
 [[vk::binding(16, 0)]]
 RWTexture3D<float4> x_image : register(u16, space0);
 static uint3 dispatch_index;
@@ -128,7 +131,14 @@ void comp_main() {
             occlusion = smoothstep(2.0f, 1.5f, data2) * weight_1;
         }
     }
-    {
+    if (particles_contribution > 0.0f) {
+        for (int x = 0; x < 2; ++x)
+            for (int y = 0; y < 2; ++y)
+                for (int z = 0; z < 2; ++z) {
+                    uint packed = particle_light.Load(int4(index * 2 + int3(x, y, z), 0));
+                    float4 color = float4(packed & 255u, (packed >> 8) & 255u, (packed >> 16) & 255u, packed >> 24) * (1.0f / 255.0f);
+                    extra += (color.rgb * color.a * 64.0f) * particles_contribution;
+                }
     }
     float density   = max((value.x * shadowing_intensity) * 1.0f, occlusion * shapes_shadowing_intensity);
     float3 emissive = value.yzw + extra;

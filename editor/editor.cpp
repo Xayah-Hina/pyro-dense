@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-09
  */
 
 module;
@@ -202,7 +202,7 @@ namespace editor {
         COLORREF border = RGB(46, 46, 46);
         DwmSetWindowAttribute(app.window, DWMWA_BORDER_COLOR, &border, sizeof(border));
         app.runtime.emplace(app.project.graph);
-        app.renderer.emplace(app.width, app.height, app.runtime->device_uuid, app.runtime->domain, true);
+        app.renderer.emplace(app.width, app.height, app.runtime->device_uuid, app.runtime->domain, app.runtime->appearance.has_particle_input, true);
         app.viewport.emplace(*app.renderer, app.window, app.width, app.height);
         auto& viewport = *app.viewport;
         auto& renderer = *app.renderer;
@@ -372,9 +372,19 @@ namespace editor {
                         app.interop.reset();
                         app.runtime.reset();
                         app.runtime.emplace(app.project.graph);
-                        renderer.set_domain(app.runtime->domain);
+                    } else app.runtime->refresh(app.project.graph);
+                    const bool particle_input = app.runtime->appearance.has_particle_input;
+                    if (reset || particle_input != renderer.shared_particle_light) {
+                        if (!reset) {
+                            viewport.wait();
+                            renderer.wait();
+                            app.interop.reset();
+                        }
+                        renderer.set_domain(app.runtime->domain, particle_input);
                         rendered_frame.reset();
                         app.interop.emplace(*app.runtime, renderer.export_volume());
+                    }
+                    if (reset) {
                         app.rebuild_pending = false;
                         begin               = std::chrono::steady_clock::now();
                         previous            = begin;
@@ -383,7 +393,7 @@ namespace editor {
                         accumulator       = 0;
                         statistics        = {};
                         next_stage_sample = begin + std::chrono::milliseconds(250);
-                    } else app.runtime->refresh(app.project.graph);
+                    }
                     app.graph_error.clear();
                 } catch (const std::exception& error) {
                     if (!app.runtime) throw;
@@ -486,7 +496,7 @@ namespace editor {
         statistics.open(options.output / "frames.csv");
         statistics << "output_frame,simulation_frame,simulation_seconds,timeline_seconds,width,height,simulation_timed_frame,simulation_step_gpu_ms,render_gpu_ms,render_wait_readback_ms,png_ms,hdr_write_ms\n";
         node::Runtime runtime(graph);
-        render::Renderer renderer(options.width, options.height, runtime.device_uuid, runtime.domain);
+        render::Renderer renderer(options.width, options.height, runtime.device_uuid, runtime.domain, runtime.appearance.has_particle_input);
         render::Interop interop(runtime, renderer.export_volume());
         render::ImageWriter writer(renderer);
         unsigned int advanced = 0, written = 0;

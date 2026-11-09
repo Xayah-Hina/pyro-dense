@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-09
  */
 
 #ifndef PYRO_RENDER_INTEROP_CUH
@@ -10,9 +10,11 @@
 namespace render {
     struct Interop {
         node::Runtime& runtime;
-        cudaExternalMemory_t memory[2][2]{};
-        cudaMipmappedArray_t mapping[2][2]{};
+        cudaExternalMemory_t memory[2][3]{};
+        cudaMipmappedArray_t mapping[2][3]{};
         cudaArray_t destination[2][2]{};
+        cudaSurfaceObject_t particle_light[2]{};
+        ::cuda::buffer<pyro::ParticleEmitter, ::cuda::mr::device_accessible> particle_emitters;
         cudaArray_t source[2][2]{};
         cudaSurfaceObject_t first_surface[2]{};
         cudaExternalSemaphore_t ready{};
