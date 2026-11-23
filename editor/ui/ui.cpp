@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-15
  */
 
 module;
@@ -221,7 +221,7 @@ namespace editor {
         float panel_width  = std::min(360 * dpi, view.width - 40 * dpi);
         float stage_height = 26 * dpi;
         float panel_height = 200 * dpi;
-        if (performance_details) panel_height += 66 * dpi + stage_height * static_cast<float>(statistics.stage_ms.size());
+        if (performance_details) panel_height += 86 * dpi + stage_height * static_cast<float>(statistics.stage_ms.size());
         canvas->AddRectFilled({panel_x, panel_y}, {panel_x + panel_width, panel_y + panel_height}, IM_COL32(8, 8, 8, 250), 5 * dpi);
         float left = panel_x + 14 * dpi, right = panel_x + panel_width - 14 * dpi, y = panel_y + 14 * dpi;
         auto text = [&](ImFont* font, float size, ImVec2 position, ImU32 color, std::string_view value) { canvas->AddText(font, size * dpi, position, color, value.data(), value.data() + value.size()); };
@@ -268,6 +268,7 @@ namespace editor {
             double core_ms = 0;
             for (double value : statistics.stage_ms) core_ms += value;
             constexpr std::array<std::string_view, 6> labels{"Advection", "Sources & Diffusion", "Vorticity", "Collision Preparation", "Pressure Projection", "Particles & Output"};
+            constexpr std::size_t pressure_projection_stage = 4;
             constexpr std::array<ImU32, 6> colors{IM_COL32(125, 181, 235, 255), IM_COL32(224, 169, 112, 255), IM_COL32(180, 153, 222, 255), IM_COL32(133, 181, 192, 255), IM_COL32(113, 197, 167, 255), IM_COL32(208, 177, 208, 255)};
             for (std::size_t stage = 0; stage < labels.size(); ++stage) {
                 double fraction = core_ms > 0 ? statistics.stage_ms[stage] / core_ms : 0;
@@ -280,6 +281,7 @@ namespace editor {
                 text(body, 13, {right - share_width, y}, muted, share);
                 if (fraction > 0) canvas->AddRectFilled({left, y + 19 * dpi}, {left + std::min(160 * dpi, (right - left) * .5f) * static_cast<float>(fraction), y + 21 * dpi}, colors[stage]);
                 y += stage_height;
+                if (stage == pressure_projection_stage) row("Residual RMS / Max", statistics.stage_frame ? std::format("{:.2e} / {:.2e}", statistics.pressure_residual[0], statistics.pressure_residual[1]) : "--");
             }
             y += 6 * dpi;
             auto sample = statistics.stage_frame ? std::format("{} #{} / {:.1f} s ago", paused ? "Last SIM sample" : "SIM sample", statistics.stage_frame, statistics.stage_age) : "Waiting for a simulation step";

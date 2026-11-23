@@ -1,11 +1,12 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-15
  */
 
 #ifndef PYRO_PRESSURE_CUH
 #define PYRO_PRESSURE_CUH
 #include "grid.cuh"
+#include <optional>
 #include <vector>
 namespace pyro {
     struct PressureConfig {
@@ -38,12 +39,14 @@ namespace pyro {
         ~Pressure() noexcept;
         void reset();
         void project(Grid& grid, unsigned int boundary_mask, const PressureConfig& config);
+        void measure_residual(const Grid& grid, float2* destination, ::cuda::device_memory_pool& pool);
 
     private:
         ::cuda::stream_ref stream;
         std::vector<FieldStorage> storage;
         FieldStorage accumulated_storage;
         Field<Format::half1> accumulated;
+        std::optional<::cuda::buffer<float2, ::cuda::mr::device_accessible>> residual_storage;
 
         // ============================================================================
         // Projection Graph Cache

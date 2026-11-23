@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-06
- * Last Update: 2026-11-06
+ * Last Update: 2026-11-15
  */
 
 #include "../solver/math.cuh"
@@ -57,6 +57,7 @@ namespace node {
         previous_shapes = shapes;
         pyro::ScalarOutput::finalize(solver->grid, solver->scene, solver->config.output, solver->grid.state.velocity, static_cast<float>(1.0 / solver->config.timestep), 0, solver->config.fast_upscaler, solver->stream);
     }
+    Runtime::~Runtime() { solver.reset(); }
     void Runtime::apply(const Graph& graph, double time, bool evaluate_parameters, bool advance_inputs) {
         // ============================================================================
         // Refresh the Graph Plan and Appearance
@@ -737,7 +738,13 @@ namespace node {
             if (timing != timings.end()) {
                 timing->profiled = profiled;
                 if (profiled) {
-                    if (!timing->stages) timing->stages.emplace(std::array{::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device)});
+                    if (!timing->stages) {
+                        timing->residual_ready = ::cuda::event(core.device);
+                        float2* residual{};
+                        if (auto error = cudaMallocHost(&residual, sizeof(float2)); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
+                        timing->residual.reset(residual);
+                        timing->stages.emplace(std::array{::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device)});
+                    }
                     timing->sampled_at = std::chrono::steady_clock::now();
                 }
                 timing->begin.record(core.stream);
@@ -782,6 +789,10 @@ namespace node {
 
             if (timing != timings.end()) {
                 timing->end.record(solver->stream);
+                if (profiled) {
+                    core.pressure.measure_residual(core.grid, timing->residual.get(), core.pool);
+                    timing->residual_ready.record(core.stream);
+                }
                 timing->frame = solver->frame;
             }
             ++publication;
@@ -791,10 +802,10 @@ namespace node {
     }
     void Runtime::collect() {
         // ============================================================================
-        // Read Completed GPU Timings and Recycle Sample Slots
+        // Collect Completed GPU Timing and Residual Samples TODO: REVIEW
         // ============================================================================
         for (auto& timing : timings) {
-            if (!timing.frame || !timing.end.is_done()) continue;
+            if (!timing.frame || !(timing.profiled ? timing.residual_ready.is_done() : timing.end.is_done())) continue;
             if (timing.frame > timed_frame) {
                 gpu_ms      = static_cast<double>((timing.end - timing.begin).count()) * 1e-6;
                 timed_frame = timing.frame;
@@ -805,6 +816,7 @@ namespace node {
                 for (std::size_t stage = 0; stage < stage_ms.size(); ++stage) stage_ms[stage] = static_cast<double>((events[stage + 1] - events[stage]).count()) * 1e-6;
                 stage_frame      = timing.frame;
                 stage_sampled_at = timing.sampled_at;
+                pressure_residual = *timing.residual;
             }
             timing.frame = 0;
         }

@@ -1,13 +1,15 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-08
+ * Last Update: 2026-11-15
  */
 
 #include "grid_device.cuh"
 #include "pressure.cuh"
 #include <bit>
+#include <cub/block/block_reduce.cuh>
 #include <cuda/launch>
 #include <cuda/std/cstring>
+#include <stdexcept>
 #include <utility>
 namespace pyro {
     // ============================================================================
@@ -59,6 +61,7 @@ namespace pyro {
         Field<Format::half1> pressure_output{};
         bool is_pre_divergence   = true;
         bool initialize_pressure = true;
+        float2* residual_partials{};
     };
     struct GradientParameters {
         Field<Format::half4> velocity_input{};
@@ -140,6 +143,10 @@ namespace pyro {
         uint2 u = shared_v[idx.z][idx.y][idx.x];
         return to_float4(unpack_half(u.x), unpack_half(u.y));
     }
+    struct ResidualReduction {
+        __device__ float2 operator()(float2 left, float2 right) const { return make_float2(left.x + right.x, fmaxf(left.y, right.y)); }
+    };
+    template <bool measure_residual>
     __global__ void divergence(DivergenceParameters params) {
         // ============================================================================
         // Stage the Cell Velocity Tile
@@ -186,6 +193,7 @@ namespace pyro {
         }
         __threadfence_block();
         __syncthreads();
+        float2 residual{};
         for (int k = 0; k < 2; k++)
             for (int j = 0; j < 2; j++)
                 for (int i = 0; i < 2; i++) {
@@ -201,10 +209,10 @@ namespace pyro {
                     float3 v_wsd     = (divergence_decode(1 + lid_7 + make_int3(-1, -1, -1), shared_v));
 
                     // ============================================================================
-                    // Assemble the Vertex Right-Hand Side
+                    // Evaluate the Vertex Divergence Error
                     // Average four velocities on each face and sum the three opposing-face differences.
                     // b = -(v_e - v_w + v_n - v_s + v_u - v_d) + extra.
-                    // Zero the low faces and optionally gate by corner occupancy. Initialize pressure to b / 9 when requested.
+                    // Exclude the low faces from statistics. Zero them when writing the RHS. TODO: REVIEW
                     // ============================================================================
                     float v_e        = 0.25f * (v_enu.x + v_esu.x + v_end.x + v_esd.x);
                     float v_w        = 0.25f * (v_wnu.x + v_wsu.x + v_wnd.x + v_wsd.x);
@@ -215,14 +223,32 @@ namespace pyro {
                     float divergence = (v_e - v_w) + (v_n - v_s) + (v_u - v_d);
                     float extra      = v_enu.w;
                     divergence       = (-divergence + extra);
-                    if (any(equal(index, to_int3(0)))) divergence = 0.0f;
-                    if (!params.is_pre_divergence) {
-                        unsigned int c = load_uint(params.collision_input, index).x;
-                        if ((c & 1) == 0) divergence = 0.0f;
+                    if constexpr (measure_residual) {
+                        if (!any(equal(index, to_int3(0))) && !any(greater_equal(index, params.velocity_input.size))) residual = ResidualReduction{}(residual, make_float2(divergence * divergence, fabsf(divergence)));
+                    } else {
+                        if (any(equal(index, to_int3(0)))) divergence = 0.0f;
+                        if (!params.is_pre_divergence) {
+                            unsigned int c = load_uint(params.collision_input, index).x;
+                            if ((c & 1) == 0) divergence = 0.0f;
+                        }
+                        store(params.divergence_output, index, make_float4(divergence, 0.0f, 0.0f, 0.0f));
+                        if (params.initialize_pressure) store(params.pressure_output, index, make_float4(8.0f / 9.0f * divergence / 8.0f, 0.0f, 0.0f, 0.0f));
                     }
-                    store(params.divergence_output, index, make_float4(divergence, 0.0f, 0.0f, 0.0f));
-                    if (params.initialize_pressure) store(params.pressure_output, index, make_float4(8.0f / 9.0f * divergence / 8.0f, 0.0f, 0.0f, 0.0f));
                 }
+        if constexpr (measure_residual) {
+            using BlockReduction = cub::BlockReduce<float2, 8, cub::BLOCK_REDUCE_WARP_REDUCTIONS, 8, 8>;
+            __shared__ BlockReduction::TempStorage reduction;
+            auto total = BlockReduction(reduction).Reduce(residual, ResidualReduction{});
+            if (lindex == 0) params.residual_partials[blockIdx.x + gridDim.x * (blockIdx.y + gridDim.y * blockIdx.z)] = total;
+        }
+    }
+    __global__ void finalize_residual(float2* partials, std::size_t block_count, float vertex_count) {
+        using BlockReduction = cub::BlockReduce<float2, 256>;
+        __shared__ BlockReduction::TempStorage reduction;
+        float2 residual{};
+        for (std::size_t i = threadIdx.x; i < block_count; i += blockDim.x) residual = ResidualReduction{}(residual, partials[i]);
+        auto total = BlockReduction(reduction).Reduce(residual, ResidualReduction{});
+        if (threadIdx.x == 0) partials[block_count] = make_float2(sqrtf(total.x / vertex_count), total.y);
     }
 
     // ============================================================================
@@ -1656,7 +1682,7 @@ namespace pyro {
             // Seed pressure from the new RHS when reuse is disabled or on later projections.
             // One-level grids use relaxation directly. A hierarchy uses multigrid cycles.
             // ============================================================================
-            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), divergence, DivergenceParameters{velocity, extra_divergence, levels[0].obstacles, levels[0].rhs, levels[0].solution, true, projection > 0 || !config.reuse_solution});
+            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), divergence<false>, DivergenceParameters{velocity, extra_divergence, levels[0].obstacles, levels[0].rhs, levels[0].solution, true, projection > 0 || !config.reuse_solution});
             if (last_level == 0) {
                 for (int cycle = 0; cycle < cycles; ++cycle) {
                     auto input  = levels[0].solution;
@@ -1757,5 +1783,17 @@ namespace pyro {
         cudaGraphInstantiate(&executable, captured, 0);
         cudaGraphDestroy(captured);
         cudaGraphLaunch(executable, stream.get());
+    }
+    void Pressure::measure_residual(const Grid& grid, float2* destination, ::cuda::device_memory_pool& pool) {
+        int3 size = grid.size;
+        dim3 blocks((size.x + 15) / 16, (size.y + 15) / 16, (size.z + 15) / 16);
+        auto block_count = static_cast<std::size_t>(blocks.x) * blocks.y * blocks.z;
+        auto vertex_count = static_cast<float>(static_cast<std::size_t>(size.x - 1) * (size.y - 1) * (size.z - 1));
+        if (!residual_storage) residual_storage.emplace(::cuda::make_buffer<float2>(stream, pool.as_ref(), block_count + 1, ::cuda::no_init));
+        auto* partials = residual_storage->data();
+        DivergenceParameters params{.velocity_input = grid.state.velocity, .extra_divergence_input = grid.extra_divergence, .residual_partials = partials};
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(blocks), ::cuda::block_dims<8, 8, 8>()), divergence<true>, params);
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(1), ::cuda::block_dims<256>()), finalize_residual, partials, block_count, vertex_count);
+        if (auto error = cudaMemcpyAsync(destination, partials + block_count, sizeof(float2), cudaMemcpyDeviceToHost, stream.get()); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
     }
 }

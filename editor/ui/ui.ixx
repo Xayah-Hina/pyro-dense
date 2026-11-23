@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-15
  */
 
 module;
@@ -27,6 +27,7 @@ export namespace editor {
         std::array<double, 6> stage_ms{};
         double stage_step_ms{-1};
         double stage_age{};
+        std::array<float, 2> pressure_residual{};
         bool viewport_idle{};
     };
     struct Ui {

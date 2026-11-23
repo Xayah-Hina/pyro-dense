@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-09
+ * Last Update: 2026-11-15
  */
 
 module;
@@ -237,7 +237,9 @@ namespace editor {
             if (!app.running) break;
             renderer.collect();
             app.runtime->collect();
-            if (!app.width || !app.height || (app.paused && !app.redraw && !viewport.resize_requested)) {
+            if (app.ui->performance_details && statistics.stage_frame != app.runtime->stage_frame) app.redraw = true;
+            bool sample_pending = app.paused && app.ui->performance_details && std::ranges::any_of(app.runtime->timings, [](const auto& timing) { return timing.profiled && timing.frame != 0; });
+            if (!app.width || !app.height || (app.paused && !app.redraw && !viewport.resize_requested && !sample_pending)) {
                 WaitMessage();
                 previous        = std::chrono::steady_clock::now();
                 next_frame      = previous;
@@ -406,13 +408,14 @@ namespace editor {
             double timestep = app.runtime->domain.timestep;
             accumulator     = app.paused || !app.graph_error.empty() ? 0 : std::min(accumulator + elapsed, 2 * timestep);
             auto steps      = static_cast<unsigned int>(accumulator / timestep);
-            if (controls.step_requested && app.graph_error.empty()) steps = 1;
+            bool single_step = controls.step_requested;
+            if (single_step && app.graph_error.empty()) steps = 1;
             controls.step_requested = false;
             if (steps && app.graph_error.empty()) {
                 try {
                     app.interop->wait_for_render(renderer.render_serial);
-                    bool sample     = begin >= next_stage_sample;
-                    bool profile    = sample && controls.performance_details && app.runtime->solver->frame >= 2;
+                    bool sample     = single_step || begin >= next_stage_sample;
+                    bool profile    = sample && controls.performance_details && (single_step || app.runtime->solver->frame >= 2);
                     auto cpu_begin  = sample ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
                     int first_frame = app.runtime->solver->frame;
                     app.runtime->advance(app.project.graph, steps, profile);
@@ -449,6 +452,7 @@ namespace editor {
             statistics.stage_frame   = app.runtime->stage_frame;
             statistics.stage_ms      = app.runtime->stage_ms;
             statistics.stage_step_ms = app.runtime->stage_step_ms;
+            statistics.pressure_residual = {app.runtime->pressure_residual.x, app.runtime->pressure_residual.y};
             if (statistics.stage_frame) statistics.stage_age = std::chrono::duration<double>(now - app.runtime->stage_sampled_at).count();
             statistics.viewport_idle      = app.paused && !app.dragging && rendered_frame && rendered_publication == app.runtime->publication && rendered_revision == app.runtime->render_revision && rendered_viewport == controls.layout.viewport;
             app.redraw                    = false;

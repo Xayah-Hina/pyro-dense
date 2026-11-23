@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-06
- * Last Update: 2026-11-06
+ * Last Update: 2026-11-15
  */
 
 #ifndef PYRO_NODE_RUNTIME_CUH
@@ -9,6 +9,7 @@
 #include "graph.cuh"
 #include "shape_particles.cuh"
 #include <chrono>
+#include <memory>
 #include <optional>
 #include <solver.cuh>
 namespace node {
@@ -22,6 +23,8 @@ namespace node {
         ::cuda::timed_event begin{::cuda::no_init};
         ::cuda::timed_event end{::cuda::no_init};
         std::optional<std::array<::cuda::timed_event, 7>> stages;
+        ::cuda::event residual_ready{::cuda::no_init};
+        std::unique_ptr<float2, decltype(&cudaFreeHost)> residual{nullptr, cudaFreeHost};
         std::chrono::steady_clock::time_point sampled_at;
         int frame{};
         bool profiled{};
@@ -83,10 +86,12 @@ namespace node {
         double stage_step_ms{-1};
         std::chrono::steady_clock::time_point stage_sampled_at;
         int stage_frame{};
+        float2 pressure_residual{};
 
         explicit Runtime(const Graph& graph);
         Runtime(const Runtime&)            = delete;
         Runtime& operator=(const Runtime&) = delete;
+        ~Runtime();
         void apply(const Graph& graph, double time, bool evaluate_parameters = true, bool advance_inputs = false);
         void refresh(const Graph& graph);
         void advance(const Graph& graph, unsigned int steps, bool profile_stages = false);
