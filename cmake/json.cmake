@@ -1,10 +1,14 @@
 include_guard(GLOBAL)
 
 include(FetchContent)
-set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
-set(JSON_Install OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(nlohmann_json
     URL https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.zip
-    DOWNLOAD_EXTRACT_TIMESTAMP FALSE
+    URL_HASH SHA256=34660b5e9a407195d55e8da705ed26cc6d175ce5a6b1fb957e701fb4d5b04022
+    EXCLUDE_FROM_ALL
+    SYSTEM
 )
-FetchContent_MakeAvailable(nlohmann_json)
+block(SCOPE_FOR VARIABLES)
+    set(JSON_BuildTests OFF)
+    set(JSON_Install OFF)
+    FetchContent_MakeAvailable(nlohmann_json)
+endblock()
