@@ -212,112 +212,112 @@ struct alignas(16) ParticleEmitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:215](../../editor/runtime/particle_sources.cu#L215) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:215](../../headless/runtime/particle_sources.cu#L215) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1234](../../solver/particles.cu#L1234) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `part_tightness`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:216](../../editor/runtime/particle_sources.cu#L216) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:216](../../headless/runtime/particle_sources.cu#L216) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1185](../../solver/particles.cu#L1185) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `part_gravity_intensity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:217](../../editor/runtime/particle_sources.cu#L217) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:217](../../headless/runtime/particle_sources.cu#L217) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1172](../../solver/particles.cu#L1172) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_velocity_damping`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:218](../../editor/runtime/particle_sources.cu#L218) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:218](../../headless/runtime/particle_sources.cu#L218) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1170](../../solver/particles.cu#L1170) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_colliders_repulsion_distance`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:219](../../editor/runtime/particle_sources.cu#L219) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:219](../../headless/runtime/particle_sources.cu#L219) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1203](../../solver/particles.cu#L1203) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_colliders_repulsion_intensity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:220](../../editor/runtime/particle_sources.cu#L220) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:220](../../headless/runtime/particle_sources.cu#L220) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1241](../../solver/particles.cu#L1241) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `flags`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:221](../../editor/runtime/particle_sources.cu#L221) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:221](../../headless/runtime/particle_sources.cu#L221) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1226](../../solver/particles.cu#L1226) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `part_bound_type`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:222](../../editor/runtime/particle_sources.cu#L222) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:222](../../headless/runtime/particle_sources.cu#L222) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1344](../../solver/particles.cu#L1344) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_ground_type`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:223](../../editor/runtime/particle_sources.cu#L223) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:223](../../headless/runtime/particle_sources.cu#L223) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1311](../../solver/particles.cu#L1311) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `curve_fade_id`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:251](../../editor/runtime/particle_sources.cu#L251) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:251](../../headless/runtime/particle_sources.cu#L251) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1613](../../solver/particles.cu#L1613) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `size_curve`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:249](../../editor/runtime/particle_sources.cu#L249) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:249](../../headless/runtime/particle_sources.cu#L249) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1259](../../solver/particles.cu#L1259) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `start_shape`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:234](../../editor/runtime/particle_sources.cu#L234) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:234](../../headless/runtime/particle_sources.cu#L234) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1390](../../solver/particles.cu#L1390) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `num_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:235](../../editor/runtime/particle_sources.cu#L235) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:235](../../headless/runtime/particle_sources.cu#L235) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1390](../../solver/particles.cu#L1390) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `seed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:224](../../editor/runtime/particle_sources.cu#L224) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:224](../../headless/runtime/particle_sources.cu#L224) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1155](../../solver/particles.cu#L1155) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_unfreeze_min_simulation_force`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:225](../../editor/runtime/particle_sources.cu#L225) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:225](../../headless/runtime/particle_sources.cu#L225) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1304](../../solver/particles.cu#L1304) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_unfreeze_min_particles_force`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:226](../../editor/runtime/particle_sources.cu#L226) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:226](../../headless/runtime/particle_sources.cu#L226) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1187](../../solver/particles.cu#L1187) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `ParticleSpawnConfig`
@@ -442,14 +442,14 @@ struct ParticleSpawnConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:233](../../editor/runtime/particle_sources.cu#L233) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:233](../../headless/runtime/particle_sources.cu#L233) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:945](../../solver/particles.cu#L945) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `start_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:232](../../editor/runtime/particle_sources.cu#L232) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:232](../../headless/runtime/particle_sources.cu#L232) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:945](../../solver/particles.cu#L945) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `min_bounds`
@@ -506,140 +506,140 @@ struct ParticleSpawnConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:76](../../editor/runtime/particle_sources.cu#L76) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:76](../../headless/runtime/particle_sources.cu#L76) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [particles.cu:394](../../solver/particles.cu#L394) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `spawn_rotation`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:77](../../editor/runtime/particle_sources.cu#L77) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:77](../../headless/runtime/particle_sources.cu#L77) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 | [particles.cu:395](../../solver/particles.cu#L395) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `spawn_previous_position`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:239](../../editor/runtime/particle_sources.cu#L239) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:239](../../headless/runtime/particle_sources.cu#L239) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:392](../../solver/particles.cu#L392) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `spawn_previous_rotation`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:240](../../editor/runtime/particle_sources.cu#L240) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:240](../../headless/runtime/particle_sources.cu#L240) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:393](../../solver/particles.cu#L393) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `spawn_penultimate_position`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:239](../../editor/runtime/particle_sources.cu#L239) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:239](../../headless/runtime/particle_sources.cu#L239) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:392](../../solver/particles.cu#L392) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `spawn_penultimate_rotation`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:240](../../editor/runtime/particle_sources.cu#L240) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:240](../../headless/runtime/particle_sources.cu#L240) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:393](../../solver/particles.cu#L393) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:188](../../editor/runtime/particle_sources.cu#L188) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:188](../../headless/runtime/particle_sources.cu#L188) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:973](../../solver/particles.cu#L973) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `particles_mass`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:189](../../editor/runtime/particle_sources.cu#L189) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:189](../../headless/runtime/particle_sources.cu#L189) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:974](../../solver/particles.cu#L974) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `particles_physics`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:190](../../editor/runtime/particle_sources.cu#L190) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:190](../../headless/runtime/particle_sources.cu#L190) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:975](../../solver/particles.cu#L975) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `particles_lifetime`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:191](../../editor/runtime/particle_sources.cu#L191) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:191](../../headless/runtime/particle_sources.cu#L191) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:1077](../../solver/particles.cu#L1077) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `particles_initial_color`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:192](../../editor/runtime/particle_sources.cu#L192) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:192](../../headless/runtime/particle_sources.cu#L192) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:981](../../solver/particles.cu#L981) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `particles_alpha`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:193](../../editor/runtime/particle_sources.cu#L193) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:193](../../headless/runtime/particle_sources.cu#L193) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1066](../../solver/particles.cu#L1066) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `particles_initial_color_type`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:194](../../editor/runtime/particle_sources.cu#L194) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:194](../../headless/runtime/particle_sources.cu#L194) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1031](../../solver/particles.cu#L1031) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `particles_initial_temperature_type`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:195](../../editor/runtime/particle_sources.cu#L195) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:195](../../headless/runtime/particle_sources.cu#L195) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:992](../../solver/particles.cu#L992) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles_max_speed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:201](../../editor/runtime/particle_sources.cu#L201) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:201](../../headless/runtime/particle_sources.cu#L201) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1019](../../solver/particles.cu#L1019) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `particles_lifetime_rnd`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:191](../../editor/runtime/particle_sources.cu#L191) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:191](../../headless/runtime/particle_sources.cu#L191) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:1077](../../solver/particles.cu#L1077) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles_time_rnd`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:200](../../editor/runtime/particle_sources.cu#L200) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:200](../../headless/runtime/particle_sources.cu#L200) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:966](../../solver/particles.cu#L966) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `particles_size_rnd`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:188](../../editor/runtime/particle_sources.cu#L188) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:188](../../headless/runtime/particle_sources.cu#L188) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:973](../../solver/particles.cu#L973) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles_mass_rnd`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:189](../../editor/runtime/particle_sources.cu#L189) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:189](../../headless/runtime/particle_sources.cu#L189) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:974](../../solver/particles.cu#L974) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles_physics_rnd`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:190](../../editor/runtime/particle_sources.cu#L190) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:190](../../headless/runtime/particle_sources.cu#L190) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:975](../../solver/particles.cu#L975) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emitter_index`
@@ -653,7 +653,7 @@ struct ParticleSpawnConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:213](../../editor/runtime/particle_sources.cu#L213) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:213](../../headless/runtime/particle_sources.cu#L213) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:397](../../solver/particles.cu#L397) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `time_in_seconds`
@@ -667,56 +667,56 @@ struct ParticleSpawnConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:202](../../editor/runtime/particle_sources.cu#L202) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:202](../../headless/runtime/particle_sources.cu#L202) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1006](../../solver/particles.cu#L1006) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `particles_inv_noise_frequency`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:203](../../editor/runtime/particle_sources.cu#L203) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:203](../../headless/runtime/particle_sources.cu#L203) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:999](../../solver/particles.cu#L999) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `particles_noise_speed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:204](../../editor/runtime/particle_sources.cu#L204) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:204](../../headless/runtime/particle_sources.cu#L204) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1000](../../solver/particles.cu#L1000) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `reference_velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:149](../../editor/runtime/particle_sources.cu#L149) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:149](../../headless/runtime/particle_sources.cu#L149) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:938](../../solver/particles.cu#L938) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `emission_type`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:89](../../editor/runtime/particle_sources.cu#L89) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:89](../../headless/runtime/particle_sources.cu#L89) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:441](../../solver/particles.cu#L441) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emission_style`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:147](../../editor/runtime/particle_sources.cu#L147) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:147](../../headless/runtime/particle_sources.cu#L147) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:418](../../solver/particles.cu#L418) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 
 ### `emission_cond`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:148](../../editor/runtime/particle_sources.cu#L148) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:148](../../headless/runtime/particle_sources.cu#L148) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:936](../../solver/particles.cu#L936) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `entangled_count`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:150](../../editor/runtime/particle_sources.cu#L150) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:150](../../headless/runtime/particle_sources.cu#L150) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:319](../../solver/particles.cu#L319) | [`get_spawned_pos_rounded_box_entangled()`](../../solver/particles.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:330](../../solver/particles.cu#L330) | [`get_spawned_pos_capsule_entangled()`](../../solver/particles.cu#L328) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:341](../../solver/particles.cu#L341) | [`get_spawned_pos_rounded_cylinder_entangled()`](../../solver/particles.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -728,14 +728,14 @@ struct ParticleSpawnConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:151](../../editor/runtime/particle_sources.cu#L151) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:151](../../headless/runtime/particle_sources.cu#L151) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:429](../../solver/particles.cu#L429) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `clumped_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:152](../../editor/runtime/particle_sources.cu#L152) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:152](../../headless/runtime/particle_sources.cu#L152) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:108](../../solver/particles.cu#L108) | [`clump_hash()`](../../solver/particles.cu#L98) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [particles.cu:636](../../solver/particles.cu#L636) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
@@ -743,14 +743,14 @@ struct ParticleSpawnConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:205](../../editor/runtime/particle_sources.cu#L205) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:205](../../headless/runtime/particle_sources.cu#L205) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1075](../../solver/particles.cu#L1075) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emission_box_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:95](../../editor/runtime/particle_sources.cu#L95) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×6 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:95](../../headless/runtime/particle_sources.cu#L95) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×6 |
 | [particles.cu:122](../../solver/particles.cu#L122) | [`signed_distance_rounded_box()`](../../solver/particles.cu#L116) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:132](../../solver/particles.cu#L132) | [`signed_distance_capsule_particles()`](../../solver/particles.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 | [particles.cu:145](../../solver/particles.cu#L145) | [`signed_distance_rounded_cylinder()`](../../solver/particles.cu#L140) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
@@ -767,7 +767,7 @@ struct ParticleSpawnConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:102](../../editor/runtime/particle_sources.cu#L102) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:102](../../headless/runtime/particle_sources.cu#L102) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:122](../../solver/particles.cu#L122) | [`signed_distance_rounded_box()`](../../solver/particles.cu#L116) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [particles.cu:186](../../solver/particles.cu#L186) | [`get_spawned_pos_rounded_box()`](../../solver/particles.cu#L183) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -775,295 +775,295 @@ struct ParticleSpawnConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:131](../../editor/runtime/particle_sources.cu#L131) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:131](../../headless/runtime/particle_sources.cu#L131) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:493](../../solver/particles.cu#L493) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emission_sphere_radius`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:91](../../editor/runtime/particle_sources.cu#L91) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:91](../../headless/runtime/particle_sources.cu#L91) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [particles.cu:478](../../solver/particles.cu#L478) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `emission_cylinder_height`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:114](../../editor/runtime/particle_sources.cu#L114) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:114](../../headless/runtime/particle_sources.cu#L114) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [particles.cu:526](../../solver/particles.cu#L526) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `emission_cylinder_radius`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:111](../../editor/runtime/particle_sources.cu#L111) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:111](../../headless/runtime/particle_sources.cu#L111) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [particles.cu:525](../../solver/particles.cu#L525) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `emission_tube_thickness`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:124](../../editor/runtime/particle_sources.cu#L124) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:124](../../headless/runtime/particle_sources.cu#L124) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:542](../../solver/particles.cu#L542) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `emission_spiral_radius`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:136](../../editor/runtime/particle_sources.cu#L136) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:136](../../headless/runtime/particle_sources.cu#L136) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:562](../../solver/particles.cu#L562) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emission_spiral_revolutions`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:137](../../editor/runtime/particle_sources.cu#L137) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:137](../../headless/runtime/particle_sources.cu#L137) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:561](../../solver/particles.cu#L561) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emission_spiral_height`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:138](../../editor/runtime/particle_sources.cu#L138) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:138](../../headless/runtime/particle_sources.cu#L138) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:563](../../solver/particles.cu#L563) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emission_spiral_pinching`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:139](../../editor/runtime/particle_sources.cu#L139) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:139](../../headless/runtime/particle_sources.cu#L139) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:562](../../solver/particles.cu#L562) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emission_torus_minor_radius`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:107](../../editor/runtime/particle_sources.cu#L107) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:107](../../headless/runtime/particle_sources.cu#L107) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:578](../../solver/particles.cu#L578) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `emission_torus_major_radius`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:108](../../editor/runtime/particle_sources.cu#L108) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:108](../../headless/runtime/particle_sources.cu#L108) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:579](../../solver/particles.cu#L579) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `emission_surface`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:153](../../editor/runtime/particle_sources.cu#L153) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:153](../../headless/runtime/particle_sources.cu#L153) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:458](../../solver/particles.cu#L458) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×12 |
 
 ### `emission_jitter`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:154](../../editor/runtime/particle_sources.cu#L154) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:154](../../headless/runtime/particle_sources.cu#L154) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:875](../../solver/particles.cu#L875) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `inject_components`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:252](../../editor/runtime/particle_sources.cu#L252) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:174](../../editor/runtime/particle_sources.cu#L174) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:252](../../headless/runtime/particle_sources.cu#L252) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:174](../../headless/runtime/particle_sources.cu#L174) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1075](../../solver/particles.cu#L1075) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emit_frozen`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:155](../../editor/runtime/particle_sources.cu#L155) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:155](../../headless/runtime/particle_sources.cu#L155) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1075](../../solver/particles.cu#L1075) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_initial_velocity_type`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:156](../../editor/runtime/particle_sources.cu#L156) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:156](../../headless/runtime/particle_sources.cu#L156) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:876](../../solver/particles.cu#L876) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_cone_direction`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:157](../../editor/runtime/particle_sources.cu#L157) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:157](../../headless/runtime/particle_sources.cu#L157) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:902](../../solver/particles.cu#L902) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_cone_inherited`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:158](../../editor/runtime/particle_sources.cu#L158) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:158](../../headless/runtime/particle_sources.cu#L158) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:902](../../solver/particles.cu#L902) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `pos_force_offset`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:159](../../editor/runtime/particle_sources.cu#L159) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:159](../../headless/runtime/particle_sources.cu#L159) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:921](../../solver/particles.cu#L921) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_min_speed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:160](../../editor/runtime/particle_sources.cu#L160) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:160](../../headless/runtime/particle_sources.cu#L160) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:881](../../solver/particles.cu#L881) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `part_max_speed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:161](../../editor/runtime/particle_sources.cu#L161) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:161](../../headless/runtime/particle_sources.cu#L161) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:881](../../solver/particles.cu#L881) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_extreme_speed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:162](../../editor/runtime/particle_sources.cu#L162) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:162](../../headless/runtime/particle_sources.cu#L162) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:880](../../solver/particles.cu#L880) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_cone_spread`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:163](../../editor/runtime/particle_sources.cu#L163) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:163](../../headless/runtime/particle_sources.cu#L163) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:893](../../solver/particles.cu#L893) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_cone_filled`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:164](../../editor/runtime/particle_sources.cu#L164) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:164](../../headless/runtime/particle_sources.cu#L164) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:895](../../solver/particles.cu#L895) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `part_cone_rounding`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:165](../../editor/runtime/particle_sources.cu#L165) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:165](../../headless/runtime/particle_sources.cu#L165) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:894](../../solver/particles.cu#L894) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_emit_min`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:167](../../editor/runtime/particle_sources.cu#L167) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:167](../../headless/runtime/particle_sources.cu#L167) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:901](../../solver/particles.cu#L901) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `part_emit_max`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:168](../../editor/runtime/particle_sources.cu#L168) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:168](../../headless/runtime/particle_sources.cu#L168) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:901](../../solver/particles.cu#L901) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `part_speed_scale`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:169](../../editor/runtime/particle_sources.cu#L169) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:169](../../headless/runtime/particle_sources.cu#L169) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:882](../../solver/particles.cu#L882) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `particles_velocity_transfer`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:175](../../editor/runtime/particle_sources.cu#L175) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:175](../../headless/runtime/particle_sources.cu#L175) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:959](../../solver/particles.cu#L959) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `particles_force_rnd_coherent`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:176](../../editor/runtime/particle_sources.cu#L176) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:176](../../headless/runtime/particle_sources.cu#L176) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:879](../../solver/particles.cu#L879) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `particles_bounciness_min`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:207](../../editor/runtime/particle_sources.cu#L207) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:207](../../headless/runtime/particle_sources.cu#L207) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1079](../../solver/particles.cu#L1079) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles_bounciness_max`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:208](../../editor/runtime/particle_sources.cu#L208) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:208](../../headless/runtime/particle_sources.cu#L208) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1079](../../solver/particles.cu#L1079) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles_friction_min`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:210](../../editor/runtime/particle_sources.cu#L210) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:210](../../headless/runtime/particle_sources.cu#L210) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1081](../../solver/particles.cu#L1081) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles_friction_max`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:211](../../editor/runtime/particle_sources.cu#L211) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:211](../../headless/runtime/particle_sources.cu#L211) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1081](../../solver/particles.cu#L1081) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles_occlusion`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:212](../../editor/runtime/particle_sources.cu#L212) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:212](../../headless/runtime/particle_sources.cu#L212) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1084](../../solver/particles.cu#L1084) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_inject_smoke`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:170](../../editor/runtime/particle_sources.cu#L170) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:170](../../headless/runtime/particle_sources.cu#L170) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:977](../../solver/particles.cu#L977) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_inject_flames`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:171](../../editor/runtime/particle_sources.cu#L171) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:171](../../headless/runtime/particle_sources.cu#L171) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:978](../../solver/particles.cu#L978) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_inject_temperature_min`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:197](../../editor/runtime/particle_sources.cu#L197) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:197](../../headless/runtime/particle_sources.cu#L197) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [particles.cu:1026](../../solver/particles.cu#L1026) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_inject_temperature_max`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:199](../../editor/runtime/particle_sources.cu#L199) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:199](../../headless/runtime/particle_sources.cu#L199) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [particles.cu:1026](../../solver/particles.cu#L1026) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_inject_temperature_ramp`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:250](../../editor/runtime/particle_sources.cu#L250) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:250](../../headless/runtime/particle_sources.cu#L250) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1025](../../solver/particles.cu#L1025) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_inject_fuel`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:172](../../editor/runtime/particle_sources.cu#L172) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:172](../../headless/runtime/particle_sources.cu#L172) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:980](../../solver/particles.cu#L980) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_inject_velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:173](../../editor/runtime/particle_sources.cu#L173) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:173](../../headless/runtime/particle_sources.cu#L173) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:979](../../solver/particles.cu#L979) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `units_scale`
@@ -1192,21 +1192,21 @@ struct ParticleDynamicsConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:242](../../editor/runtime/scene_inputs.cu#L242) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:242](../../headless/runtime/scene_inputs.cu#L242) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1434](../../solver/particles.cu#L1434) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_trail_inverted_ramp`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:243](../../editor/runtime/scene_inputs.cu#L243) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:243](../../headless/runtime/scene_inputs.cu#L243) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1433](../../solver/particles.cu#L1433) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `part_trail_group`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:239](../../editor/runtime/scene_inputs.cu#L239) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:239](../../headless/runtime/scene_inputs.cu#L239) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1137](../../solver/particles.cu#L1137) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 |
 | [particles.cu:1902](../../solver/particles.cu#L1902) | [`Particles::update_particles()`](../../solver/particles.cu#L1901) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:1768](../../solver/particles.cu#L1768) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -1215,21 +1215,21 @@ struct ParticleDynamicsConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:240](../../editor/runtime/scene_inputs.cu#L240) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:240](../../headless/runtime/scene_inputs.cu#L240) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1422](../../solver/particles.cu#L1422) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `part_trail_sphere_radius`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:244](../../editor/runtime/scene_inputs.cu#L244) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:244](../../headless/runtime/scene_inputs.cu#L244) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1270](../../solver/particles.cu#L1270) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_trail_sphere_stretch`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:245](../../editor/runtime/scene_inputs.cu#L245) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:245](../../headless/runtime/scene_inputs.cu#L245) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1274](../../solver/particles.cu#L1274) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `min_bounds`
@@ -1250,7 +1250,7 @@ struct ParticleDynamicsConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:246](../../editor/runtime/scene_inputs.cu#L246) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:246](../../headless/runtime/scene_inputs.cu#L246) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1302](../../solver/particles.cu#L1302) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `forces_count`
@@ -1287,7 +1287,7 @@ Conversion factor set to `voxel_size * 100` by the host.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:241](../../editor/runtime/scene_inputs.cu#L241) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:241](../../headless/runtime/scene_inputs.cu#L241) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1262](../../solver/particles.cu#L1262) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ## `ParticleDynamicsParameters`
@@ -1584,44 +1584,44 @@ struct ParticleSource {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:232](../../editor/runtime/particle_sources.cu#L232) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:75](../../editor/runtime/particle_sources.cu#L75) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:232](../../headless/runtime/particle_sources.cu#L232) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:75](../../headless/runtime/particle_sources.cu#L75) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:1824](../../solver/particles.cu#L1824) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `physics`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:234](../../editor/runtime/particle_sources.cu#L234) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:214](../../editor/runtime/particle_sources.cu#L214) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:234](../../headless/runtime/particle_sources.cu#L234) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:214](../../headless/runtime/particle_sources.cu#L214) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:1751](../../solver/particles.cu#L1751) | [`Particles::inject_volume()`](../../solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `rate`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:71](../../editor/runtime/particle_sources.cu#L71) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:71](../../headless/runtime/particle_sources.cu#L71) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [particles.cu:1786](../../solver/particles.cu#L1786) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `burst_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:72](../../editor/runtime/particle_sources.cu#L72) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:72](../../headless/runtime/particle_sources.cu#L72) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [particles.cu:1789](../../solver/particles.cu#L1789) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `active`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:73](../../editor/runtime/particle_sources.cu#L73) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:73](../../headless/runtime/particle_sources.cu#L73) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1786](../../solver/particles.cu#L1786) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `burst`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:74](../../editor/runtime/particle_sources.cu#L74) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:74](../../headless/runtime/particle_sources.cu#L74) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1789](../../solver/particles.cu#L1789) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ## `ParticleSourceState`
@@ -1706,7 +1706,7 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:34](../../editor/runtime/particle_sources.cu#L34) | [`ParticleSources::prepare()`](../../editor/runtime/particle_sources.cu#L13) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:34](../../headless/runtime/particle_sources.cu#L34) | [`ParticleSources::prepare()`](../../headless/runtime/particle_sources.cu#L13) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [particles.cu:1750](../../solver/particles.cu#L1750) | [`Particles::inject_volume()`](../../solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [particles.cu:1780](../../solver/particles.cu#L1780) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
 
@@ -1721,15 +1721,15 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:239](../../editor/runtime/scene_inputs.cu#L239) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:239](../../headless/runtime/scene_inputs.cu#L239) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
 | [particles.cu:1768](../../solver/particles.cu#L1768) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `enabled`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:234](../../editor/runtime/scene_inputs.cu#L234) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:65](../../editor/runtime/runtime.cu#L65) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:234](../../headless/runtime/scene_inputs.cu#L234) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:65](../../headless/runtime/runtime.cu#L65) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L64) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:1748](../../solver/particles.cu#L1748) | [`Particles::inject_volume()`](../../solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:1761](../../solver/particles.cu#L1761) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -1737,14 +1737,14 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:36](../../editor/runtime/particle_sources.cu#L36) | [`ParticleSources::prepare()`](../../editor/runtime/particle_sources.cu#L13) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:36](../../headless/runtime/particle_sources.cu#L36) | [`ParticleSources::prepare()`](../../headless/runtime/particle_sources.cu#L13) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [particles.cu:1754](../../solver/particles.cu#L1754) | [`Particles::inject_volume()`](../../solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `minimum`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:247](../../editor/runtime/scene_inputs.cu#L247) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:247](../../headless/runtime/scene_inputs.cu#L247) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1757](../../solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:1832](../../solver/particles.cu#L1832) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
@@ -1752,7 +1752,7 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:248](../../editor/runtime/scene_inputs.cu#L248) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:248](../../headless/runtime/scene_inputs.cu#L248) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1757](../../solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:1833](../../solver/particles.cu#L1833) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
@@ -1760,7 +1760,7 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:35](../../editor/runtime/particle_sources.cu#L35) | [`ParticleSources::prepare()`](../../editor/runtime/particle_sources.cu#L13) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:35](../../headless/runtime/particle_sources.cu#L35) | [`ParticleSources::prepare()`](../../headless/runtime/particle_sources.cu#L13) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1814](../../solver/particles.cu#L1814) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 
 ### `gradients`
@@ -1774,7 +1774,7 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:287](../../editor/runtime/particle_sources.cu#L287) | [`ParticleSources::upload_curves()`](../../editor/runtime/particle_sources.cu#L258) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:287](../../headless/runtime/particle_sources.cu#L287) | [`ParticleSources::upload_curves()`](../../headless/runtime/particle_sources.cu#L258) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [particles.cu:1843](../../solver/particles.cu#L1843) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `capacity`
@@ -2227,7 +2227,7 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:297](../../editor/runtime/particle_sources.cu#L297) | [`ParticleSources::upload_curves()`](../../editor/runtime/particle_sources.cu#L258) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:297](../../headless/runtime/particle_sources.cu#L297) | [`ParticleSources::upload_curves()`](../../headless/runtime/particle_sources.cu#L258) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Particles::inject_volume()`
 
