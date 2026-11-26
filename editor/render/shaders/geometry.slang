@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 module geometry;
@@ -27,47 +27,12 @@ public struct Particle_GPU {
     public float3 impact_position;
     public float impact_size;
 };
-public struct Collider {
-    public float3 collider_albedo;
-    public float velocity_transfer_volume;
-    public float3 collider_emissive;
-    public float velocity_transfer_particle;
+public struct Surface {
+    public float3 albedo;
     public int start_shapes;
+    public float3 emissive;
     public int num_shapes;
-    public float collider_active;
     public uint flags;
-};
-public struct Emitter {
-    public float emit_pulse_cycle;
-    public float temperature_strength;
-    public float fuel_strength;
-    public float smoke_strength;
-    public float fuel_max;
-    public float smoke_max;
-    public float temperature_max;
-    public float fuel_rate;
-    public float smoke_rate;
-    public float temperature_rate;
-    public float3 smoke_primary_color;
-    public float fuel_tightness;
-    public float emit_active;
-    public float smoke_tightness;
-    public float emit_pulse_active;
-    public float temperature_tightness;
-    public float divergence_rate;
-    public float velocity_transfer;
-    public int start_shapes;
-    public int num_shapes;
-    public int start_forces;
-    public int num_forces;
-    public float divergence_rnd_scale;
-    public float divergence_rnd_intensity;
-    public int divergence_rnd_seed;
-    public float divergence_rnd_speed;
-    public float3 emitter_albedo;
-    public float3 emitter_emissive;
-    public uint flags;
-    public float emission_smoothness;
 };
 public struct DistanceOp_1 {
     public float4 rot;
@@ -82,36 +47,15 @@ public struct DistanceOp_1 {
     public int particles_info;
     public uint is_moving;
 };
-public struct Force {
-    public float4 rot;
-    public float3 pos;
-    public float scale;
-    public int type;
-    public float params[12];
-    public float chaos_params[7];
-    public uint weighting_params[4];
+public struct ForceMask {
     public int start_shapes;
     public int num_shapes;
-    public bool curl_noise;
-    public bool should_display;
-};
-public struct Force_1 {
-    public float4 rot;
-    public float3 pos;
-    public float scale;
-    public int type;
-    public float params[12];
-    public float chaos_params[7];
-    public uint weighting_params[4];
-    public int start_shapes;
-    public int num_shapes;
-    public uint curl_noise;
-    public uint should_display;
+    public uint visible;
 };
 [[vk::binding(31, 0)]]
 public cbuffer GeometryParameters {
-    public Emitter emitter[8];
-    public Collider collider[8];
+    public Surface emitter[8];
+    public Surface collider[8];
     public int emitter_count;
     public int collider_count;
     public float time_in_seconds;
@@ -124,7 +68,7 @@ public ByteAddressBuffer collision_shapes;
 [[vk::binding(66, 0)]]
 public ByteAddressBuffer shape_particles;
 [[vk::binding(67, 0)]]
-public ByteAddressBuffer forces;
+public StructuredBuffer<ForceMask> forces;
 public float mod(float x, float y) { return x - y * floor(x / y); }
 public float2 mod(float2 x, float2 y) { return x - y * floor(x / y); }
 public float3 mod(float3 x, float3 y) { return x - y * floor(x / y); }
@@ -726,17 +670,10 @@ public float signed_distance_distance_op_blend(DistanceOp op, float input1, floa
 }
 public float get_collider_mask(float3 p, int col_id, out float extra_mask_weight) {
     extra_mask_weight = 1.0f;
-    Collider e;
-    e.collider_albedo            = collider[col_id].collider_albedo;
-    e.velocity_transfer_volume   = collider[col_id].velocity_transfer_volume;
-    e.collider_emissive          = collider[col_id].collider_emissive;
-    e.velocity_transfer_particle = collider[col_id].velocity_transfer_particle;
-    e.start_shapes               = collider[col_id].start_shapes;
-    e.num_shapes                 = collider[col_id].num_shapes;
-    e.collider_active            = collider[col_id].collider_active;
-    e.flags                      = collider[col_id].flags;
-    uint stack_len               = 0u;
-    float dist_all               = 1e+09f;
+    Surface e;
+    e              = collider[col_id];
+    uint stack_len = 0u;
+    float dist_all = 1e+09f;
     DistanceOp op;
     float3 extra_speed;
     float3 param_3;
@@ -819,39 +756,10 @@ public float get_collider_mask(float3 p, int col_id, out float extra_mask_weight
 }
 public float get_emitter_mask_noramp(float3 p, int emit_id, out float extra_mask_weight) {
     extra_mask_weight = 1.0f;
-    Emitter e;
-    e.emit_pulse_cycle         = emitter[emit_id].emit_pulse_cycle;
-    e.temperature_strength     = emitter[emit_id].temperature_strength;
-    e.fuel_strength            = emitter[emit_id].fuel_strength;
-    e.smoke_strength           = emitter[emit_id].smoke_strength;
-    e.fuel_max                 = emitter[emit_id].fuel_max;
-    e.smoke_max                = emitter[emit_id].smoke_max;
-    e.temperature_max          = emitter[emit_id].temperature_max;
-    e.fuel_rate                = emitter[emit_id].fuel_rate;
-    e.smoke_rate               = emitter[emit_id].smoke_rate;
-    e.temperature_rate         = emitter[emit_id].temperature_rate;
-    e.smoke_primary_color      = emitter[emit_id].smoke_primary_color;
-    e.fuel_tightness           = emitter[emit_id].fuel_tightness;
-    e.emit_active              = emitter[emit_id].emit_active;
-    e.smoke_tightness          = emitter[emit_id].smoke_tightness;
-    e.emit_pulse_active        = emitter[emit_id].emit_pulse_active;
-    e.temperature_tightness    = emitter[emit_id].temperature_tightness;
-    e.divergence_rate          = emitter[emit_id].divergence_rate;
-    e.velocity_transfer        = emitter[emit_id].velocity_transfer;
-    e.start_shapes             = emitter[emit_id].start_shapes;
-    e.num_shapes               = emitter[emit_id].num_shapes;
-    e.start_forces             = emitter[emit_id].start_forces;
-    e.num_forces               = emitter[emit_id].num_forces;
-    e.divergence_rnd_scale     = emitter[emit_id].divergence_rnd_scale;
-    e.divergence_rnd_intensity = emitter[emit_id].divergence_rnd_intensity;
-    e.divergence_rnd_seed      = emitter[emit_id].divergence_rnd_seed;
-    e.divergence_rnd_speed     = emitter[emit_id].divergence_rnd_speed;
-    e.emitter_albedo           = emitter[emit_id].emitter_albedo;
-    e.emitter_emissive         = emitter[emit_id].emitter_emissive;
-    e.flags                    = emitter[emit_id].flags;
-    e.emission_smoothness      = emitter[emit_id].emission_smoothness;
-    uint stack_len             = 0u;
-    float dist_all             = 1e+09f;
+    Surface e;
+    e              = emitter[emit_id];
+    uint stack_len = 0u;
+    float dist_all = 1e+09f;
     DistanceOp op;
     float3 extra_speed;
     float3 param_3;

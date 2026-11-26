@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 import math;
@@ -220,66 +220,30 @@ void comp_main() {
         val.z          = 0.0f;
         val.w          = 0.0f;
         float min_data = 1e+09f;
-        Collider e;
+        Surface e;
         float param_3;
         for (int collider_id = 0; collider_id < collider_count; collider_id++) {
-            e.collider_albedo            = collider[collider_id].collider_albedo;
-            e.velocity_transfer_volume   = collider[collider_id].velocity_transfer_volume;
-            e.collider_emissive          = collider[collider_id].collider_emissive;
-            e.velocity_transfer_particle = collider[collider_id].velocity_transfer_particle;
-            e.start_shapes               = collider[collider_id].start_shapes;
-            e.num_shapes                 = collider[collider_id].num_shapes;
-            e.collider_active            = collider[collider_id].collider_active;
-            e.flags                      = collider[collider_id].flags;
-            float local_mask             = 1.0f;
-            float3 param_1               = float3(sindex);
-            int param_2                  = collider_id;
-            float _4212                  = get_collider_mask(param_1, param_2, param_3);
-            local_mask                   = param_3;
-            float data                   = _4212 + 1.0f;
+            e                = collider[collider_id];
+            float local_mask = 1.0f;
+            float3 param_1   = float3(sindex);
+            int param_2      = collider_id;
+            float _4212      = get_collider_mask(param_1, param_2, param_3);
+            local_mask       = param_3;
+            float data       = _4212 + 1.0f;
             if (((e.flags & 2u) != 0u) && (local_mask > 0.100000001f)) {
                 min_data = min(data, min_data);
             }
         }
-        Emitter e_1;
+        Surface e_1;
         float param_6;
         for (int emitter_id = 0; emitter_id < emitter_count; emitter_id++) {
-            e_1.emit_pulse_cycle         = emitter[emitter_id].emit_pulse_cycle;
-            e_1.temperature_strength     = emitter[emitter_id].temperature_strength;
-            e_1.fuel_strength            = emitter[emitter_id].fuel_strength;
-            e_1.smoke_strength           = emitter[emitter_id].smoke_strength;
-            e_1.fuel_max                 = emitter[emitter_id].fuel_max;
-            e_1.smoke_max                = emitter[emitter_id].smoke_max;
-            e_1.temperature_max          = emitter[emitter_id].temperature_max;
-            e_1.fuel_rate                = emitter[emitter_id].fuel_rate;
-            e_1.smoke_rate               = emitter[emitter_id].smoke_rate;
-            e_1.temperature_rate         = emitter[emitter_id].temperature_rate;
-            e_1.smoke_primary_color      = emitter[emitter_id].smoke_primary_color;
-            e_1.fuel_tightness           = emitter[emitter_id].fuel_tightness;
-            e_1.emit_active              = emitter[emitter_id].emit_active;
-            e_1.smoke_tightness          = emitter[emitter_id].smoke_tightness;
-            e_1.emit_pulse_active        = emitter[emitter_id].emit_pulse_active;
-            e_1.temperature_tightness    = emitter[emitter_id].temperature_tightness;
-            e_1.divergence_rate          = emitter[emitter_id].divergence_rate;
-            e_1.velocity_transfer        = emitter[emitter_id].velocity_transfer;
-            e_1.start_shapes             = emitter[emitter_id].start_shapes;
-            e_1.num_shapes               = emitter[emitter_id].num_shapes;
-            e_1.start_forces             = emitter[emitter_id].start_forces;
-            e_1.num_forces               = emitter[emitter_id].num_forces;
-            e_1.divergence_rnd_scale     = emitter[emitter_id].divergence_rnd_scale;
-            e_1.divergence_rnd_intensity = emitter[emitter_id].divergence_rnd_intensity;
-            e_1.divergence_rnd_seed      = emitter[emitter_id].divergence_rnd_seed;
-            e_1.divergence_rnd_speed     = emitter[emitter_id].divergence_rnd_speed;
-            e_1.emitter_albedo           = emitter[emitter_id].emitter_albedo;
-            e_1.emitter_emissive         = emitter[emitter_id].emitter_emissive;
-            e_1.flags                    = emitter[emitter_id].flags;
-            e_1.emission_smoothness      = emitter[emitter_id].emission_smoothness;
-            float local_mask_1           = 1.0f;
-            float3 param_4               = float3(sindex);
-            int param_5                  = emitter_id;
-            float _4312                  = get_emitter_mask_noramp(param_4, param_5, param_6);
-            local_mask_1                 = param_6;
-            float data_1                 = _4312 + 1.0f;
+            e_1                = emitter[emitter_id];
+            float local_mask_1 = 1.0f;
+            float3 param_4     = float3(sindex);
+            int param_5        = emitter_id;
+            float _4312        = get_emitter_mask_noramp(param_4, param_5, param_6);
+            local_mask_1       = param_6;
+            float data_1       = _4312 + 1.0f;
             if (((e_1.flags & 2u) != 0u) && (local_mask_1 > 0.100000001f)) {
                 min_data = min(data_1, min_data);
             }

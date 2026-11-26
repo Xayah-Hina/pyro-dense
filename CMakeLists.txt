@@ -25,62 +25,41 @@ option(PYRO_BUILD_EDITOR "Build the Windows visualization editor" "${WIN32}")
 # Dependencies
 # ============================================================================
 find_package(CUDAToolkit REQUIRED)
-include(cmake/json.cmake)
 
 # ============================================================================
 # Pyro
 # ============================================================================
 set(solver_sources
-        pyro/solver/grid.cu
-        pyro/solver/scene.cu
-        pyro/solver/particles.cu
-        pyro/solver/advection.cu
-        pyro/solver/diffusion.cu
-        pyro/solver/forces.cu
-        pyro/solver/vorticles.cu
-        pyro/solver/collision.cu
-        pyro/solver/pressure.cu
-        pyro/solver/output.cu
-        pyro/solver/solver.cu
+        solver/grid.cu
+        solver/scene.cu
+        solver/particles.cu
+        solver/advection.cu
+        solver/diffusion.cu
+        solver/forces.cu
+        solver/vorticles.cu
+        solver/collision.cu
+        solver/pressure.cu
+        solver/solver.cu
 )
 set_source_files_properties(${solver_sources} PROPERTIES COMPILE_OPTIONS --use_fast_math)
 
-add_library(pyro_core STATIC
-        ${solver_sources}
-        pyro/node/gradient.cu
-        pyro/node/curve.cu
-        pyro/node/shape_particles.cu
-        pyro/node/burst.cu
-        pyro/node/schema.cu
-        pyro/node/graph.cu
-        pyro/node/modulation.cu
-        pyro/node/math.cu
-        pyro/node/rendering.cu
-        pyro/node/runtime.cu
-)
-target_include_directories(pyro_core PUBLIC pyro/solver pyro/node)
-target_link_libraries(pyro_core
-        PUBLIC CUDA::cudart
-        PRIVATE nlohmann_json::nlohmann_json
-)
+add_library(pyro_solver STATIC ${solver_sources})
+target_include_directories(pyro_solver PUBLIC solver)
+target_link_libraries(pyro_solver PUBLIC CUDA::cudart)
 
-# ============================================================================
-# Simulation Executable
-# ============================================================================
-set(default_project "${CMAKE_CURRENT_BINARY_DIR}/scenes/default_smoke.pyro")
-configure_file(scenes/default_smoke.pyro "${default_project}" COPYONLY)
-
-add_executable(pyro_sim pyro/main.cu)
-target_link_libraries(pyro_sim PRIVATE pyro_core)
-set(pyro_executables pyro_sim)
+if (WIN32)
+    target_compile_options(pyro_solver PRIVATE "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=/Zc:preprocessor>")
+    target_compile_definitions(pyro_solver PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+endif ()
 
 # ============================================================================
 # Editor
 # ============================================================================
-if (PYRO_BUILD_EDITOR)
-    include(cmake/vulkan.cmake)
-    include(cmake/imgui.cmake)
-    include(cmake/slang.cmake)
+if (WIN32 AND PYRO_BUILD_EDITOR)
+    include("cmake/json.cmake")
+    include("cmake/vulkan.cmake")
+    include("cmake/imgui.cmake")
+    include("cmake/slang.cmake")
 
     # ============================================================================
     # Compile Render Shaders
@@ -132,61 +111,78 @@ if (PYRO_BUILD_EDITOR)
     # ============================================================================
     # Configure the Editor Target
     # ============================================================================
+    set_source_files_properties(editor/runtime/volume_process.cu PROPERTIES COMPILE_OPTIONS --use_fast_math)
+    set(default_project "${PROJECT_BINARY_DIR}/scenes/default_smoke.pyro")
+    configure_file("${PROJECT_SOURCE_DIR}/scenes/default_smoke.pyro" "${default_project}" COPYONLY)
+
     add_executable(pyro_editor WIN32
+            editor/graph/curve.cpp
+            editor/graph/definitions/catalog.cpp
+            editor/graph/definitions/forces.cpp
+            editor/graph/definitions/particles.cpp
+            editor/graph/definitions/rendering.cpp
+            editor/graph/definitions/shapes.cpp
+            editor/graph/definitions/signals.cpp
+            editor/graph/definitions/simulation.cpp
+            editor/graph/definitions/sources.cpp
+            editor/graph/evaluation.cpp
+            editor/graph/gradient.cpp
+            editor/graph/graph.cpp
+            editor/graph/modulation.cpp
+            editor/graph/scene_file.cpp
+            editor/graph/math.cpp
             editor/main.cpp
-            editor/editor.cpp
-            editor/ui/project.cpp
+            editor/render/image_output.cpp
+            editor/render/interop.cu
+            editor/render/renderer.cpp
+            editor/render/targets.cpp
+            editor/headless.cpp
+            editor/runtime/burst.cu
+            editor/runtime/domain.cpp
+            editor/runtime/particle_sources.cu
+            editor/runtime/runtime.cu
+            editor/runtime/scene_inputs.cu
+            editor/runtime/shape_inputs.cu
+            editor/runtime/shape_particles.cu
+            editor/runtime/volume_process.cu
+            editor/ui/curve_editor.cpp
+            editor/ui/document.cpp
+            editor/ui/inspector.cpp
+            editor/ui/node_canvas.cpp
             editor/ui/presentation.cpp
             editor/ui/ui.cpp
-            editor/ui/nodes.cpp
-            editor/ui/details.cpp
-            editor/render/renderer.cpp
-            editor/render/output.cpp
-            editor/render/interop.cu
+            editor/ui/window.cpp
+            editor/ui/workspace.cpp
             ${render_shaders}
     )
     target_sources(pyro_editor PRIVATE
-            FILE_SET CXX_MODULES
-            BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/editor"
-            FILES
-            editor/editor.ixx
+            FILE_SET CXX_MODULES BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/editor" FILES
+            editor/graph/scene_file.ixx
+            editor/render/image_output.ixx
+            editor/render/renderer.ixx
+            editor/render/targets.ixx
+            editor/headless.ixx
+            editor/ui/curve_editor.ixx
+            editor/ui/document.ixx
+            editor/ui/inspector.ixx
             editor/ui/layout.ixx
-            editor/ui/project.ixx
+            editor/ui/node_canvas.ixx
             editor/ui/presentation.ixx
             editor/ui/ui.ixx
-            editor/ui/nodes.ixx
-            editor/ui/details.ixx
-            editor/render/renderer.ixx
-            editor/render/output.ixx
+            editor/ui/window.ixx
+            editor/ui/workspace.ixx
     )
     set_property(TARGET pyro_editor PROPERTY CXX_SCAN_FOR_MODULES ON)
-    target_include_directories(pyro_editor PRIVATE editor/render)
+    set_property(TARGET pyro_editor PROPERTY RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
+    target_include_directories(pyro_editor PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/editor")
     target_compile_options(pyro_editor PRIVATE
             "$<$<COMPILE_LANGUAGE:CXX>:/W4;/permissive-;/Zc:preprocessor>"
+            "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=/Zc:preprocessor>"
     )
-    target_compile_definitions(pyro_editor PRIVATE PYRO_RENDER_SHADER_DIR="${shader_output_dir}")
-    target_link_libraries(pyro_editor PRIVATE pyro_core vulkan imgui windowscodecs user32 gdi32 dwmapi ole32 uuid shell32)
-    list(APPEND pyro_executables pyro_editor)
-endif ()
-
-# ============================================================================
-# Shared Target Settings
-# ============================================================================
-foreach (target IN LISTS pyro_executables)
-    target_compile_definitions(${target} PRIVATE PYRO_DEFAULT_PROJECT="${default_project}")
-endforeach ()
-
-if (WIN32)
-    foreach (target IN ITEMS pyro_core ${pyro_executables})
-        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=/Zc:preprocessor>")
-        target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-    endforeach ()
-
-    set(cuda_runtime_dll "${CUDAToolkit_BIN_DIR}/x64/cudart64_${CUDAToolkit_VERSION_MAJOR}.dll")
-    foreach (target IN LISTS pyro_executables)
-        add_custom_command(TARGET ${target} POST_BUILD
-                COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${cuda_runtime_dll}" "$<TARGET_FILE_DIR:${target}>"
-                VERBATIM
-        )
-    endforeach ()
+    target_compile_definitions(pyro_editor PRIVATE PYRO_RENDER_SHADER_DIR="${shader_output_dir}" PYRO_DEFAULT_PROJECT="${default_project}" NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(pyro_editor PRIVATE pyro_solver nlohmann_json::nlohmann_json vulkan imgui windowscodecs user32 gdi32 dwmapi ole32 uuid shell32)
+    add_custom_command(TARGET pyro_editor POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CUDAToolkit_BIN_DIR}/x64/cudart64_${CUDAToolkit_VERSION_MAJOR}.dll" "$<TARGET_FILE_DIR:pyro_editor>"
+            VERBATIM
+    )
 endif ()

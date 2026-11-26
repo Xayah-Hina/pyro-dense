@@ -13,8 +13,8 @@ import std;
 import vulkan;
 import render.renderer;
 import editor.presentation;
-import editor.nodes;
-import editor.details;
+import editor.node_canvas;
+import editor.inspector;
 namespace editor {
     Ui::Ui(render::Renderer& renderer, Presentation& viewport, void* window, float scale)
         : dpi(scale) {
@@ -136,7 +136,7 @@ namespace editor {
         ImGui_ImplWin32_Shutdown();
         ImGui::DestroyContext(context);
     }
-    void Ui::draw(Project& project, const node::Evaluation* evaluated, float scale, bool paused, const ViewportStatistics& statistics, double timeline_time, const std::string& error, std::string_view project_name) {
+    void Ui::draw(Document& project, const node::Evaluation* evaluated, float scale, bool paused, const ViewportStatistics& statistics, double timeline_time, const std::string& error, std::string_view project_name) {
         if (dpi != scale) {
             ImGui::GetStyle().ScaleAllSizes(scale / dpi);
             dpi                            = scale;
@@ -267,7 +267,7 @@ namespace editor {
             y += 24 * dpi;
             double core_ms = 0;
             for (double value : statistics.stage_ms) core_ms += value;
-            constexpr std::array<std::string_view, 6> labels{"Advection", "Sources & Diffusion", "Vorticity", "Collision Preparation", "Pressure Projection", "Particles & Output"};
+            constexpr std::array<std::string_view, 6> labels{"Advection", "Sources & Diffusion", "Vorticity", "Collision Preparation", "Pressure Projection", "Particles"};
             constexpr std::size_t pressure_projection_stage = 4;
             constexpr std::array<ImU32, 6> colors{IM_COL32(125, 181, 235, 255), IM_COL32(224, 169, 112, 255), IM_COL32(180, 153, 222, 255), IM_COL32(133, 181, 192, 255), IM_COL32(113, 197, 167, 255), IM_COL32(208, 177, 208, 255)};
             for (std::size_t stage = 0; stage < labels.size(); ++stage) {

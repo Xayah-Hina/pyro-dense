@@ -4,21 +4,22 @@
  */
 
 module;
-#include <graph.cuh>
+#include "graph/graph.hpp"
+#include "runtime/domain.hpp"
 #include <imgui.h>
 export module editor.ui;
 import std;
 import render.renderer;
 import editor.presentation;
-import editor.nodes;
-import editor.project;
+import editor.node_canvas;
+import editor.document;
 import editor.layout;
-import editor.details;
+import editor.inspector;
 export namespace editor {
     inline constexpr bool default_performance_details = true;
 
     struct ViewportStatistics {
-        node::Domain domain;
+        Domain domain;
         int frame{};
         int stage_frame{};
         double time{};
@@ -47,6 +48,6 @@ export namespace editor {
         Ui(const Ui&)            = delete;
         Ui& operator=(const Ui&) = delete;
         ~Ui();
-        void draw(Project& project, const node::Evaluation* evaluated, float scale, bool paused, const ViewportStatistics& statistics, double timeline_time, const std::string& error, std::string_view project_name);
+        void draw(Document& project, const node::Evaluation* evaluated, float scale, bool paused, const ViewportStatistics& statistics, double timeline_time, const std::string& error, std::string_view project_name);
     };
 }

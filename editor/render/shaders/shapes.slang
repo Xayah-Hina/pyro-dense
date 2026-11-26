@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 import math;
@@ -127,14 +127,13 @@ float3 raymarch_sdf(float3 ray_pos, float3 dir, float accelerator, out float max
     float step_size = 1.0f;
     bool hit        = false;
     float max_dist  = length_native(p_exit - original_pos);
-    Collider e;
+    Surface e;
     float data;
     float _4006;
     float param_3;
-    Emitter em;
+    Surface em;
     float _4125;
     float param_6;
-    Force f;
     float _4269;
     for (;;) {
         if (length_native(original_pos - pos) > max_dist) {
@@ -147,15 +146,8 @@ float3 raymarch_sdf(float3 ray_pos, float3 dir, float accelerator, out float max
         float dt       = length_native(pos - pos_prev);
         float min_data = 1e+09f;
         for (int collider_id = 0; collider_id < collider_count; collider_id++) {
-            e.collider_albedo            = collider[collider_id].collider_albedo;
-            e.velocity_transfer_volume   = collider[collider_id].velocity_transfer_volume;
-            e.collider_emissive          = collider[collider_id].collider_emissive;
-            e.velocity_transfer_particle = collider[collider_id].velocity_transfer_particle;
-            e.start_shapes               = collider[collider_id].start_shapes;
-            e.num_shapes                 = collider[collider_id].num_shapes;
-            e.collider_active            = collider[collider_id].collider_active;
-            e.flags                      = collider[collider_id].flags;
-            float local_mask             = 1.0f;
+            e                = collider[collider_id];
+            float local_mask = 1.0f;
             if ((e.flags & 1u) != 0u) {
                 float3 param_1 = mid;
                 int param_2    = collider_id;
@@ -176,37 +168,8 @@ float3 raymarch_sdf(float3 ray_pos, float3 dir, float accelerator, out float max
             }
         }
         for (int emitter_id = 0; emitter_id < emitter_count; emitter_id++) {
-            em.emit_pulse_cycle         = emitter[emitter_id].emit_pulse_cycle;
-            em.temperature_strength     = emitter[emitter_id].temperature_strength;
-            em.fuel_strength            = emitter[emitter_id].fuel_strength;
-            em.smoke_strength           = emitter[emitter_id].smoke_strength;
-            em.fuel_max                 = emitter[emitter_id].fuel_max;
-            em.smoke_max                = emitter[emitter_id].smoke_max;
-            em.temperature_max          = emitter[emitter_id].temperature_max;
-            em.fuel_rate                = emitter[emitter_id].fuel_rate;
-            em.smoke_rate               = emitter[emitter_id].smoke_rate;
-            em.temperature_rate         = emitter[emitter_id].temperature_rate;
-            em.smoke_primary_color      = emitter[emitter_id].smoke_primary_color;
-            em.fuel_tightness           = emitter[emitter_id].fuel_tightness;
-            em.emit_active              = emitter[emitter_id].emit_active;
-            em.smoke_tightness          = emitter[emitter_id].smoke_tightness;
-            em.emit_pulse_active        = emitter[emitter_id].emit_pulse_active;
-            em.temperature_tightness    = emitter[emitter_id].temperature_tightness;
-            em.divergence_rate          = emitter[emitter_id].divergence_rate;
-            em.velocity_transfer        = emitter[emitter_id].velocity_transfer;
-            em.start_shapes             = emitter[emitter_id].start_shapes;
-            em.num_shapes               = emitter[emitter_id].num_shapes;
-            em.start_forces             = emitter[emitter_id].start_forces;
-            em.num_forces               = emitter[emitter_id].num_forces;
-            em.divergence_rnd_scale     = emitter[emitter_id].divergence_rnd_scale;
-            em.divergence_rnd_intensity = emitter[emitter_id].divergence_rnd_intensity;
-            em.divergence_rnd_seed      = emitter[emitter_id].divergence_rnd_seed;
-            em.divergence_rnd_speed     = emitter[emitter_id].divergence_rnd_speed;
-            em.emitter_albedo           = emitter[emitter_id].emitter_albedo;
-            em.emitter_emissive         = emitter[emitter_id].emitter_emissive;
-            em.flags                    = emitter[emitter_id].flags;
-            em.emission_smoothness      = emitter[emitter_id].emission_smoothness;
-            float local_mask_1          = 1.0f;
+            em                 = emitter[emitter_id];
+            float local_mask_1 = 1.0f;
             if ((em.flags & 1u) != 0u) {
                 float3 param_4 = mid;
                 int param_5    = emitter_id;
@@ -227,60 +190,9 @@ float3 raymarch_sdf(float3 ray_pos, float3 dir, float accelerator, out float max
             }
         }
         for (int force_id = 0; force_id < force_count; force_id++) {
-            Force_1 _4191;
-            _4191.rot   = asfloat(forces.Load4(force_id * 144 + 0));
-            _4191.pos   = asfloat(forces.Load3(force_id * 144 + 16));
-            _4191.scale = asfloat(forces.Load(force_id * 144 + 28));
-            _4191.type  = int(forces.Load(force_id * 144 + 32));
-            [unroll]
-            for (int _18ident = 0; _18ident < 12; _18ident++) {
-                _4191.params[_18ident] = asfloat(forces.Load(_18ident * 4 + force_id * 144 + 36));
-            }
-            [unroll]
-            for (int _19ident = 0; _19ident < 7; _19ident++) {
-                _4191.chaos_params[_19ident] = asfloat(forces.Load(_19ident * 4 + force_id * 144 + 84));
-            }
-            [unroll]
-            for (int _20ident = 0; _20ident < 4; _20ident++) {
-                _4191.weighting_params[_20ident] = forces.Load(_20ident * 4 + force_id * 144 + 112);
-            }
-            _4191.start_shapes    = int(forces.Load(force_id * 144 + 128));
-            _4191.num_shapes      = int(forces.Load(force_id * 144 + 132));
-            _4191.curl_noise      = forces.Load(force_id * 144 + 136);
-            _4191.should_display  = forces.Load(force_id * 144 + 140);
-            f.rot                 = _4191.rot;
-            f.pos                 = _4191.pos;
-            f.scale               = _4191.scale;
-            f.type                = _4191.type;
-            f.params[0]           = _4191.params[0];
-            f.params[1]           = _4191.params[1];
-            f.params[2]           = _4191.params[2];
-            f.params[3]           = _4191.params[3];
-            f.params[4]           = _4191.params[4];
-            f.params[5]           = _4191.params[5];
-            f.params[6]           = _4191.params[6];
-            f.params[7]           = _4191.params[7];
-            f.params[8]           = _4191.params[8];
-            f.params[9]           = _4191.params[9];
-            f.params[10]          = _4191.params[10];
-            f.params[11]          = _4191.params[11];
-            f.chaos_params[0]     = _4191.chaos_params[0];
-            f.chaos_params[1]     = _4191.chaos_params[1];
-            f.chaos_params[2]     = _4191.chaos_params[2];
-            f.chaos_params[3]     = _4191.chaos_params[3];
-            f.chaos_params[4]     = _4191.chaos_params[4];
-            f.chaos_params[5]     = _4191.chaos_params[5];
-            f.chaos_params[6]     = _4191.chaos_params[6];
-            f.weighting_params[0] = _4191.weighting_params[0];
-            f.weighting_params[1] = _4191.weighting_params[1];
-            f.weighting_params[2] = _4191.weighting_params[2];
-            f.weighting_params[3] = _4191.weighting_params[3];
-            f.start_shapes        = _4191.start_shapes;
-            f.num_shapes          = _4191.num_shapes;
-            f.curl_noise          = _4191.curl_noise != 0u;
-            f.should_display      = _4191.should_display != 0u;
-            float local_mask_2    = 1.0f;
-            bool show_mask        = f.should_display;
+            ForceMask f        = forces[force_id];
+            float local_mask_2 = 1.0f;
+            bool show_mask     = (f.visible != 0u);
             if (show_mask) {
                 float3 param_7 = mid;
                 int param_8    = f.start_shapes;
@@ -393,37 +305,8 @@ float4 get_lighting_emitters(float3 dir, int emitter_id, float3 pos) {
     int param_1   = emitter_id;
     float3 normal = sdf_normal_emitters(param, param_1);
     float3 size   = volume_size * scaling;
-    Emitter e;
-    e.emit_pulse_cycle         = emitter[emitter_id].emit_pulse_cycle;
-    e.temperature_strength     = emitter[emitter_id].temperature_strength;
-    e.fuel_strength            = emitter[emitter_id].fuel_strength;
-    e.smoke_strength           = emitter[emitter_id].smoke_strength;
-    e.fuel_max                 = emitter[emitter_id].fuel_max;
-    e.smoke_max                = emitter[emitter_id].smoke_max;
-    e.temperature_max          = emitter[emitter_id].temperature_max;
-    e.fuel_rate                = emitter[emitter_id].fuel_rate;
-    e.smoke_rate               = emitter[emitter_id].smoke_rate;
-    e.temperature_rate         = emitter[emitter_id].temperature_rate;
-    e.smoke_primary_color      = emitter[emitter_id].smoke_primary_color;
-    e.fuel_tightness           = emitter[emitter_id].fuel_tightness;
-    e.emit_active              = emitter[emitter_id].emit_active;
-    e.smoke_tightness          = emitter[emitter_id].smoke_tightness;
-    e.emit_pulse_active        = emitter[emitter_id].emit_pulse_active;
-    e.temperature_tightness    = emitter[emitter_id].temperature_tightness;
-    e.divergence_rate          = emitter[emitter_id].divergence_rate;
-    e.velocity_transfer        = emitter[emitter_id].velocity_transfer;
-    e.start_shapes             = emitter[emitter_id].start_shapes;
-    e.num_shapes               = emitter[emitter_id].num_shapes;
-    e.start_forces             = emitter[emitter_id].start_forces;
-    e.num_forces               = emitter[emitter_id].num_forces;
-    e.divergence_rnd_scale     = emitter[emitter_id].divergence_rnd_scale;
-    e.divergence_rnd_intensity = emitter[emitter_id].divergence_rnd_intensity;
-    e.divergence_rnd_seed      = emitter[emitter_id].divergence_rnd_seed;
-    e.divergence_rnd_speed     = emitter[emitter_id].divergence_rnd_speed;
-    e.emitter_albedo           = emitter[emitter_id].emitter_albedo;
-    e.emitter_emissive         = emitter[emitter_id].emitter_emissive;
-    e.flags                    = emitter[emitter_id].flags;
-    e.emission_smoothness      = emitter[emitter_id].emission_smoothness;
+    Surface e;
+    e = emitter[emitter_id];
     if (((abs(normal.x) + abs(normal.y)) + abs(normal.z)) > 0.0f) {
         normal = normalize_native(normal);
     } else {
@@ -432,13 +315,13 @@ float4 get_lighting_emitters(float3 dir, int emitter_id, float3 pos) {
     float3 param_2           = pos + (normal * 0.200000003f);
     float3 param_3           = size;
     float4 shadow_sample     = sample_voxel_shadow(param_2, param_3);
-    float3 _4426             = (shadow_sample.xyz * e.emitter_albedo) + e.emitter_emissive;
+    float3 _4426             = (shadow_sample.xyz * e.albedo) + e.emissive;
     color.x                  = _4426.x;
     color.y                  = _4426.y;
     color.z                  = _4426.z;
     float4 full_scatter_data = mip0_sampler.SampleLevel(_mip0_sampler_sampler, (pos + (normal * 0.200000003f)) / size, 0.0f);
     float4 _4455             = color;
-    float3 _4457             = _4455.xyz + (((full_scatter_data.yzw * e.emitter_albedo) * scattering_intensity_shapes) * render_scattering);
+    float3 _4457             = _4455.xyz + (((full_scatter_data.yzw * e.albedo) * scattering_intensity_shapes) * render_scattering);
     color.x                  = _4457.x;
     color.y                  = _4457.y;
     color.z                  = _4457.z;
@@ -474,15 +357,8 @@ float4 get_lighting_colliders(float3 dir, int collider_id, float3 pos) {
     int param_1   = collider_id;
     float3 normal = sdf_normal_colliders(param, param_1);
     float3 size   = volume_size * scaling;
-    Collider e;
-    e.collider_albedo            = collider[collider_id].collider_albedo;
-    e.velocity_transfer_volume   = collider[collider_id].velocity_transfer_volume;
-    e.collider_emissive          = collider[collider_id].collider_emissive;
-    e.velocity_transfer_particle = collider[collider_id].velocity_transfer_particle;
-    e.start_shapes               = collider[collider_id].start_shapes;
-    e.num_shapes                 = collider[collider_id].num_shapes;
-    e.collider_active            = collider[collider_id].collider_active;
-    e.flags                      = collider[collider_id].flags;
+    Surface e;
+    e = collider[collider_id];
     if (((abs(normal.x) + abs(normal.y)) + abs(normal.z)) > 0.0f) {
         normal = normalize_native(normal);
     } else {
@@ -491,13 +367,13 @@ float4 get_lighting_colliders(float3 dir, int collider_id, float3 pos) {
     float3 param_2           = pos + (normal * 0.200000003f);
     float3 param_3           = size;
     float4 shadow_sample     = sample_voxel_shadow(param_2, param_3);
-    float3 _4538             = (shadow_sample.xyz * e.collider_albedo) + (e.collider_emissive * render_emissive);
+    float3 _4538             = (shadow_sample.xyz * e.albedo) + (e.emissive * render_emissive);
     color.x                  = _4538.x;
     color.y                  = _4538.y;
     color.z                  = _4538.z;
     float4 full_scatter_data = mip0_sampler.SampleLevel(_mip0_sampler_sampler, (pos + (normal * 0.200000003f)) / size, 0.0f);
     float4 _4565             = color;
-    float3 _4567             = _4565.xyz + (((full_scatter_data.yzw * e.collider_albedo) * scattering_intensity_shapes) * render_scattering);
+    float3 _4567             = _4565.xyz + (((full_scatter_data.yzw * e.albedo) * scattering_intensity_shapes) * render_scattering);
     color.x                  = _4567.x;
     color.y                  = _4567.y;
     color.z                  = _4567.z;
@@ -537,16 +413,9 @@ void comp_main() {
     if (acc > 100000000.0f) {
         color.w = 1e+09f;
     } else {
-        Collider e;
+        Surface e;
         for (int collider_id_loop = 0; collider_id_loop < collider_count; collider_id_loop++) {
-            e.collider_albedo            = collider[collider_id_loop].collider_albedo;
-            e.velocity_transfer_volume   = collider[collider_id_loop].velocity_transfer_volume;
-            e.collider_emissive          = collider[collider_id_loop].collider_emissive;
-            e.velocity_transfer_particle = collider[collider_id_loop].velocity_transfer_particle;
-            e.start_shapes               = collider[collider_id_loop].start_shapes;
-            e.num_shapes                 = collider[collider_id_loop].num_shapes;
-            e.collider_active            = collider[collider_id_loop].collider_active;
-            e.flags                      = collider[collider_id_loop].flags;
+            e = collider[collider_id_loop];
             bool _4758;
             if (!anything_to_display) {
                 _4758 = (e.flags & 1u) != 0u;
@@ -555,38 +424,9 @@ void comp_main() {
             }
             anything_to_display = _4758;
         }
-        Emitter e_1;
+        Surface e_1;
         for (int emitter_id_loop = 0; emitter_id_loop < emitter_count; emitter_id_loop++) {
-            e_1.emit_pulse_cycle         = emitter[emitter_id_loop].emit_pulse_cycle;
-            e_1.temperature_strength     = emitter[emitter_id_loop].temperature_strength;
-            e_1.fuel_strength            = emitter[emitter_id_loop].fuel_strength;
-            e_1.smoke_strength           = emitter[emitter_id_loop].smoke_strength;
-            e_1.fuel_max                 = emitter[emitter_id_loop].fuel_max;
-            e_1.smoke_max                = emitter[emitter_id_loop].smoke_max;
-            e_1.temperature_max          = emitter[emitter_id_loop].temperature_max;
-            e_1.fuel_rate                = emitter[emitter_id_loop].fuel_rate;
-            e_1.smoke_rate               = emitter[emitter_id_loop].smoke_rate;
-            e_1.temperature_rate         = emitter[emitter_id_loop].temperature_rate;
-            e_1.smoke_primary_color      = emitter[emitter_id_loop].smoke_primary_color;
-            e_1.fuel_tightness           = emitter[emitter_id_loop].fuel_tightness;
-            e_1.emit_active              = emitter[emitter_id_loop].emit_active;
-            e_1.smoke_tightness          = emitter[emitter_id_loop].smoke_tightness;
-            e_1.emit_pulse_active        = emitter[emitter_id_loop].emit_pulse_active;
-            e_1.temperature_tightness    = emitter[emitter_id_loop].temperature_tightness;
-            e_1.divergence_rate          = emitter[emitter_id_loop].divergence_rate;
-            e_1.velocity_transfer        = emitter[emitter_id_loop].velocity_transfer;
-            e_1.start_shapes             = emitter[emitter_id_loop].start_shapes;
-            e_1.num_shapes               = emitter[emitter_id_loop].num_shapes;
-            e_1.start_forces             = emitter[emitter_id_loop].start_forces;
-            e_1.num_forces               = emitter[emitter_id_loop].num_forces;
-            e_1.divergence_rnd_scale     = emitter[emitter_id_loop].divergence_rnd_scale;
-            e_1.divergence_rnd_intensity = emitter[emitter_id_loop].divergence_rnd_intensity;
-            e_1.divergence_rnd_seed      = emitter[emitter_id_loop].divergence_rnd_seed;
-            e_1.divergence_rnd_speed     = emitter[emitter_id_loop].divergence_rnd_speed;
-            e_1.emitter_albedo           = emitter[emitter_id_loop].emitter_albedo;
-            e_1.emitter_emissive         = emitter[emitter_id_loop].emitter_emissive;
-            e_1.flags                    = emitter[emitter_id_loop].flags;
-            e_1.emission_smoothness      = emitter[emitter_id_loop].emission_smoothness;
+            e_1 = emitter[emitter_id_loop];
             bool _4843;
             if (!anything_to_display) {
                 _4843 = (e_1.flags & 1u) != 0u;
@@ -595,62 +435,10 @@ void comp_main() {
             }
             anything_to_display = _4843;
         }
-        Force f;
         for (int force_id_loop = 0; force_id_loop < force_count; force_id_loop++) {
-            Force_1 _4859;
-            _4859.rot   = asfloat(forces.Load4(force_id_loop * 144 + 0));
-            _4859.pos   = asfloat(forces.Load3(force_id_loop * 144 + 16));
-            _4859.scale = asfloat(forces.Load(force_id_loop * 144 + 28));
-            _4859.type  = int(forces.Load(force_id_loop * 144 + 32));
-            [unroll]
-            for (int _21ident = 0; _21ident < 12; _21ident++) {
-                _4859.params[_21ident] = asfloat(forces.Load(_21ident * 4 + force_id_loop * 144 + 36));
-            }
-            [unroll]
-            for (int _22ident = 0; _22ident < 7; _22ident++) {
-                _4859.chaos_params[_22ident] = asfloat(forces.Load(_22ident * 4 + force_id_loop * 144 + 84));
-            }
-            [unroll]
-            for (int _23ident = 0; _23ident < 4; _23ident++) {
-                _4859.weighting_params[_23ident] = forces.Load(_23ident * 4 + force_id_loop * 144 + 112);
-            }
-            _4859.start_shapes    = int(forces.Load(force_id_loop * 144 + 128));
-            _4859.num_shapes      = int(forces.Load(force_id_loop * 144 + 132));
-            _4859.curl_noise      = forces.Load(force_id_loop * 144 + 136);
-            _4859.should_display  = forces.Load(force_id_loop * 144 + 140);
-            f.rot                 = _4859.rot;
-            f.pos                 = _4859.pos;
-            f.scale               = _4859.scale;
-            f.type                = _4859.type;
-            f.params[0]           = _4859.params[0];
-            f.params[1]           = _4859.params[1];
-            f.params[2]           = _4859.params[2];
-            f.params[3]           = _4859.params[3];
-            f.params[4]           = _4859.params[4];
-            f.params[5]           = _4859.params[5];
-            f.params[6]           = _4859.params[6];
-            f.params[7]           = _4859.params[7];
-            f.params[8]           = _4859.params[8];
-            f.params[9]           = _4859.params[9];
-            f.params[10]          = _4859.params[10];
-            f.params[11]          = _4859.params[11];
-            f.chaos_params[0]     = _4859.chaos_params[0];
-            f.chaos_params[1]     = _4859.chaos_params[1];
-            f.chaos_params[2]     = _4859.chaos_params[2];
-            f.chaos_params[3]     = _4859.chaos_params[3];
-            f.chaos_params[4]     = _4859.chaos_params[4];
-            f.chaos_params[5]     = _4859.chaos_params[5];
-            f.chaos_params[6]     = _4859.chaos_params[6];
-            f.weighting_params[0] = _4859.weighting_params[0];
-            f.weighting_params[1] = _4859.weighting_params[1];
-            f.weighting_params[2] = _4859.weighting_params[2];
-            f.weighting_params[3] = _4859.weighting_params[3];
-            f.start_shapes        = _4859.start_shapes;
-            f.num_shapes          = _4859.num_shapes;
-            f.curl_noise          = _4859.curl_noise != 0u;
-            f.should_display      = _4859.should_display != 0u;
-            bool show_mask        = true;
-            anything_to_display   = anything_to_display || show_mask;
+            ForceMask f         = forces[force_id_loop];
+            bool show_mask      = true;
+            anything_to_display = anything_to_display || show_mask;
         }
         if (!(show_shapes != 0u)) {
             anything_to_display = false;

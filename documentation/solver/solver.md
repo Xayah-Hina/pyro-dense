@@ -1,33 +1,35 @@
 # Solver
 
-Owns the CUDA execution resources and orders the stages of one simulation step.
+The standalone `pyro_solver` library owns the CUDA execution resources and advances physical fields on Windows and Arch Linux. Construct a solver with a grid size, pressure level count, and configuration. Populate the native scene descriptors, call `scene.upload()`, then call `advance()`. Synchronize before reading the result on the host.
 
 Counts cover direct field accesses and explicit initialization. Writes through a pointer or field view count as reads of the handle.
 
 ## `Config`
 
-Top-level simulation settings shared by the node runtime and solver.
+Native grid and physics settings for one simulation.
 
 ```cpp
 struct Config {
     // ============================================================================
     // Time Step and Domain Settings
     // ============================================================================
-    double timestep{1.0 / 60.0};
-    int upscale{1};
-    bool fast_upscaler{};
-    float voxel_size{.5f};
-    unsigned int boundary_mask{};
+    double timestep{1.0 / default_simulation_fps};
+    int upscale{default_simulation_upscale};
+    bool fast_upscaler{default_fast_upscaler};
+    float voxel_size;
+    unsigned int boundary_mask{default_boundary_mask};
 
     // ============================================================================
     // Solver Stage Settings
     // ============================================================================
-    AdvectionConfig advection;
-    SourceConfig source;
-    DiffusionConfig diffusion;
-    VorticityConfig vorticity;
-    PressureConfig pressure;
-    OutputConfig output;
+    AdvectionConfig advection{default_advection_config};
+    SourceConfig source{default_source_config};
+    DiffusionConfig diffusion{default_diffusion_config};
+    VorticityConfig vorticity{default_vorticity_config};
+    PressureConfig pressure{default_pressure_config};
+
+    explicit constexpr Config(float voxel_size)
+        : voxel_size(voxel_size) {}
 };
 ```
 
@@ -37,12 +39,11 @@ Simulation timestep in seconds.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:54](../../pyro/node/runtime.cu#L54) | [`Runtime::Runtime()`](../../pyro/node/runtime.cu#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:257](../../pyro/node/runtime.cu#L257) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:82](../../pyro/node/runtime.cu#L82) | [`Runtime::refresh()`](../../pyro/node/runtime.cu#L73) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:109](../../pyro/node/runtime.cu#L109) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:153](../../pyro/node/schema.cuh#L153) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:39](../../pyro/solver/solver.cu#L39) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:38](../../editor/runtime/scene_inputs.cu#L38) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/shape_inputs.cu:73](../../editor/runtime/shape_inputs.cu#L73) | [`ShapeInputs::append_shape()`](../../editor/runtime/shape_inputs.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:744](../../editor/runtime/volume_process.cu#L744) | [`VolumeProcess::process()`](../../editor/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:94](../../editor/graph/definitions/physics_bindings.hpp#L94) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:39](../../solver/solver.cu#L39) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 
 ### `upscale`
 
@@ -50,10 +51,10 @@ Linear resolution multiplier for the optional scalar grid.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/main.cu:83](../../pyro/main.cu#L83) | [`main()`](../../pyro/main.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:154](../../pyro/node/schema.cuh#L154) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:14](../../pyro/solver/solver.cu#L14) | [`Solver::Solver()`](../../pyro/solver/solver.cu#L9) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [solver.cu:59](../../pyro/solver/solver.cu#L59) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:114](../../editor/headless.cpp#L114) | [`Headless::simulate_fields()`](../../editor/headless.cpp#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:95](../../editor/graph/definitions/physics_bindings.hpp#L95) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:14](../../solver/solver.cu#L14) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [solver.cu:59](../../solver/solver.cu#L59) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `fast_upscaler`
 
@@ -61,11 +62,9 @@ Uses display-time reconstruction from base scalars when enabled.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:54](../../pyro/node/runtime.cu#L54) | [`Runtime::Runtime()`](../../pyro/node/runtime.cu#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:82](../../pyro/node/runtime.cu#L82) | [`Runtime::refresh()`](../../pyro/node/runtime.cu#L73) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:109](../../pyro/node/runtime.cu#L109) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:155](../../pyro/node/schema.cuh#L155) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:50](../../pyro/solver/solver.cu#L50) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:754](../../editor/runtime/volume_process.cu#L754) | [`VolumeProcess::process()`](../../editor/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:96](../../editor/graph/definitions/physics_bindings.hpp#L96) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:50](../../solver/solver.cu#L50) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `voxel_size`
 
@@ -73,9 +72,8 @@ World-space size of a base-grid voxel.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:29](../../pyro/node/runtime.cu#L29) | [`Runtime::Runtime()`](../../pyro/node/runtime.cu#L18) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:310](../../pyro/node/runtime.cu#L310) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:50](../../pyro/solver/solver.cu#L50) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:62](../../editor/runtime/scene_inputs.cu#L62) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:50](../../solver/solver.cu#L50) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `boundary_mask`
 
@@ -83,56 +81,47 @@ Closed domain faces in the order Z−, Z+, X−, X+, Y−, Y+.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:156](../../pyro/node/schema.cuh#L156) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:79](../../pyro/solver/solver.cu#L79) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:97](../../editor/graph/definitions/physics_bindings.hpp#L97) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:79](../../solver/solver.cu#L79) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `advection`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:217](../../pyro/node/runtime.cu#L217) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:167](../../pyro/node/runtime.cu#L167) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:157](../../pyro/node/schema.cuh#L157) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
-| [solver.cu:50](../../pyro/solver/solver.cu#L50) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:143](../../editor/runtime/runtime.cu#L143) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:45](../../editor/runtime/scene_inputs.cu#L45) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:617](../../editor/runtime/volume_process.cu#L617) | [`VolumeProcess::configure()`](../../editor/runtime/volume_process.cu#L614) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:98](../../editor/graph/definitions/physics_bindings.hpp#L98) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
+| [solver.cu:50](../../solver/solver.cu#L50) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `source`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:297](../../pyro/node/runtime.cu#L297) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:164](../../pyro/node/schema.cuh#L164) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×35 |
-| [solver.cu:57](../../pyro/solver/solver.cu#L57) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:50](../../editor/runtime/scene_inputs.cu#L50) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×6 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:105](../../editor/graph/definitions/physics_bindings.hpp#L105) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×35 |
+| [solver.cu:57](../../solver/solver.cu#L57) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `diffusion`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:220](../../pyro/node/schema.cuh#L220) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| [solver.cu:59](../../pyro/solver/solver.cu#L59) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:161](../../editor/graph/definitions/physics_bindings.hpp#L161) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| [solver.cu:59](../../solver/solver.cu#L59) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `vorticity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:199](../../pyro/node/schema.cuh#L199) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 |
-| [solver.cu:70](../../pyro/solver/solver.cu#L70) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:140](../../editor/graph/definitions/physics_bindings.hpp#L140) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 |
+| [solver.cu:70](../../solver/solver.cu#L70) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `pressure`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:208](../../pyro/node/schema.cuh#L208) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×12 |
-| [solver.cu:49](../../pyro/solver/solver.cu#L49) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `output`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:54](../../pyro/node/runtime.cu#L54) | [`Runtime::Runtime()`](../../pyro/node/runtime.cu#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:727](../../pyro/node/runtime.cu#L727) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:82](../../pyro/node/runtime.cu#L82) | [`Runtime::refresh()`](../../pyro/node/runtime.cu#L73) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:109](../../pyro/node/runtime.cu#L109) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [solver.cu:90](../../pyro/solver/solver.cu#L90) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:149](../../editor/graph/definitions/physics_bindings.hpp#L149) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×12 |
+| [solver.cu:49](../../solver/solver.cu#L49) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ## `Solver`
 
@@ -151,8 +140,8 @@ struct Solver {
     // Simulation Settings and State
     // ============================================================================
     Config config;
-    int frame{};
-    double time{};
+    int frame;
+    double time;
 
     Grid grid;
     Scene scene;
@@ -161,7 +150,7 @@ struct Solver {
     Diffusion diffusion;
     std::vector<Vorticles> vorticles;
 
-    explicit Solver(int3 size, int pressure_levels = 4, const Config& settings = {});
+    explicit Solver(int3 size, int pressure_levels, const Config& settings);
     Solver(const Solver&)            = delete;
     Solver& operator=(const Solver&) = delete;
     ~Solver() noexcept;
@@ -176,134 +165,147 @@ struct Solver {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/main.cu:49](../../pyro/main.cu#L49) | [`main()`](../../pyro/main.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:41](../../pyro/node/runtime.cu#L41) | [`Runtime::Runtime()`](../../pyro/node/runtime.cu#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:127](../../pyro/node/runtime.cu#L127) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
-| [solver.cu:10](../../pyro/solver/solver.cu#L10) | [`Solver::Solver()`](../../pyro/solver/solver.cu#L9) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:78](../../editor/headless.cpp#L78) | [`Headless::simulate_fields()`](../../editor/headless.cpp#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:28](../../editor/runtime/runtime.cu#L28) | [`Runtime::Runtime()`](../../editor/runtime/runtime.cu#L15) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:102](../../editor/runtime/runtime.cu#L102) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
+| [solver.cu:10](../../solver/solver.cu#L10) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `pool`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:553](../../pyro/node/runtime.cu#L553) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [solver.cu:11](../../pyro/solver/solver.cu#L11) | [`Solver::Solver()`](../../pyro/solver/solver.cu#L9) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:33](../../editor/headless.cpp#L33) | [`Headless::render_frames()`](../../editor/headless.cpp#L15) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:150](../../editor/runtime/runtime.cu#L150) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:110](../../editor/runtime/scene_inputs.cu#L110) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:609](../../editor/runtime/volume_process.cu#L609) | [`VolumeProcess::VolumeProcess()`](../../editor/runtime/volume_process.cu#L608) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:734](../../editor/runtime/volume_process.cu#L734) | [`VolumeProcess::process()`](../../editor/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/ui/workspace.cpp:43](../../editor/ui/workspace.cpp#L43) | [`Workspace::run()`](../../editor/ui/workspace.cpp#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [solver.cu:11](../../solver/solver.cu#L11) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `stream`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:60](../../editor/render/interop.cu#L60) | [`Interop::wait_for_render()`](../../editor/render/interop.cu#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:98](../../editor/render/interop.cu#L98) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/main.cu:51](../../pyro/main.cu#L51) | [`main()`](../../pyro/main.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:54](../../pyro/node/runtime.cu#L54) | [`Runtime::Runtime()`](../../pyro/node/runtime.cu#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:553](../../pyro/node/runtime.cu#L553) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:82](../../pyro/node/runtime.cu#L82) | [`Runtime::refresh()`](../../pyro/node/runtime.cu#L73) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:109](../../pyro/node/runtime.cu#L109) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [solver.cu:12](../../pyro/solver/solver.cu#L12) | [`Solver::Solver()`](../../pyro/solver/solver.cu#L9) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:20](../../pyro/solver/solver.cu#L20) | [`Solver::~Solver()`](../../pyro/solver/solver.cu#L20) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [solver.cu:24](../../pyro/solver/solver.cu#L24) | [`Solver::reset()`](../../pyro/solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [solver.cu:48](../../pyro/solver/solver.cu#L48) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×16 |
-| [solver.cu:97](../../pyro/solver/solver.cu#L97) | [`Solver::synchronize()`](../../pyro/solver/solver.cu#L97) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:33](../../editor/headless.cpp#L33) | [`Headless::render_frames()`](../../editor/headless.cpp#L15) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:80](../../editor/headless.cpp#L80) | [`Headless::simulate_fields()`](../../editor/headless.cpp#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:276](../../editor/runtime/particle_sources.cu#L276) | [`ParticleSources::upload_curves()`](../../editor/runtime/particle_sources.cu#L258) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:110](../../editor/runtime/runtime.cu#L110) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:110](../../editor/runtime/scene_inputs.cu#L110) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:609](../../editor/runtime/volume_process.cu#L609) | [`VolumeProcess::VolumeProcess()`](../../editor/runtime/volume_process.cu#L608) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:729](../../editor/runtime/volume_process.cu#L729) | [`VolumeProcess::process()`](../../editor/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/ui/workspace.cpp:43](../../editor/ui/workspace.cpp#L43) | [`Workspace::run()`](../../editor/ui/workspace.cpp#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [solver.cu:12](../../solver/solver.cu#L12) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:20](../../solver/solver.cu#L20) | [`Solver::~Solver()`](../../solver/solver.cu#L20) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [solver.cu:24](../../solver/solver.cu#L24) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [solver.cu:48](../../solver/solver.cu#L48) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×16 |
+| [solver.cu:96](../../solver/solver.cu#L96) | [`Solver::synchronize()`](../../solver/solver.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `config`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/main.cu:83](../../pyro/main.cu#L83) | [`main()`](../../pyro/main.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:54](../../pyro/node/runtime.cu#L54) | [`Runtime::Runtime()`](../../pyro/node/runtime.cu#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:217](../../pyro/node/runtime.cu#L217) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×27 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:82](../../pyro/node/runtime.cu#L82) | [`Runtime::refresh()`](../../pyro/node/runtime.cu#L73) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:109](../../pyro/node/runtime.cu#L109) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| [solver.cu:13](../../pyro/solver/solver.cu#L13) | [`Solver::Solver()`](../../pyro/solver/solver.cu#L9) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:39](../../pyro/solver/solver.cu#L39) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×28 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:114](../../editor/headless.cpp#L114) | [`Headless::simulate_fields()`](../../editor/headless.cpp#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:143](../../editor/runtime/runtime.cu#L143) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:37](../../editor/runtime/scene_inputs.cu#L37) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×11 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×11 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/shape_inputs.cu:73](../../editor/runtime/shape_inputs.cu#L73) | [`ShapeInputs::append_shape()`](../../editor/runtime/shape_inputs.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:617](../../editor/runtime/volume_process.cu#L617) | [`VolumeProcess::configure()`](../../editor/runtime/volume_process.cu#L614) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:744](../../editor/runtime/volume_process.cu#L744) | [`VolumeProcess::process()`](../../editor/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [solver.cu:13](../../solver/solver.cu#L13) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:39](../../solver/solver.cu#L39) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×28 |
 
 ### `frame`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/editor.cpp:405](../../editor/editor.cpp#L405) | [`Application::run_interactive()`](../../editor/editor.cpp#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/editor.cpp:513](../../editor/editor.cpp#L513) | [`Application::run_batch()`](../../editor/editor.cpp#L476) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:66](../../editor/render/interop.cu#L66) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/main.cu:87](../../pyro/main.cu#L87) | [`main()`](../../pyro/main.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:324](../../pyro/node/runtime.cu#L324) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:177](../../pyro/node/runtime.cu#L177) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [solver.cu:22](../../pyro/solver/solver.cu#L22) | [`Solver::reset()`](../../pyro/solver/solver.cu#L21) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:38](../../pyro/solver/solver.cu#L38) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:58](../../editor/headless.cpp#L58) | [`Headless::render_frames()`](../../editor/headless.cpp#L15) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:118](../../editor/headless.cpp#L118) | [`Headless::simulate_fields()`](../../editor/headless.cpp#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/renderer.cpp:295](../../editor/render/renderer.cpp#L295) | [`Renderer::draw_frame()`](../../editor/render/renderer.cpp#L289) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:153](../../editor/runtime/runtime.cu#L153) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:76](../../editor/runtime/scene_inputs.cu#L76) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/ui/workspace.cpp:251](../../editor/ui/workspace.cpp#L251) | [`Workspace::run()`](../../editor/ui/workspace.cpp#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| [solver.cu:22](../../solver/solver.cu#L22) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:38](../../solver/solver.cu#L38) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `time`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/editor.cpp:438](../../editor/editor.cpp#L438) | [`Application::run_interactive()`](../../editor/editor.cpp#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/editor.cpp:513](../../editor/editor.cpp#L513) | [`Application::run_batch()`](../../editor/editor.cpp#L476) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:65](../../editor/render/interop.cu#L65) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/main.cu:87](../../pyro/main.cu#L87) | [`main()`](../../pyro/main.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:332](../../pyro/node/runtime.cu#L332) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:82](../../pyro/node/runtime.cu#L82) | [`Runtime::refresh()`](../../pyro/node/runtime.cu#L73) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:108](../../pyro/node/runtime.cu#L108) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:23](../../pyro/solver/solver.cu#L23) | [`Solver::reset()`](../../pyro/solver/solver.cu#L21) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:39](../../pyro/solver/solver.cu#L39) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:58](../../editor/headless.cpp#L58) | [`Headless::render_frames()`](../../editor/headless.cpp#L15) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:118](../../editor/headless.cpp#L118) | [`Headless::simulate_fields()`](../../editor/headless.cpp#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/renderer.cpp:295](../../editor/render/renderer.cpp#L295) | [`Renderer::draw_frame()`](../../editor/render/renderer.cpp#L289) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:87](../../editor/runtime/runtime.cu#L87) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:84](../../editor/runtime/scene_inputs.cu#L84) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:745](../../editor/runtime/volume_process.cu#L745) | [`VolumeProcess::process()`](../../editor/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/ui/workspace.cpp:283](../../editor/ui/workspace.cpp#L283) | [`Workspace::run()`](../../editor/ui/workspace.cpp#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [solver.cu:23](../../solver/solver.cu#L23) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:39](../../solver/solver.cu#L39) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `grid`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:15](../../editor/render/interop.cu#L15) | [`Interop::Interop()`](../../editor/render/interop.cu#L11) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:104](../../editor/render/interop.cu#L104) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/main.cu:79](../../pyro/main.cu#L79) | [`main()`](../../pyro/main.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:54](../../pyro/node/runtime.cu#L54) | [`Runtime::Runtime()`](../../pyro/node/runtime.cu#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:329](../../pyro/node/runtime.cu#L329) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:82](../../pyro/node/runtime.cu#L82) | [`Runtime::refresh()`](../../pyro/node/runtime.cu#L73) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:109](../../pyro/node/runtime.cu#L109) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [solver.cu:14](../../pyro/solver/solver.cu#L14) | [`Solver::Solver()`](../../pyro/solver/solver.cu#L9) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:24](../../pyro/solver/solver.cu#L24) | [`Solver::reset()`](../../pyro/solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:49](../../pyro/solver/solver.cu#L49) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×15 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:33](../../editor/headless.cpp#L33) | [`Headless::render_frames()`](../../editor/headless.cpp#L15) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:110](../../editor/headless.cpp#L110) | [`Headless::simulate_fields()`](../../editor/headless.cpp#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:150](../../editor/runtime/runtime.cu#L150) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:81](../../editor/runtime/scene_inputs.cu#L81) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:728](../../editor/runtime/volume_process.cu#L728) | [`VolumeProcess::process()`](../../editor/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/ui/workspace.cpp:43](../../editor/ui/workspace.cpp#L43) | [`Workspace::run()`](../../editor/ui/workspace.cpp#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [solver.cu:14](../../solver/solver.cu#L14) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:24](../../solver/solver.cu#L24) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:49](../../solver/solver.cu#L49) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×15 |
 
 ### `scene`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:64](../../editor/render/interop.cu#L64) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:54](../../pyro/node/runtime.cu#L54) | [`Runtime::Runtime()`](../../pyro/node/runtime.cu#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:67](../../pyro/node/runtime.cu#L67) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:82](../../pyro/node/runtime.cu#L82) | [`Runtime::refresh()`](../../pyro/node/runtime.cu#L73) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:109](../../pyro/node/runtime.cu#L109) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-| [solver.cu:15](../../pyro/solver/solver.cu#L15) | [`Solver::Solver()`](../../pyro/solver/solver.cu#L9) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:57](../../pyro/solver/solver.cu#L57) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/renderer.cpp:295](../../editor/render/renderer.cpp#L295) | [`Renderer::draw_frame()`](../../editor/render/renderer.cpp#L289) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:276](../../editor/runtime/particle_sources.cu#L276) | [`ParticleSources::upload_curves()`](../../editor/runtime/particle_sources.cu#L258) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:135](../../editor/runtime/runtime.cu#L135) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:184](../../editor/runtime/runtime.cu#L184) | [`Runtime::update_appearance()`](../../editor/runtime/runtime.cu#L183) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:341](../../editor/runtime/scene_inputs.cu#L341) | [`SceneInputs::append_force()`](../../editor/runtime/scene_inputs.cu#L337) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:32](../../editor/runtime/scene_inputs.cu#L32) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:743](../../editor/runtime/volume_process.cu#L743) | [`VolumeProcess::process()`](../../editor/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [solver.cu:15](../../solver/solver.cu#L15) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:57](../../solver/solver.cu#L57) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `particles`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:627](../../pyro/node/runtime.cu#L627) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×27 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:100](../../pyro/node/runtime.cu#L100) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [solver.cu:16](../../pyro/solver/solver.cu#L16) | [`Solver::Solver()`](../../pyro/solver/solver.cu#L9) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:26](../../pyro/solver/solver.cu#L26) | [`Solver::reset()`](../../pyro/solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:58](../../pyro/solver/solver.cu#L58) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/renderer.cpp:297](../../editor/render/renderer.cpp#L297) | [`Renderer::draw_frame()`](../../editor/render/renderer.cpp#L289) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:41](../../editor/runtime/particle_sources.cu#L41) | [`ParticleSources::append()`](../../editor/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:15](../../editor/runtime/particle_sources.cu#L15) | [`ParticleSources::prepare()`](../../editor/runtime/particle_sources.cu#L13) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/particle_sources.cu:287](../../editor/runtime/particle_sources.cu#L287) | [`ParticleSources::upload_curves()`](../../editor/runtime/particle_sources.cu#L258) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:461](../../editor/runtime/runtime.cu#L461) | [`Runtime::update_appearance()`](../../editor/runtime/runtime.cu#L183) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:234](../../editor/runtime/scene_inputs.cu#L234) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×11 |
+| [solver.cu:16](../../solver/solver.cu#L16) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:26](../../solver/solver.cu#L26) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:58](../../solver/solver.cu#L58) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `pressure`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/main.cu:81](../../pyro/main.cu#L81) | [`main()`](../../pyro/main.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [solver.cu:17](../../pyro/solver/solver.cu#L17) | [`Solver::Solver()`](../../pyro/solver/solver.cu#L9) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:25](../../pyro/solver/solver.cu#L25) | [`Solver::reset()`](../../pyro/solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:49](../../pyro/solver/solver.cu#L49) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:112](../../editor/headless.cpp#L112) | [`Headless::simulate_fields()`](../../editor/headless.cpp#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:150](../../editor/runtime/runtime.cu#L150) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [solver.cu:17](../../solver/solver.cu#L17) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:25](../../solver/solver.cu#L25) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [solver.cu:49](../../solver/solver.cu#L49) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `diffusion`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [solver.cu:27](../../pyro/solver/solver.cu#L27) | [`Solver::reset()`](../../pyro/solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| [solver.cu:59](../../pyro/solver/solver.cu#L59) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [solver.cu:27](../../solver/solver.cu#L27) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| [solver.cu:59](../../solver/solver.cu#L59) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `vorticles`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:548](../../pyro/node/runtime.cu#L548) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [solver.cu:30](../../pyro/solver/solver.cu#L30) | [`Solver::reset()`](../../pyro/solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [solver.cu:68](../../pyro/solver/solver.cu#L68) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:105](../../editor/runtime/scene_inputs.cu#L105) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| [solver.cu:30](../../solver/solver.cu#L30) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [solver.cu:68](../../solver/solver.cu#L68) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ## Function and Kernel Calls
 
@@ -313,7 +315,7 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:35](../../pyro/node/runtime.cu#L35) | [`Runtime::Runtime()`](../../pyro/node/runtime.cu#L18) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:21](../../editor/runtime/runtime.cu#L21) | [`Runtime::Runtime()`](../../editor/runtime/runtime.cu#L15) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Solver::~Solver()`
 
@@ -325,17 +327,17 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [solver.cu:18](../../pyro/solver/solver.cu#L18) | [`Solver::Solver()`](../../pyro/solver/solver.cu#L9) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [solver.cu:18](../../solver/solver.cu#L18) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Solver::advance()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:136](../../pyro/node/runtime.cu#L136) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:115](../../editor/runtime/runtime.cu#L115) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 
 ### `Solver::synchronize()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:47](../../editor/render/interop.cu#L47) | [`Interop::~Interop()`](../../editor/render/interop.cu#L46) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/main.cu:44](../../pyro/main.cu#L44) | [`main()`](../../pyro/main.cu#L14) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/headless.cpp:73](../../editor/headless.cpp#L73) | [`Headless::simulate_fields()`](../../editor/headless.cpp#L66) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:45](../../editor/runtime/runtime.cu#L45) | [`Runtime::~Runtime()`](../../editor/runtime/runtime.cu#L45) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
