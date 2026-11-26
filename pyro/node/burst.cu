@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-26
  */
 
 #include "burst.cuh"
@@ -10,10 +10,7 @@
 #include <cmath>
 #include <numbers>
 namespace node {
-    BurstConfig::BurstConfig() {
-        for (int i = 0; i < 256; ++i) growth[i] = static_cast<float>(i) / 255.f;
-    }
-    void BurstState::append(const BurstConfig& config, double time, float fps, float voxel_size, float3 parent_position, float4 parent_rotation, std::vector<pyro::DistanceOp>& destination) {
+    void BurstState::append(const BurstConfig& config, const std::array<float, 256>& growth, double time, float fps, float voxel_size, float3 parent_position, float4 parent_rotation, std::vector<pyro::DistanceOp>& destination) {
         if (time < this->last_time) {
             this->previous_trigger = false;
             this->trigger_time     = 0;
@@ -99,8 +96,8 @@ namespace node {
                 next           = std::clamp(next / (end - trigger_order), 0.f, 1.f);
                 float minimum  = static_cast<float>(config.expansion_range[0]);
                 float range    = static_cast<float>(config.expansion_range[1] - config.expansion_range[0]);
-                current_growth = (config.growth[static_cast<int>(current * 255.f)] * range + minimum) * .01f;
-                next_growth    = (range * config.growth[static_cast<int>(next * 255.f)] + minimum) * .01f;
+                current_growth = (growth[static_cast<int>(current * 255.f)] * range + minimum) * .01f;
+                next_growth    = (range * growth[static_cast<int>(next * 255.f)] + minimum) * .01f;
                 active         = 1;
             }
             float initial_radius = static_cast<float>(config.initial_radius[1] - config.initial_radius[0]) * size_distribution + static_cast<float>(config.initial_radius[0]);

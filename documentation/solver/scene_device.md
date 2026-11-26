@@ -64,7 +64,7 @@ Counts are static call sites grouped by caller. Source links open the first site
 | Source | Usage | Calls |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:945](../../pyro/solver/particles.cu#L945) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1116](../../pyro/solver/particles.cu#L1116) | [`particle_mask()`](../../pyro/solver/particles.cu#L1113) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1112](../../pyro/solver/particles.cu#L1112) | [`particle_mask()`](../../pyro/solver/particles.cu#L1109) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [scene_device.cuh:295](../../pyro/solver/scene_device.cuh#L295) | [`evaluate_force()`](../../pyro/solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [scene_device.cuh:480](../../pyro/solver/scene_device.cuh#L480) | [`collider_gradient()`](../../pyro/solver/scene_device.cuh#L476) | <span style="color: #2383e2"><strong>CALL</strong></span> ×6 |
 
@@ -118,25 +118,25 @@ Counts are static call sites grouped by caller. Source links open the first site
 | Source | Usage | Calls |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:490](../../pyro/solver/forces.cu#L490) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1187](../../pyro/solver/particles.cu#L1187) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1183](../../pyro/solver/particles.cu#L1183) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `collider_closest()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1203](../../pyro/solver/particles.cu#L1203) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1199](../../pyro/solver/particles.cu#L1199) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene.cu:107](../../pyro/solver/scene.cu#L107) | [`sample_shape_particles_kernel()`](../../pyro/solver/scene.cu#L85) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `collider_velocity()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1209](../../pyro/solver/particles.cu#L1209) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1205](../../pyro/solver/particles.cu#L1205) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene.cu:110](../../pyro/solver/scene.cu#L110) | [`sample_shape_particles_kernel()`](../../pyro/solver/scene.cu#L85) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `collider_gradient()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1210](../../pyro/solver/particles.cu#L1210) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1206](../../pyro/solver/particles.cu#L1206) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene.cu:111](../../pyro/solver/scene.cu#L111) | [`sample_shape_particles_kernel()`](../../pyro/solver/scene.cu#L85) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |

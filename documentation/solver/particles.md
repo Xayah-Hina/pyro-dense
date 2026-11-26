@@ -38,8 +38,8 @@ struct alignas(16) SimulationParticle {
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:971](../../pyro/solver/particles.cu#L971) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1153](../../pyro/solver/particles.cu#L1153) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×15 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×16 |
-| [particles.cu:1612](../../pyro/solver/particles.cu#L1612) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [particles.cu:1149](../../pyro/solver/particles.cu#L1149) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×15 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×16 |
+| [particles.cu:1592](../../pyro/solver/particles.cu#L1592) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `size_timeoffset`
 
@@ -48,57 +48,57 @@ Low half holds size. High half holds the birth-time offset used on the first ste
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:973](../../pyro/solver/particles.cu#L973) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1150](../../pyro/solver/particles.cu#L1150) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1146](../../pyro/solver/particles.cu#L1146) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `velocity_xy`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:982](../../pyro/solver/particles.cu#L982) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1165](../../pyro/solver/particles.cu#L1165) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1161](../../pyro/solver/particles.cu#L1161) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `velocityz_fuel`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:980](../../pyro/solver/particles.cu#L980) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1165](../../pyro/solver/particles.cu#L1165) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1642](../../pyro/solver/particles.cu#L1642) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1161](../../pyro/solver/particles.cu#L1161) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1622](../../pyro/solver/particles.cu#L1622) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `current_lifetime`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:1078](../../pyro/solver/particles.cu#L1078) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1166](../../pyro/solver/particles.cu#L1166) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1632](../../pyro/solver/particles.cu#L1632) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1162](../../pyro/solver/particles.cu#L1162) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1612](../../pyro/solver/particles.cu#L1612) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `lifetime`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:1077](../../pyro/solver/particles.cu#L1077) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1155](../../pyro/solver/particles.cu#L1155) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×10 |
-| [particles.cu:1495](../../pyro/solver/particles.cu#L1495) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1478) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1562](../../pyro/solver/particles.cu#L1562) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1549) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1604](../../pyro/solver/particles.cu#L1604) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1740](../../pyro/solver/particles.cu#L1740) | [`initialize_particles_kernel()`](../../pyro/solver/particles.cu#L1737) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1151](../../pyro/solver/particles.cu#L1151) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×10 |
+| [particles.cu:1487](../../pyro/solver/particles.cu#L1487) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1470) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1554](../../pyro/solver/particles.cu#L1554) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1541) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1584](../../pyro/solver/particles.cu#L1584) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1702](../../pyro/solver/particles.cu#L1702) | [`initialize_particles_kernel()`](../../pyro/solver/particles.cu#L1699) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `color_xy`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:1066](../../pyro/solver/particles.cu#L1066) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1563](../../pyro/solver/particles.cu#L1563) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1549) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1645](../../pyro/solver/particles.cu#L1645) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1741](../../pyro/solver/particles.cu#L1741) | [`initialize_particles_kernel()`](../../pyro/solver/particles.cu#L1737) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1555](../../pyro/solver/particles.cu#L1555) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1541) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1625](../../pyro/solver/particles.cu#L1625) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1703](../../pyro/solver/particles.cu#L1703) | [`initialize_particles_kernel()`](../../pyro/solver/particles.cu#L1699) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `color_zw`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:1067](../../pyro/solver/particles.cu#L1067) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1645](../../pyro/solver/particles.cu#L1645) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1625](../../pyro/solver/particles.cu#L1625) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `display_color_xy`
 
@@ -119,45 +119,45 @@ Low byte holds the emitter index. Bits 13–15 hold flags. The upper two bytes h
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:1076](../../pyro/solver/particles.cu#L1076) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-| [particles.cu:1156](../../pyro/solver/particles.cu#L1156) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×18 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1603](../../pyro/solver/particles.cu#L1603) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1152](../../pyro/solver/particles.cu#L1152) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×18 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1583](../../pyro/solver/particles.cu#L1583) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `smoke_flames`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:977](../../pyro/solver/particles.cu#L977) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1641](../../pyro/solver/particles.cu#L1641) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1621](../../pyro/solver/particles.cu#L1621) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `temperature_velocityscale`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:979](../../pyro/solver/particles.cu#L979) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1634](../../pyro/solver/particles.cu#L1634) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1614](../../pyro/solver/particles.cu#L1614) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `occlusion_displaysize`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:1084](../../pyro/solver/particles.cu#L1084) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1264](../../pyro/solver/particles.cu#L1264) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1628](../../pyro/solver/particles.cu#L1628) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1260](../../pyro/solver/particles.cu#L1260) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1608](../../pyro/solver/particles.cu#L1608) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `previous_position`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:972](../../pyro/solver/particles.cu#L972) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1153](../../pyro/solver/particles.cu#L1153) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-| [particles.cu:1612](../../pyro/solver/particles.cu#L1612) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [particles.cu:1149](../../pyro/solver/particles.cu#L1149) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| [particles.cu:1592](../../pyro/solver/particles.cu#L1592) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `mass_physics`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:976](../../pyro/solver/particles.cu#L976) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1162](../../pyro/solver/particles.cu#L1162) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1158](../../pyro/solver/particles.cu#L1158) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `id`
 
@@ -339,14 +339,14 @@ struct alignas(16) ParticleEmitter {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:426](../../pyro/node/schema.cu#L426) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1238](../../pyro/solver/particles.cu#L1238) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [particles.cu:1234](../../pyro/solver/particles.cu#L1234) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `part_tightness`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:427](../../pyro/node/schema.cu#L427) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1189](../../pyro/solver/particles.cu#L1189) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| [particles.cu:1185](../../pyro/solver/particles.cu#L1185) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `particles_modulation_color`
 
@@ -365,14 +365,14 @@ struct alignas(16) ParticleEmitter {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:430](../../pyro/node/schema.cu#L430) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1176](../../pyro/solver/particles.cu#L1176) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1172](../../pyro/solver/particles.cu#L1172) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_velocity_damping`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:431](../../pyro/node/schema.cu#L431) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1174](../../pyro/solver/particles.cu#L1174) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1170](../../pyro/solver/particles.cu#L1170) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `color_att`
 
@@ -385,14 +385,14 @@ struct alignas(16) ParticleEmitter {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:433](../../pyro/node/schema.cu#L433) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1207](../../pyro/solver/particles.cu#L1207) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1203](../../pyro/solver/particles.cu#L1203) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_colliders_repulsion_intensity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:434](../../pyro/node/schema.cu#L434) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1245](../../pyro/solver/particles.cu#L1245) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1241](../../pyro/solver/particles.cu#L1241) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_blend_type`
 
@@ -405,21 +405,21 @@ struct alignas(16) ParticleEmitter {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:436](../../pyro/node/schema.cu#L436) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1230](../../pyro/solver/particles.cu#L1230) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [particles.cu:1226](../../pyro/solver/particles.cu#L1226) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `part_bound_type`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:437](../../pyro/node/schema.cu#L437) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1348](../../pyro/solver/particles.cu#L1348) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1344](../../pyro/solver/particles.cu#L1344) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_ground_type`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:438](../../pyro/node/schema.cu#L438) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1315](../../pyro/solver/particles.cu#L1315) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1311](../../pyro/solver/particles.cu#L1311) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles_color_boost`
 
@@ -431,50 +431,50 @@ struct alignas(16) ParticleEmitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:541](../../pyro/node/runtime.cu#L541) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1633](../../pyro/solver/particles.cu#L1633) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:673](../../pyro/node/runtime.cu#L673) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1613](../../pyro/solver/particles.cu#L1613) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `size_curve`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:539](../../pyro/node/runtime.cu#L539) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1263](../../pyro/solver/particles.cu#L1263) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:671](../../pyro/node/runtime.cu#L671) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1259](../../pyro/solver/particles.cu#L1259) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `start_shape`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:513](../../pyro/node/runtime.cu#L513) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1394](../../pyro/solver/particles.cu#L1394) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:645](../../pyro/node/runtime.cu#L645) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1390](../../pyro/solver/particles.cu#L1390) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `num_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:514](../../pyro/node/runtime.cu#L514) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1394](../../pyro/solver/particles.cu#L1394) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:646](../../pyro/node/runtime.cu#L646) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1390](../../pyro/solver/particles.cu#L1390) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `seed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:440](../../pyro/node/schema.cu#L440) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1159](../../pyro/solver/particles.cu#L1159) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1155](../../pyro/solver/particles.cu#L1155) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_unfreeze_min_simulation_force`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:441](../../pyro/node/schema.cu#L441) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1308](../../pyro/solver/particles.cu#L1308) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1304](../../pyro/solver/particles.cu#L1304) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_unfreeze_min_particles_force`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:442](../../pyro/node/schema.cu#L442) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1191](../../pyro/solver/particles.cu#L1191) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1187](../../pyro/solver/particles.cu#L1187) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `dummy2`
 
@@ -603,21 +603,21 @@ struct ParticleSpawnConfig {
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:378](../../pyro/solver/particles.cu#L378) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1094](../../pyro/solver/particles.cu#L1094) | [`Particles::spawn_particles()`](../../pyro/solver/particles.cu#L1093) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1863](../../pyro/solver/particles.cu#L1863) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1898](../../pyro/solver/particles.cu#L1898) | [`Particles::spawn_particles()`](../../pyro/solver/particles.cu#L1897) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1825](../../pyro/solver/particles.cu#L1825) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `num_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:512](../../pyro/node/runtime.cu#L512) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:644](../../pyro/node/runtime.cu#L644) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:945](../../pyro/solver/particles.cu#L945) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `start_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:511](../../pyro/node/runtime.cu#L511) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:643](../../pyro/node/runtime.cu#L643) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:945](../../pyro/solver/particles.cu#L945) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `min_bounds`
@@ -625,50 +625,50 @@ struct ParticleSpawnConfig {
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:943](../../pyro/solver/particles.cu#L943) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| [particles.cu:1870](../../pyro/solver/particles.cu#L1870) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1832](../../pyro/solver/particles.cu#L1832) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `max_bounds`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:943](../../pyro/solver/particles.cu#L943) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1871](../../pyro/solver/particles.cu#L1871) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1833](../../pyro/solver/particles.cu#L1833) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `pool_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:384](../../pyro/solver/particles.cu#L384) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1864](../../pyro/solver/particles.cu#L1864) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1826](../../pyro/solver/particles.cu#L1826) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `emission_count`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:391](../../pyro/solver/particles.cu#L391) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1865](../../pyro/solver/particles.cu#L1865) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1827](../../pyro/solver/particles.cu#L1827) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `new_particles_infinite`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:397](../../pyro/solver/particles.cu#L397) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1866](../../pyro/solver/particles.cu#L1866) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1828](../../pyro/solver/particles.cu#L1828) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `new_particles_emission_start`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:379](../../pyro/solver/particles.cu#L379) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1867](../../pyro/solver/particles.cu#L1867) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1829](../../pyro/solver/particles.cu#L1829) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `new_particles_emission_end`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:380](../../pyro/solver/particles.cu#L380) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1094](../../pyro/solver/particles.cu#L1094) | [`Particles::spawn_particles()`](../../pyro/solver/particles.cu#L1093) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1868](../../pyro/solver/particles.cu#L1868) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1898](../../pyro/solver/particles.cu#L1898) | [`Particles::spawn_particles()`](../../pyro/solver/particles.cu#L1897) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1830](../../pyro/solver/particles.cu#L1830) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `spawn_position`
 
@@ -688,28 +688,28 @@ struct ParticleSpawnConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:519](../../pyro/node/runtime.cu#L519) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:651](../../pyro/node/runtime.cu#L651) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:392](../../pyro/solver/particles.cu#L392) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `spawn_previous_rotation`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:520](../../pyro/node/runtime.cu#L520) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:652](../../pyro/node/runtime.cu#L652) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:393](../../pyro/solver/particles.cu#L393) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `spawn_penultimate_position`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:519](../../pyro/node/runtime.cu#L519) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:651](../../pyro/node/runtime.cu#L651) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:392](../../pyro/solver/particles.cu#L392) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `spawn_penultimate_rotation`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:520](../../pyro/node/runtime.cu#L520) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:652](../../pyro/node/runtime.cu#L652) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:393](../../pyro/solver/particles.cu#L393) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles_size`
@@ -815,7 +815,7 @@ struct ParticleSpawnConfig {
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:1064](../../pyro/solver/particles.cu#L1064) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1869](../../pyro/solver/particles.cu#L1869) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1831](../../pyro/solver/particles.cu#L1831) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `emitter_seed`
 
@@ -829,7 +829,7 @@ struct ParticleSpawnConfig {
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:397](../../pyro/solver/particles.cu#L397) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
-| [particles.cu:1872](../../pyro/solver/particles.cu#L1872) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1834](../../pyro/solver/particles.cu#L1834) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `particles_inv_cycle_duration`
 
@@ -1034,7 +1034,7 @@ struct ParticleSpawnConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:542](../../pyro/node/runtime.cu#L542) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:674](../../pyro/node/runtime.cu#L674) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:369](../../pyro/node/schema.cu#L369) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1075](../../pyro/solver/particles.cu#L1075) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -1217,7 +1217,7 @@ struct ParticleSpawnConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:540](../../pyro/node/runtime.cu#L540) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:672](../../pyro/node/runtime.cu#L672) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1025](../../pyro/solver/particles.cu#L1025) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_inject_fuel`
@@ -1239,7 +1239,7 @@ struct ParticleSpawnConfig {
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:871](../../pyro/solver/particles.cu#L871) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1873](../../pyro/solver/particles.cu#L1873) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1835](../../pyro/solver/particles.cu#L1835) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ## `ParticleSpawnParameters`
 
@@ -1279,15 +1279,15 @@ struct ParticleSpawnParameters {
 | [particles.cu:352](../../pyro/solver/particles.cu#L352) | [`get_spawned_pos_cone_entangled()`](../../pyro/solver/particles.cu#L350) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:363](../../pyro/solver/particles.cu#L363) | [`get_spawned_pos_cone_rounded_entangled()`](../../pyro/solver/particles.cu#L361) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:378](../../pyro/solver/particles.cu#L378) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×193 |
-| [particles.cu:1094](../../pyro/solver/particles.cu#L1094) | [`Particles::spawn_particles()`](../../pyro/solver/particles.cu#L1093) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1862](../../pyro/solver/particles.cu#L1862) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×12 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1898](../../pyro/solver/particles.cu#L1898) | [`Particles::spawn_particles()`](../../pyro/solver/particles.cu#L1897) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1824](../../pyro/solver/particles.cu#L1824) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×12 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `particles`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:396](../../pyro/solver/particles.cu#L396) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1874](../../pyro/solver/particles.cu#L1874) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1836](../../pyro/solver/particles.cu#L1836) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `counter`
 
@@ -1296,42 +1296,42 @@ Device counter incremented atomically to assign particle IDs.
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:1088](../../pyro/solver/particles.cu#L1088) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1875](../../pyro/solver/particles.cu#L1875) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1837](../../pyro/solver/particles.cu#L1837) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `queries`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:945](../../pyro/solver/particles.cu#L945) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1876](../../pyro/solver/particles.cu#L1876) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1838](../../pyro/solver/particles.cu#L1838) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:942](../../pyro/solver/particles.cu#L942) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1878](../../pyro/solver/particles.cu#L1878) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1840](../../pyro/solver/particles.cu#L1840) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `curves`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:1025](../../pyro/solver/particles.cu#L1025) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1879](../../pyro/solver/particles.cu#L1879) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1841](../../pyro/solver/particles.cu#L1841) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `gradients`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:1064](../../pyro/solver/particles.cu#L1064) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1880](../../pyro/solver/particles.cu#L1880) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1842](../../pyro/solver/particles.cu#L1842) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `gradient_flags`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [particles.cu:1064](../../pyro/solver/particles.cu#L1064) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1881](../../pyro/solver/particles.cu#L1881) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1843](../../pyro/solver/particles.cu#L1843) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ## `ParticleDynamicsConfig`
 
@@ -1360,80 +1360,80 @@ struct ParticleDynamicsConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:583](../../pyro/node/runtime.cu#L583) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1438](../../pyro/solver/particles.cu#L1438) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:715](../../pyro/node/runtime.cu#L715) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1434](../../pyro/solver/particles.cu#L1434) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_trail_inverted_ramp`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:584](../../pyro/node/runtime.cu#L584) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1437](../../pyro/solver/particles.cu#L1437) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:716](../../pyro/node/runtime.cu#L716) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1433](../../pyro/solver/particles.cu#L1433) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `part_trail_group`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:580](../../pyro/node/runtime.cu#L580) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1141](../../pyro/solver/particles.cu#L1141) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 |
-| [particles.cu:1470](../../pyro/solver/particles.cu#L1470) | [`Particles::update_particles()`](../../pyro/solver/particles.cu#L1469) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1806](../../pyro/solver/particles.cu#L1806) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:712](../../pyro/node/runtime.cu#L712) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1137](../../pyro/solver/particles.cu#L1137) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 |
+| [particles.cu:1902](../../pyro/solver/particles.cu#L1902) | [`Particles::update_particles()`](../../pyro/solver/particles.cu#L1901) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1768](../../pyro/solver/particles.cu#L1768) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_trail_folding`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:581](../../pyro/node/runtime.cu#L581) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1426](../../pyro/solver/particles.cu#L1426) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:713](../../pyro/node/runtime.cu#L713) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1422](../../pyro/solver/particles.cu#L1422) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `part_trail_sphere_radius`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:585](../../pyro/node/runtime.cu#L585) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1274](../../pyro/solver/particles.cu#L1274) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:717](../../pyro/node/runtime.cu#L717) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1270](../../pyro/solver/particles.cu#L1270) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `part_trail_sphere_stretch`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:586](../../pyro/node/runtime.cu#L586) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1278](../../pyro/solver/particles.cu#L1278) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:718](../../pyro/node/runtime.cu#L718) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1274](../../pyro/solver/particles.cu#L1274) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `min_bounds`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1178](../../pyro/solver/particles.cu#L1178) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 |
-| [particles.cu:1915](../../pyro/solver/particles.cu#L1915) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1174](../../pyro/solver/particles.cu#L1174) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 |
+| [particles.cu:1877](../../pyro/solver/particles.cu#L1877) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `max_bounds`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1178](../../pyro/solver/particles.cu#L1178) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-| [particles.cu:1916](../../pyro/solver/particles.cu#L1916) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1174](../../pyro/solver/particles.cu#L1174) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
+| [particles.cu:1878](../../pyro/solver/particles.cu#L1878) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `part_simulation_connected`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:587](../../pyro/node/runtime.cu#L587) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1306](../../pyro/solver/particles.cu#L1306) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:719](../../pyro/node/runtime.cu#L719) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1302](../../pyro/solver/particles.cu#L1302) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `forces_count`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1187](../../pyro/solver/particles.cu#L1187) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1920](../../pyro/solver/particles.cu#L1920) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1183](../../pyro/solver/particles.cu#L1183) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1882](../../pyro/solver/particles.cu#L1882) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `delta_time`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1150](../../pyro/solver/particles.cu#L1150) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1917](../../pyro/solver/particles.cu#L1917) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1146](../../pyro/solver/particles.cu#L1146) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1879](../../pyro/solver/particles.cu#L1879) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `units_scale`
 
@@ -1441,22 +1441,22 @@ Conversion factor set to `voxel_size * 100` by the host.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1188](../../pyro/solver/particles.cu#L1188) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| [particles.cu:1918](../../pyro/solver/particles.cu#L1918) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1184](../../pyro/solver/particles.cu#L1184) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| [particles.cu:1880](../../pyro/solver/particles.cu#L1880) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `time_in_seconds`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1159](../../pyro/solver/particles.cu#L1159) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1919](../../pyro/solver/particles.cu#L1919) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1155](../../pyro/solver/particles.cu#L1155) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1881](../../pyro/solver/particles.cu#L1881) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `part_trail_type`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:582](../../pyro/node/runtime.cu#L582) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1266](../../pyro/solver/particles.cu#L1266) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:714](../../pyro/node/runtime.cu#L714) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1262](../../pyro/solver/particles.cu#L1262) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ## `ParticleDynamicsParameters`
 
@@ -1482,80 +1482,80 @@ struct ParticleDynamicsParameters {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1141](../../pyro/solver/particles.cu#L1141) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×45 |
-| [particles.cu:1470](../../pyro/solver/particles.cu#L1470) | [`Particles::update_particles()`](../../pyro/solver/particles.cu#L1469) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1914](../../pyro/solver/particles.cu#L1914) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1137](../../pyro/solver/particles.cu#L1137) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×45 |
+| [particles.cu:1902](../../pyro/solver/particles.cu#L1902) | [`Particles::update_particles()`](../../pyro/solver/particles.cu#L1901) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1876](../../pyro/solver/particles.cu#L1876) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `particles`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1149](../../pyro/solver/particles.cu#L1149) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×19 |
-| [particles.cu:1921](../../pyro/solver/particles.cu#L1921) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1145](../../pyro/solver/particles.cu#L1145) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×19 |
+| [particles.cu:1883](../../pyro/solver/particles.cu#L1883) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `emitters`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1158](../../pyro/solver/particles.cu#L1158) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1922](../../pyro/solver/particles.cu#L1922) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1154](../../pyro/solver/particles.cu#L1154) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1884](../../pyro/solver/particles.cu#L1884) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `particle_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1115](../../pyro/solver/particles.cu#L1115) | [`particle_mask()`](../../pyro/solver/particles.cu#L1113) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1923](../../pyro/solver/particles.cu#L1923) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1111](../../pyro/solver/particles.cu#L1111) | [`particle_mask()`](../../pyro/solver/particles.cu#L1109) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1885](../../pyro/solver/particles.cu#L1885) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `collision_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1924](../../pyro/solver/particles.cu#L1924) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1886](../../pyro/solver/particles.cu#L1886) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `colliders`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1199](../../pyro/solver/particles.cu#L1199) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1925](../../pyro/solver/particles.cu#L1925) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1195](../../pyro/solver/particles.cu#L1195) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1887](../../pyro/solver/particles.cu#L1887) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `collider_count`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1198](../../pyro/solver/particles.cu#L1198) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1926](../../pyro/solver/particles.cu#L1926) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1194](../../pyro/solver/particles.cu#L1194) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1888](../../pyro/solver/particles.cu#L1888) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `count`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1142](../../pyro/solver/particles.cu#L1142) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1470](../../pyro/solver/particles.cu#L1470) | [`Particles::update_particles()`](../../pyro/solver/particles.cu#L1469) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1927](../../pyro/solver/particles.cu#L1927) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1138](../../pyro/solver/particles.cu#L1138) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1902](../../pyro/solver/particles.cu#L1902) | [`Particles::update_particles()`](../../pyro/solver/particles.cu#L1901) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1889](../../pyro/solver/particles.cu#L1889) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `queries`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1114](../../pyro/solver/particles.cu#L1114) | [`particle_mask()`](../../pyro/solver/particles.cu#L1113) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1187](../../pyro/solver/particles.cu#L1187) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1928](../../pyro/solver/particles.cu#L1928) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1110](../../pyro/solver/particles.cu#L1110) | [`particle_mask()`](../../pyro/solver/particles.cu#L1109) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1183](../../pyro/solver/particles.cu#L1183) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1890](../../pyro/solver/particles.cu#L1890) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1179](../../pyro/solver/particles.cu#L1179) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1930](../../pyro/solver/particles.cu#L1930) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1175](../../pyro/solver/particles.cu#L1175) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [particles.cu:1892](../../pyro/solver/particles.cu#L1892) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `curves`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1263](../../pyro/solver/particles.cu#L1263) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1931](../../pyro/solver/particles.cu#L1931) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1259](../../pyro/solver/particles.cu#L1259) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1893](../../pyro/solver/particles.cu#L1893) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ## `ParticleCompactionParameters`
 
@@ -1577,38 +1577,38 @@ struct ParticleCompactionParameters {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1495](../../pyro/solver/particles.cu#L1495) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1478) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1547](../../pyro/solver/particles.cu#L1547) | [`stage_particles_kernel()`](../../pyro/solver/particles.cu#L1539) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1562](../../pyro/solver/particles.cu#L1562) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1549) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| [particles.cu:1900](../../pyro/solver/particles.cu#L1900) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1487](../../pyro/solver/particles.cu#L1487) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1470) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1539](../../pyro/solver/particles.cu#L1539) | [`stage_particles_kernel()`](../../pyro/solver/particles.cu#L1531) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1554](../../pyro/solver/particles.cu#L1554) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1541) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| [particles.cu:1862](../../pyro/solver/particles.cu#L1862) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `indices`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1534](../../pyro/solver/particles.cu#L1534) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1478) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1547](../../pyro/solver/particles.cu#L1547) | [`stage_particles_kernel()`](../../pyro/solver/particles.cu#L1539) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1900](../../pyro/solver/particles.cu#L1900) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1526](../../pyro/solver/particles.cu#L1526) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1470) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1539](../../pyro/solver/particles.cu#L1539) | [`stage_particles_kernel()`](../../pyro/solver/particles.cu#L1531) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1862](../../pyro/solver/particles.cu#L1862) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `counters`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1522](../../pyro/solver/particles.cu#L1522) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1478) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1546](../../pyro/solver/particles.cu#L1546) | [`stage_particles_kernel()`](../../pyro/solver/particles.cu#L1539) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1558](../../pyro/solver/particles.cu#L1558) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1549) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1577](../../pyro/solver/particles.cu#L1577) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1572) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1900](../../pyro/solver/particles.cu#L1900) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1514](../../pyro/solver/particles.cu#L1514) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1470) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1538](../../pyro/solver/particles.cu#L1538) | [`stage_particles_kernel()`](../../pyro/solver/particles.cu#L1531) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1550](../../pyro/solver/particles.cu#L1550) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1541) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1910](../../pyro/solver/particles.cu#L1910) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1905) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1862](../../pyro/solver/particles.cu#L1862) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `capacity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1495](../../pyro/solver/particles.cu#L1495) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1478) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1545](../../pyro/solver/particles.cu#L1545) | [`stage_particles_kernel()`](../../pyro/solver/particles.cu#L1539) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1551](../../pyro/solver/particles.cu#L1551) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1549) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1578](../../pyro/solver/particles.cu#L1578) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1572) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1900](../../pyro/solver/particles.cu#L1900) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1487](../../pyro/solver/particles.cu#L1487) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1470) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1537](../../pyro/solver/particles.cu#L1537) | [`stage_particles_kernel()`](../../pyro/solver/particles.cu#L1531) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1543](../../pyro/solver/particles.cu#L1543) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1541) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1911](../../pyro/solver/particles.cu#L1911) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1905) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1862](../../pyro/solver/particles.cu#L1862) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `start`
 
@@ -1616,17 +1616,17 @@ First slot in the active pool window.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1494](../../pyro/solver/particles.cu#L1494) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1478) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1561](../../pyro/solver/particles.cu#L1561) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1549) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1900](../../pyro/solver/particles.cu#L1900) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1486](../../pyro/solver/particles.cu#L1486) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1470) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1553](../../pyro/solver/particles.cu#L1553) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1541) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [particles.cu:1862](../../pyro/solver/particles.cu#L1862) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `pool_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1547](../../pyro/solver/particles.cu#L1547) | [`stage_particles_kernel()`](../../pyro/solver/particles.cu#L1539) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1570](../../pyro/solver/particles.cu#L1570) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1549) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1900](../../pyro/solver/particles.cu#L1900) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1539](../../pyro/solver/particles.cu#L1539) | [`stage_particles_kernel()`](../../pyro/solver/particles.cu#L1531) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1562](../../pyro/solver/particles.cu#L1562) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1541) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1862](../../pyro/solver/particles.cu#L1862) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `group_size`
 
@@ -1634,11 +1634,11 @@ Number of contiguous slots per leader, including its trail.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1494](../../pyro/solver/particles.cu#L1494) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1478) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1546](../../pyro/solver/particles.cu#L1546) | [`stage_particles_kernel()`](../../pyro/solver/particles.cu#L1539) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1558](../../pyro/solver/particles.cu#L1558) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1549) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1578](../../pyro/solver/particles.cu#L1578) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1572) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1900](../../pyro/solver/particles.cu#L1900) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1486](../../pyro/solver/particles.cu#L1486) | [`select_particles_kernel()`](../../pyro/solver/particles.cu#L1470) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1538](../../pyro/solver/particles.cu#L1538) | [`stage_particles_kernel()`](../../pyro/solver/particles.cu#L1531) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [particles.cu:1550](../../pyro/solver/particles.cu#L1550) | [`commit_particles_kernel()`](../../pyro/solver/particles.cu#L1541) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1911](../../pyro/solver/particles.cu#L1911) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1905) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1862](../../pyro/solver/particles.cu#L1862) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ## `ParticleInjectionParameters`
 
@@ -1662,15 +1662,15 @@ struct ParticleInjectionParameters {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1602](../../pyro/solver/particles.cu#L1602) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1582](../../pyro/solver/particles.cu#L1582) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `emitters`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1611](../../pyro/solver/particles.cu#L1611) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1591](../../pyro/solver/particles.cu#L1591) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `accumulation`
 
@@ -1678,53 +1678,53 @@ Two words per base cell for the velocity and scalar payloads.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1614](../../pyro/solver/particles.cu#L1614) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1719](../../pyro/solver/particles.cu#L1719) | [`Particles::inject_particles()`](../../pyro/solver/particles.cu#L1714) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1594](../../pyro/solver/particles.cu#L1594) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1922](../../pyro/solver/particles.cu#L1922) | [`Particles::inject_particles()`](../../pyro/solver/particles.cu#L1917) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `count`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1601](../../pyro/solver/particles.cu#L1601) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1720](../../pyro/solver/particles.cu#L1720) | [`Particles::inject_particles()`](../../pyro/solver/particles.cu#L1714) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1581](../../pyro/solver/particles.cu#L1581) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1923](../../pyro/solver/particles.cu#L1923) | [`Particles::inject_particles()`](../../pyro/solver/particles.cu#L1917) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `minimum`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1612](../../pyro/solver/particles.cu#L1612) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1592](../../pyro/solver/particles.cu#L1592) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `maximum`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1612](../../pyro/solver/particles.cu#L1612) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1592](../../pyro/solver/particles.cu#L1592) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1612](../../pyro/solver/particles.cu#L1612) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| [particles.cu:1719](../../pyro/solver/particles.cu#L1719) | [`Particles::inject_particles()`](../../pyro/solver/particles.cu#L1714) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1592](../../pyro/solver/particles.cu#L1592) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| [particles.cu:1922](../../pyro/solver/particles.cu#L1922) | [`Particles::inject_particles()`](../../pyro/solver/particles.cu#L1917) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `colored_smoke`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1724](../../pyro/solver/particles.cu#L1724) | [`Particles::inject_particles()`](../../pyro/solver/particles.cu#L1714) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1927](../../pyro/solver/particles.cu#L1927) | [`Particles::inject_particles()`](../../pyro/solver/particles.cu#L1917) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `curves`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1633](../../pyro/solver/particles.cu#L1633) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1613](../../pyro/solver/particles.cu#L1613) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ## `ParticleSource`
 
@@ -1745,45 +1745,45 @@ struct ParticleSource {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:511](../../pyro/node/runtime.cu#L511) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:643](../../pyro/node/runtime.cu#L643) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:268](../../pyro/node/schema.cu#L268) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1862](../../pyro/solver/particles.cu#L1862) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1824](../../pyro/solver/particles.cu#L1824) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `physics`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:513](../../pyro/node/runtime.cu#L513) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:645](../../pyro/node/runtime.cu#L645) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:409](../../pyro/node/schema.cu#L409) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1789](../../pyro/solver/particles.cu#L1789) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1751](../../pyro/solver/particles.cu#L1751) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `rate`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:264](../../pyro/node/schema.cu#L264) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1824](../../pyro/solver/particles.cu#L1824) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1786](../../pyro/solver/particles.cu#L1786) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `burst_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:265](../../pyro/node/schema.cu#L265) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1827](../../pyro/solver/particles.cu#L1827) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1789](../../pyro/solver/particles.cu#L1789) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `active`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:266](../../pyro/node/schema.cu#L266) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1824](../../pyro/solver/particles.cu#L1824) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1786](../../pyro/solver/particles.cu#L1786) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `burst`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:267](../../pyro/node/schema.cu#L267) | [`SceneCompiler::compile_particle_source()`](../../pyro/node/schema.cu#L249) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1827](../../pyro/solver/particles.cu#L1827) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1789](../../pyro/solver/particles.cu#L1789) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ## `ParticleSourceState`
 
@@ -1802,7 +1802,7 @@ Unspent fractional births carried forward to the next step.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1824](../../pyro/solver/particles.cu#L1824) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1786](../../pyro/solver/particles.cu#L1786) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `burst`
 
@@ -1810,7 +1810,7 @@ Previous burst signal used to detect the next rising edge.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1827](../../pyro/solver/particles.cu#L1827) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1789](../../pyro/solver/particles.cu#L1789) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ## `Particles`
 
@@ -1818,13 +1818,6 @@ Owns GPU particle data, scratch buffers, gradients, and CPU scheduling state.
 
 ```cpp
 struct Particles {
-private:
-    static void spawn_particles(const ParticleSpawnParameters& params, ::cuda::stream_ref stream);
-    static void update_particles(const ParticleDynamicsParameters& params, ::cuda::stream_ref stream);
-    static void compact_particles(const ParticleCompactionParameters& params, ::cuda::stream_ref stream);
-    static void inject_particles(const ParticleInjectionParameters& params, Grid& grid, bool fast_upscaler, ::cuda::stream_ref stream);
-
-public:
     std::vector<ParticleSource> sources;
     std::vector<ParticleSourceState> source_states;
     ParticleDynamicsConfig dynamics;
@@ -1862,6 +1855,11 @@ private:
     ::cuda::device_memory_pool& pool;
     ::cuda::stream_ref stream;
     FieldStorage gradient_storage;
+
+    static void spawn_particles(const ParticleSpawnParameters& params, ::cuda::stream_ref stream);
+    static void update_particles(const ParticleDynamicsParameters& params, ::cuda::stream_ref stream);
+    static void compact_particles(const ParticleCompactionParameters& params, ::cuda::stream_ref stream);
+    static void inject_particles(const ParticleInjectionParameters& params, Grid& grid, bool fast_upscaler, ::cuda::stream_ref stream);
 };
 ```
 
@@ -1869,112 +1867,112 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:495](../../pyro/node/runtime.cu#L495) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1788](../../pyro/solver/particles.cu#L1788) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1818](../../pyro/solver/particles.cu#L1818) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:627](../../pyro/node/runtime.cu#L627) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1750](../../pyro/solver/particles.cu#L1750) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1780](../../pyro/solver/particles.cu#L1780) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
 
 ### `source_states`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1755](../../pyro/solver/particles.cu#L1755) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1754) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1819](../../pyro/solver/particles.cu#L1819) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1717](../../pyro/solver/particles.cu#L1717) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1716) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1781](../../pyro/solver/particles.cu#L1781) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `dynamics`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:580](../../pyro/node/runtime.cu#L580) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
-| [particles.cu:1806](../../pyro/solver/particles.cu#L1806) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:712](../../pyro/node/runtime.cu#L712) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
+| [particles.cu:1768](../../pyro/solver/particles.cu#L1768) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `enabled`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:575](../../pyro/node/runtime.cu#L575) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:718](../../pyro/node/runtime.cu#L718) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1786](../../pyro/solver/particles.cu#L1786) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1799](../../pyro/solver/particles.cu#L1799) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:707](../../pyro/node/runtime.cu#L707) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:100](../../pyro/node/runtime.cu#L100) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1748](../../pyro/solver/particles.cu#L1748) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1761](../../pyro/solver/particles.cu#L1761) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `inject`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:497](../../pyro/node/runtime.cu#L497) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1792](../../pyro/solver/particles.cu#L1792) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:629](../../pyro/node/runtime.cu#L629) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1754](../../pyro/solver/particles.cu#L1754) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `minimum`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:588](../../pyro/node/runtime.cu#L588) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1870](../../pyro/solver/particles.cu#L1870) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:720](../../pyro/node/runtime.cu#L720) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1832](../../pyro/solver/particles.cu#L1832) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `maximum`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:589](../../pyro/node/runtime.cu#L589) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1871](../../pyro/solver/particles.cu#L1871) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:721](../../pyro/node/runtime.cu#L721) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1833](../../pyro/solver/particles.cu#L1833) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:496](../../pyro/node/runtime.cu#L496) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1852](../../pyro/solver/particles.cu#L1852) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:628](../../pyro/node/runtime.cu#L628) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1814](../../pyro/solver/particles.cu#L1814) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 
 ### `gradients`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1768](../../pyro/solver/particles.cu#L1768) | [`Particles::upload_gradients()`](../../pyro/solver/particles.cu#L1762) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1880](../../pyro/solver/particles.cu#L1880) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1730](../../pyro/solver/particles.cu#L1730) | [`Particles::upload_gradients()`](../../pyro/solver/particles.cu#L1724) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1842](../../pyro/solver/particles.cu#L1842) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `gradient_flags`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:652](../../pyro/node/runtime.cu#L652) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1881](../../pyro/solver/particles.cu#L1881) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:784](../../pyro/node/runtime.cu#L784) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1843](../../pyro/solver/particles.cu#L1843) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `capacity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1760](../../pyro/solver/particles.cu#L1760) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1754) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1792](../../pyro/solver/particles.cu#L1792) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1812](../../pyro/solver/particles.cu#L1812) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×11 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1722](../../pyro/solver/particles.cu#L1722) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1716) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [particles.cu:1754](../../pyro/solver/particles.cu#L1754) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1774](../../pyro/solver/particles.cu#L1774) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×11 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `window_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1754) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1812](../../pyro/solver/particles.cu#L1812) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×11 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1719](../../pyro/solver/particles.cu#L1719) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1716) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1774](../../pyro/solver/particles.cu#L1774) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×11 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `window_count`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1756](../../pyro/solver/particles.cu#L1756) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1754) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1812](../../pyro/solver/particles.cu#L1812) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1718](../../pyro/solver/particles.cu#L1718) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1716) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1774](../../pyro/solver/particles.cu#L1774) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `next_window`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1756](../../pyro/solver/particles.cu#L1756) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1754) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1812](../../pyro/solver/particles.cu#L1812) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| [particles.cu:1718](../../pyro/solver/particles.cu#L1718) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1716) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1774](../../pyro/solver/particles.cu#L1774) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 
 ### `previous_group`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1758](../../pyro/solver/particles.cu#L1758) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1754) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1816](../../pyro/solver/particles.cu#L1816) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [particles.cu:1720](../../pyro/solver/particles.cu#L1720) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1716) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1778](../../pyro/solver/particles.cu#L1778) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `spawn_cursor`
 
@@ -1982,85 +1980,85 @@ Pool position from which the next birth intervals are allocated.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1754) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1816](../../pyro/solver/particles.cu#L1816) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| [particles.cu:1719](../../pyro/solver/particles.cu#L1719) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1716) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1778](../../pyro/solver/particles.cu#L1778) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 
 ### `total_born`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1756](../../pyro/solver/particles.cu#L1756) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1754) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1833](../../pyro/solver/particles.cu#L1833) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1718](../../pyro/solver/particles.cu#L1718) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1716) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `storage`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1744](../../pyro/solver/particles.cu#L1744) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1743) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1760](../../pyro/solver/particles.cu#L1760) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1754) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1841](../../pyro/solver/particles.cu#L1841) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1706](../../pyro/solver/particles.cu#L1706) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1722](../../pyro/solver/particles.cu#L1722) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1716) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1803](../../pyro/solver/particles.cu#L1803) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `indices`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1745](../../pyro/solver/particles.cu#L1745) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1743) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1845](../../pyro/solver/particles.cu#L1845) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1707](../../pyro/solver/particles.cu#L1707) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1807](../../pyro/solver/particles.cu#L1807) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `counters`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1746](../../pyro/solver/particles.cu#L1746) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1743) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1759](../../pyro/solver/particles.cu#L1759) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1754) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1814](../../pyro/solver/particles.cu#L1814) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| [particles.cu:1708](../../pyro/solver/particles.cu#L1708) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1721](../../pyro/solver/particles.cu#L1721) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1716) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1776](../../pyro/solver/particles.cu#L1776) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 
 ### `emitters`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1747](../../pyro/solver/particles.cu#L1747) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1743) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1790](../../pyro/solver/particles.cu#L1790) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1922](../../pyro/solver/particles.cu#L1922) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [particles.cu:1709](../../pyro/solver/particles.cu#L1709) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1752](../../pyro/solver/particles.cu#L1752) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1884](../../pyro/solver/particles.cu#L1884) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `shape_storage`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1748](../../pyro/solver/particles.cu#L1748) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1743) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1852](../../pyro/solver/particles.cu#L1852) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1710](../../pyro/solver/particles.cu#L1710) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1814](../../pyro/solver/particles.cu#L1814) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `accumulation`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1749](../../pyro/solver/particles.cu#L1749) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1743) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1794](../../pyro/solver/particles.cu#L1794) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1711](../../pyro/solver/particles.cu#L1711) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1756](../../pyro/solver/particles.cu#L1756) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `pool`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1750](../../pyro/solver/particles.cu#L1750) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1743) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1790](../../pyro/solver/particles.cu#L1790) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1838](../../pyro/solver/particles.cu#L1838) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [particles.cu:1712](../../pyro/solver/particles.cu#L1712) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1752](../../pyro/solver/particles.cu#L1752) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1800](../../pyro/solver/particles.cu#L1800) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `stream`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1751](../../pyro/solver/particles.cu#L1751) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1743) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1759](../../pyro/solver/particles.cu#L1759) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1754) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1769](../../pyro/solver/particles.cu#L1769) | [`Particles::upload_gradients()`](../../pyro/solver/particles.cu#L1762) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1790](../../pyro/solver/particles.cu#L1790) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| [particles.cu:1814](../../pyro/solver/particles.cu#L1814) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×15 |
+| [particles.cu:1713](../../pyro/solver/particles.cu#L1713) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [particles.cu:1721](../../pyro/solver/particles.cu#L1721) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1716) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1731](../../pyro/solver/particles.cu#L1731) | [`Particles::upload_gradients()`](../../pyro/solver/particles.cu#L1724) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [particles.cu:1752](../../pyro/solver/particles.cu#L1752) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| [particles.cu:1776](../../pyro/solver/particles.cu#L1776) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×15 |
 
 ### `gradient_storage`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [particles.cu:1770](../../pyro/solver/particles.cu#L1770) | [`Particles::upload_gradients()`](../../pyro/solver/particles.cu#L1762) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [particles.cu:1732](../../pyro/solver/particles.cu#L1732) | [`Particles::upload_gradients()`](../../pyro/solver/particles.cu#L1724) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ## Function and Kernel Calls
 
@@ -2083,7 +2081,7 @@ Counts are static call sites grouped by caller. Source links open the first site
 | [particles.cu:291](../../pyro/solver/particles.cu#L291) | [`spawn_on_surface_cone()`](../../pyro/solver/particles.cu#L279) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [particles.cu:307](../../pyro/solver/particles.cu#L307) | [`spawn_on_surface_cone_rounded()`](../../pyro/solver/particles.cu#L295) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [particles.cu:476](../../pyro/solver/particles.cu#L476) | [`spawn_particles_kernel()`](../../pyro/solver/particles.cu#L377) | <span style="color: #2383e2"><strong>CALL</strong></span> ×13 |
-| [particles.cu:1219](../../pyro/solver/particles.cu#L1219) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
+| [particles.cu:1215](../../pyro/solver/particles.cu#L1215) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
 
 ### `particle_hash()`
 
@@ -2262,116 +2260,116 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1095](../../pyro/solver/particles.cu#L1095) | [`Particles::spawn_particles()`](../../pyro/solver/particles.cu#L1093) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+| [particles.cu:1899](../../pyro/solver/particles.cu#L1899) | [`Particles::spawn_particles()`](../../pyro/solver/particles.cu#L1897) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
 
 ### `Particles::spawn_particles()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1882](../../pyro/solver/particles.cu#L1882) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [particles.cu:1844](../../pyro/solver/particles.cu#L1844) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `particle_hash_uint()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1159](../../pyro/solver/particles.cu#L1159) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [particles.cu:1155](../../pyro/solver/particles.cu#L1155) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `particle_bounce_noise()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1237](../../pyro/solver/particles.cu#L1237) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
+| [particles.cu:1233](../../pyro/solver/particles.cu#L1233) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
 
 ### `particle_mask()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1394](../../pyro/solver/particles.cu#L1394) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [particles.cu:1390](../../pyro/solver/particles.cu#L1390) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `fib_sphere()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1284](../../pyro/solver/particles.cu#L1284) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [particles.cu:1280](../../pyro/solver/particles.cu#L1280) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `update_particles_kernel()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1471](../../pyro/solver/particles.cu#L1471) | [`Particles::update_particles()`](../../pyro/solver/particles.cu#L1469) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+| [particles.cu:1903](../../pyro/solver/particles.cu#L1903) | [`Particles::update_particles()`](../../pyro/solver/particles.cu#L1901) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
 
 ### `Particles::update_particles()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1932](../../pyro/solver/particles.cu#L1932) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [particles.cu:1894](../../pyro/solver/particles.cu#L1894) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `select_particles_kernel()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1578](../../pyro/solver/particles.cu#L1578) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1572) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+| [particles.cu:1911](../../pyro/solver/particles.cu#L1911) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1905) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
 
 ### `count_particles_kernel()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1579](../../pyro/solver/particles.cu#L1579) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1572) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+| [particles.cu:1912](../../pyro/solver/particles.cu#L1912) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1905) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
 
 ### `stage_particles_kernel()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1581](../../pyro/solver/particles.cu#L1581) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1572) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+| [particles.cu:1914](../../pyro/solver/particles.cu#L1914) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1905) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
 
 ### `commit_particles_kernel()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1582](../../pyro/solver/particles.cu#L1582) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1572) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+| [particles.cu:1915](../../pyro/solver/particles.cu#L1915) | [`Particles::compact_particles()`](../../pyro/solver/particles.cu#L1905) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
 
 ### `Particles::compact_particles()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1900](../../pyro/solver/particles.cu#L1900) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+| [particles.cu:1862](../../pyro/solver/particles.cu#L1862) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 
 ### `pack_particle_injection()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1634](../../pyro/solver/particles.cu#L1634) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1599) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+| [particles.cu:1614](../../pyro/solver/particles.cu#L1614) | [`scatter_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 
 ### `unpack_particle_injection()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1672](../../pyro/solver/particles.cu#L1672) | [`apply_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1659) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+| [particles.cu:1652](../../pyro/solver/particles.cu#L1652) | [`apply_particle_injection_kernel()`](../../pyro/solver/particles.cu#L1639) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 
 ### `scatter_particle_injection_kernel()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1725](../../pyro/solver/particles.cu#L1725) | [`Particles::inject_particles()`](../../pyro/solver/particles.cu#L1714) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×2 |
+| [particles.cu:1928](../../pyro/solver/particles.cu#L1928) | [`Particles::inject_particles()`](../../pyro/solver/particles.cu#L1917) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×2 |
 
 ### `apply_particle_injection_kernel()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1726](../../pyro/solver/particles.cu#L1726) | [`Particles::inject_particles()`](../../pyro/solver/particles.cu#L1714) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×2 |
+| [particles.cu:1929](../../pyro/solver/particles.cu#L1929) | [`Particles::inject_particles()`](../../pyro/solver/particles.cu#L1917) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×2 |
 
 ### `Particles::inject_particles()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `initialize_particles_kernel()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [particles.cu:1760](../../pyro/solver/particles.cu#L1760) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1754) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
-| [particles.cu:1842](../../pyro/solver/particles.cu#L1842) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+| [particles.cu:1722](../../pyro/solver/particles.cu#L1722) | [`Particles::reset()`](../../pyro/solver/particles.cu#L1716) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+| [particles.cu:1804](../../pyro/solver/particles.cu#L1804) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
 
 ### `Particles::Particles()`
 
@@ -2384,13 +2382,13 @@ Counts are static call sites grouped by caller. Source links open the first site
 | Source | Usage | Calls |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/solver.cu:26](../../pyro/solver/solver.cu#L26) | [`Solver::reset()`](../../pyro/solver/solver.cu#L21) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:1752](../../pyro/solver/particles.cu#L1752) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1743) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [particles.cu:1714](../../pyro/solver/particles.cu#L1714) | [`Particles::Particles()`](../../pyro/solver/particles.cu#L1705) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Particles::upload_gradients()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:662](../../pyro/node/runtime.cu#L662) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:794](../../pyro/node/runtime.cu#L794) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Particles::inject_volume()`
 

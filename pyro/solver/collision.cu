@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-08
+ * Last Update: 2026-11-26
  */
 
 #include "collision.cuh"
@@ -30,22 +30,22 @@ namespace pyro {
         float time_in_seconds{};
     };
     struct CollisionBoundariesParameters {
-        Field<Format::byte_uint> collision_input{};
-        Field<Format::byte_uint> collision_output{};
-        Field<Format::half4> velocity_output{};
-        int offset{};
-        unsigned int face_mask = 0x000000ffu;
-        unsigned int dir_id{};
-        bool is_top_level{};
-        bool should_set = true;
+        Field<Format::byte_uint> collision_input;
+        Field<Format::byte_uint> collision_output;
+        Field<Format::half4> velocity_output;
+        int offset;
+        unsigned int face_mask;
+        unsigned int dir_id;
+        bool is_top_level;
+        bool should_set;
     };
     struct ExtrapolateParameters {
-        Field<Format::half4> voxel_input{};
-        Field<Format::byte_uint> collision_input{};
-        Field<Format::word_uint> wg_collision_mask_8_input{};
-        Field<Format::half4> voxel_output{};
-        int upscale = 1;
-        float fudge = 0.860000014f;
+        Field<Format::half4> voxel_input;
+        Field<Format::byte_uint> collision_input;
+        Field<Format::word_uint> wg_collision_mask_8_input;
+        Field<Format::half4> voxel_output;
+        int upscale;
+        float fudge;
     };
 
     static __device__ const Matrix3 workgroup_collision_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
@@ -595,10 +595,26 @@ namespace pyro {
         // Prepare Scalar Inputs for Advection
         // Write base and optional upscaled extrapolation to their alternate fields.
         // ============================================================================
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), extrapolate, ExtrapolateParameters{grid.state.scalars, obstacles, grid.collision_groups, grid.next.scalars, 1, collider_removal_amplifier});
+        auto launch = ::cuda::make_config(::cuda::grid_dims(dim3((grid.size.x + 7) / 8, (grid.size.y + 7) / 8, (grid.size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>());
+        ::cuda::launch(stream, launch, extrapolate, ExtrapolateParameters{
+            .voxel_input               = grid.state.scalars,
+            .collision_input           = obstacles,
+            .wg_collision_mask_8_input = grid.collision_groups,
+            .voxel_output              = grid.next.scalars,
+            .upscale                   = 1,
+            .fudge                     = collider_removal_amplifier,
+        });
         if (grid.upscale > 1) {
-            auto size = grid.upscaled_scalars[0].size;
-            ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>()), extrapolate, ExtrapolateParameters{grid.upscaled_scalars[0], obstacles, grid.collision_groups, grid.upscaled_scalars[1], grid.upscale, collider_removal_amplifier});
+            auto size            = grid.upscaled_scalars[0].size;
+            auto upscaled_launch = ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 7) / 8)), ::cuda::block_dims<8, 8, 8>());
+            ::cuda::launch(stream, upscaled_launch, extrapolate, ExtrapolateParameters{
+                .voxel_input               = grid.upscaled_scalars[0],
+                .collision_input           = obstacles,
+                .wg_collision_mask_8_input = grid.collision_groups,
+                .voxel_output              = grid.upscaled_scalars[1],
+                .upscale                   = grid.upscale,
+                .fudge                     = collider_removal_amplifier,
+            });
         }
     }
 
@@ -648,15 +664,16 @@ namespace pyro {
                 int axis      = face < 2 ? 2 : face < 4 ? 0 : 1;
                 int3 extent   = levels[level].obstacles.size;
                 int dimension = axis == 0 ? extent.x : axis == 1 ? extent.y : extent.z;
-                CollisionBoundariesParameters boundary;
-                boundary.collision_input  = levels[level].obstacles;
-                boundary.collision_output = levels[level].obstacles;
-                boundary.velocity_output  = grid.next.velocity;
-                boundary.offset           = face & 1 ? dimension - 1 : 0;
-                boundary.face_mask        = axis == 0 ? (face & 1 ? 0x55u : 0xaau) : axis == 1 ? (face & 1 ? 0x33u : 0xccu) : (face & 1 ? 0x0fu : 0xf0u);
-                boundary.dir_id           = axis;
-                boundary.is_top_level     = level == 0;
-                boundary.should_set       = false;
+                CollisionBoundariesParameters boundary{
+                    .collision_input  = levels[level].obstacles,
+                    .collision_output = levels[level].obstacles,
+                    .velocity_output  = grid.next.velocity,
+                    .offset           = face & 1 ? dimension - 1 : 0,
+                    .face_mask        = axis == 0 ? (face & 1 ? 0x55u : 0xaau) : axis == 1 ? (face & 1 ? 0x33u : 0xccu) : (face & 1 ? 0x0fu : 0xf0u),
+                    .dir_id           = static_cast<unsigned int>(axis),
+                    .is_top_level     = level == 0,
+                    .should_set       = false,
+                };
                 int nx                    = axis == 0 ? extent.y : extent.x;
                 int ny                    = axis == 2 ? extent.y : extent.z;
                 ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((nx + 15) / 16, (ny + 15) / 16, 1)), ::cuda::block_dims<16, 16, 1>()), collision_boundaries, boundary);

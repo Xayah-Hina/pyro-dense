@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-08
+ * Last Update: 2026-11-26
  */
 
 #include "forces.cuh"
@@ -8,23 +8,23 @@
 #include <cuda/launch>
 namespace pyro {
     struct VelocityReductionParameters {
-        Field<Format::half4> velocity_input{};
-        Field<Format::half4> reduced_velocity_output{};
-        float3 reciprocal_size{};
+        Field<Format::half4> velocity_input;
+        Field<Format::half4> reduced_velocity_output;
+        float3 reciprocal_size;
     };
     struct VorticityParameters {
-        Field<Format::half4> velocity_input{};
-        Field<Format::half4> vorticity_output{};
+        Field<Format::half4> velocity_input;
+        Field<Format::half4> vorticity_output;
     };
     struct VorticityConfinementParameters {
-        Field<Format::half4> vorticity_input{};
-        Field<Format::half4> velocity_input{};
-        Field<Format::half4> voxel_input{};
-        Field<Format::half4> vorticity_small_input{};
-        Field<Format::half4> velocity_coarse_input{};
-        Field<Format::half4> velocity_output{};
-        int3 size{};
-        float dt{};
+        Field<Format::half4> vorticity_input;
+        Field<Format::half4> velocity_input;
+        Field<Format::half4> voxel_input;
+        Field<Format::half4> vorticity_small_input;
+        Field<Format::half4> velocity_coarse_input;
+        Field<Format::half4> velocity_output;
+        int3 size;
+        float dt;
         VorticityConfig config;
     };
     __global__ void velocity_reduction(VelocityReductionParameters params) {

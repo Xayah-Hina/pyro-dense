@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-09
+ * Last Update: 2026-11-26
  */
 
 #include "interop.cuh"
@@ -57,7 +57,7 @@ namespace render {
         unsigned int packed = red | (green << 8) | (packed_blue << 16) | (alpha << 24);
         surf3Dwrite(packed, image, (cell % size.x) * sizeof(unsigned int), (cell / size.x) % size.y, cell / (size.x * size.y), cudaBoundaryModeZero);
     }
-    Interop::Interop(node::Runtime& state, const SharedVolume& volume)
+    Interop::Interop(node::Runtime& state, SharedVolume&& volume)
         : runtime(state), particle_emitters(state.solver->stream, state.solver->pool.as_ref()) {
         for (int i = 0; i < 2; ++i) {
             for (int level = 0; level < 3; ++level) {
@@ -78,6 +78,7 @@ namespace render {
                 memory_info.flags               = cudaExternalMemoryDedicated;
                 if (auto error = cudaImportExternalMemory(&memory[i][level], &memory_info); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
                 CloseHandle(volume.memory[i][level]);
+                volume.memory[i][level] = nullptr;
                 cudaExternalMemoryMipmappedArrayDesc array_info{};
                 array_info.extent     = make_cudaExtent(size.x, size.y, size.z);
                 array_info.formatDesc = level == 2 ? cudaChannelFormatDesc{32, 0, 0, 0, cudaChannelFormatKindUnsigned} : cudaChannelFormatDesc{16, 16, 16, 16, cudaChannelFormatKindFloat};
@@ -100,9 +101,11 @@ namespace render {
         semaphore.handle.win32.handle = volume.ready;
         if (auto error = cudaImportExternalSemaphore(&ready, &semaphore); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
         CloseHandle(volume.ready);
+        volume.ready = nullptr;
         semaphore.handle.win32.handle = volume.consumed;
         if (auto error = cudaImportExternalSemaphore(&consumed, &semaphore); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
         CloseHandle(volume.consumed);
+        volume.consumed = nullptr;
     }
     Interop::~Interop() {
         runtime.solver->synchronize();

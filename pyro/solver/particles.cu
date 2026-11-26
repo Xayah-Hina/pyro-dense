@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-08
+ * Last Update: 2026-11-26
  */
 
 #include "particles.cuh"
@@ -1090,10 +1090,6 @@ namespace pyro {
             params.particles[index + i] = pt;
         }
     }
-    void Particles::spawn_particles(const ParticleSpawnParameters& params, ::cuda::stream_ref stream) {
-        unsigned int groups = (params.config.new_particles_emission_end / params.config.part_trail_group + 256) / 256;
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(groups)), ::cuda::block_dims<256>()), spawn_particles_kernel, params);
-    }
 
     // ============================================================================
     // Particle Dynamics
@@ -1466,10 +1462,6 @@ namespace pyro {
             }
         }
     }
-    void Particles::update_particles(const ParticleDynamicsParameters& params, ::cuda::stream_ref stream) {
-        unsigned int groups = (params.count / params.config.part_trail_group + 255u) / 256u;
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(groups)), ::cuda::block_dims<256>()), update_particles_kernel, params);
-    }
 
     // ============================================================================
     // Compact Live Particle Groups
@@ -1568,18 +1560,6 @@ namespace pyro {
             return;
         }
         params.particles[destination + index] = params.particles[params.pool_size + index];
-    }
-    void Particles::compact_particles(const ParticleCompactionParameters& params, ::cuda::stream_ref stream) {
-        // ============================================================================
-        // Order the Compaction Passes
-        // Reset the per-window count, select and count live groups, then stage before committing.
-        // ============================================================================
-        cudaMemsetAsync(params.counters, 0, sizeof(unsigned int), stream.get());
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((params.capacity / params.group_size + 1023) / 1024)), ::cuda::block_dims<256>()), select_particles_kernel, params);
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<1>(), ::cuda::block_dims<1>()), count_particles_kernel, params.counters);
-        auto config = ::cuda::make_config(::cuda::grid_dims(dim3((params.capacity + 255) / 256)), ::cuda::block_dims<256>());
-        ::cuda::launch(stream, config, stage_particles_kernel, params);
-        ::cuda::launch(stream, config, commit_particles_kernel, params);
     }
 
     // ============================================================================
@@ -1710,24 +1690,6 @@ namespace pyro {
             set_swizzle<1, 2, 3>(values, mix(swizzle<1, 2, 3>(values), swizzle<1, 2, 3>(injection), injection.x / (density + injection.x + .0001f)));
         }
         store(fields.scalars, index, values);
-    }
-    void Particles::inject_particles(const ParticleInjectionParameters& params, Grid& grid, bool fast_upscaler, ::cuda::stream_ref stream) {
-        // ============================================================================
-        // Dispatch Scatter Before Grid Injection
-        // Clear the two-word cell buffer, scatter paths, then consume it on the same stream.
-        // ============================================================================
-        cudaMemsetAsync(params.accumulation, 0, std::size_t(params.size.x) * params.size.y * params.size.z * 2 * sizeof(unsigned int), stream.get());
-        auto scatter = ::cuda::make_config(::cuda::grid_dims(dim3((params.count + 255u) / 256u)), ::cuda::block_dims<256>());
-        auto apply   = ::cuda::make_config(::cuda::grid_dims(dim3((params.size.x + 7) / 8, (params.size.y + 7) / 8, (params.size.z + 3) / 4)), ::cuda::block_dims<8, 8, 4>());
-        Fields fields{grid.next.velocity, grid.state.scalars};
-        int upscale = fast_upscaler ? 1 : grid.upscale;
-        if (params.colored_smoke) {
-            ::cuda::launch(stream, scatter, scatter_particle_injection_kernel<true>, params);
-            ::cuda::launch(stream, apply, apply_particle_injection_kernel<true>, fields, grid.upscaled_scalars[0], params.accumulation, upscale > 1 ? upscale : 0);
-        } else {
-            ::cuda::launch(stream, scatter, scatter_particle_injection_kernel<false>, params);
-            ::cuda::launch(stream, apply, apply_particle_injection_kernel<false>, fields, grid.upscaled_scalars[0], params.accumulation, upscale > 1 ? upscale : 0);
-        }
     }
 
     // ============================================================================
@@ -1930,5 +1892,44 @@ namespace pyro {
         params.velocity       = grid.next.velocity;
         params.curves         = scene.curves;
         update_particles(params, stream);
+    }
+
+    void Particles::spawn_particles(const ParticleSpawnParameters& params, ::cuda::stream_ref stream) {
+        unsigned int groups = (params.config.new_particles_emission_end / params.config.part_trail_group + 256) / 256;
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(groups)), ::cuda::block_dims<256>()), spawn_particles_kernel, params);
+    }
+    void Particles::update_particles(const ParticleDynamicsParameters& params, ::cuda::stream_ref stream) {
+        unsigned int groups = (params.count / params.config.part_trail_group + 255u) / 256u;
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(groups)), ::cuda::block_dims<256>()), update_particles_kernel, params);
+    }
+    void Particles::compact_particles(const ParticleCompactionParameters& params, ::cuda::stream_ref stream) {
+        // ============================================================================
+        // Order the Compaction Passes
+        // Reset the per-window count, select and count live groups, then stage before committing.
+        // ============================================================================
+        cudaMemsetAsync(params.counters, 0, sizeof(unsigned int), stream.get());
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((params.capacity / params.group_size + 1023) / 1024)), ::cuda::block_dims<256>()), select_particles_kernel, params);
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<1>(), ::cuda::block_dims<1>()), count_particles_kernel, params.counters);
+        auto config = ::cuda::make_config(::cuda::grid_dims(dim3((params.capacity + 255) / 256)), ::cuda::block_dims<256>());
+        ::cuda::launch(stream, config, stage_particles_kernel, params);
+        ::cuda::launch(stream, config, commit_particles_kernel, params);
+    }
+    void Particles::inject_particles(const ParticleInjectionParameters& params, Grid& grid, bool fast_upscaler, ::cuda::stream_ref stream) {
+        // ============================================================================
+        // Dispatch Scatter Before Grid Injection
+        // Clear the two-word cell buffer, scatter paths, then consume it on the same stream.
+        // ============================================================================
+        cudaMemsetAsync(params.accumulation, 0, std::size_t(params.size.x) * params.size.y * params.size.z * 2 * sizeof(unsigned int), stream.get());
+        auto scatter = ::cuda::make_config(::cuda::grid_dims(dim3((params.count + 255u) / 256u)), ::cuda::block_dims<256>());
+        auto apply   = ::cuda::make_config(::cuda::grid_dims(dim3((params.size.x + 7) / 8, (params.size.y + 7) / 8, (params.size.z + 3) / 4)), ::cuda::block_dims<8, 8, 4>());
+        Fields fields{grid.next.velocity, grid.state.scalars};
+        int upscale = fast_upscaler ? 1 : grid.upscale;
+        if (params.colored_smoke) {
+            ::cuda::launch(stream, scatter, scatter_particle_injection_kernel<true>, params);
+            ::cuda::launch(stream, apply, apply_particle_injection_kernel<true>, fields, grid.upscaled_scalars[0], params.accumulation, upscale > 1 ? upscale : 0);
+        } else {
+            ::cuda::launch(stream, scatter, scatter_particle_injection_kernel<false>, params);
+            ::cuda::launch(stream, apply, apply_particle_injection_kernel<false>, fields, grid.upscaled_scalars[0], params.accumulation, upscale > 1 ? upscale : 0);
+        }
     }
 }

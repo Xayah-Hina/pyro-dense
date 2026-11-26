@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-09
+ * Last Update: 2026-11-26
  */
 
 #include "graph.cuh"
@@ -13,9 +13,633 @@
 #include <limits>
 #include <nlohmann/json.hpp>
 #include <numbers>
+#include <solver.cuh>
 #include <stdexcept>
 #include <type_traits>
+#include <utility>
 namespace node {
+    namespace {
+        constexpr int minimum_pressure_levels = 3;
+
+        // ============================================================================
+        // Shape Defaults
+        // ============================================================================
+        constexpr bool default_shape_active = true;
+        constexpr bool default_force_active = true;
+        constexpr int default_force_mode    = 0;
+
+        constexpr std::pair<std::string_view, Value> default_shape_parameters[]{
+            {"pos", std::array<double, 3>{0, 0, 0}},
+            {"rotation", std::array<double, 3>{0, 0, 0}},
+            {"type", 0},
+            {"sphere_radius", 5.0},
+            {"sphere_trace", false},
+            {"hemisphere_radius", 2.5},
+            {"spiral_radius", 2.5},
+            {"spiral_revolutions", 2.0},
+            {"spiral_height", 1.0},
+            {"spiral_pinching", 100.0},
+            {"box_size", std::array<double, 3>{6.0, 6.0, 6.0}},
+            {"rounded_box_size", std::array<double, 3>{6.0, 6.0, 6.0}},
+            {"rounded_box_bevel", 1.0},
+            {"capsule_radius", 3.0},
+            {"capsule_length", 3.5},
+            {"torus_inner_radius", 1.0},
+            {"torus_outer_radius", 3.125},
+            {"cylinder_radius", 3.0},
+            {"cylinder_height", 4.0},
+            {"rounded_cylinder_radius", 3.0},
+            {"rounded_cylinder_height", 4.0},
+            {"rounded_cylinder_bevel", 1.0},
+            {"tube_radius", 3.0},
+            {"tube_height", 4.0},
+            {"tube_cap_one", true},
+            {"tube_cap_two", false},
+            {"tube_thickness", 0.25},
+            {"cone_radius_one", 3.0},
+            {"cone_radius_two", 1.0},
+            {"cone_height", 2.0},
+            {"rounded_cone_radius_one", 3.0},
+            {"rounded_cone_radius_two", 1.0},
+            {"rounded_cone_height", 4.0},
+            {"ellipsoid_radius", std::array<double, 3>{1.0, 2.0, 3.0}},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_shape_noise_parameters[]{
+            {"scale", 10.0},
+            {"seed", 0.0},
+            {"octaves", 4.0},
+            {"lacunarity", 2.0},
+            {"gain", .5},
+            {"amplitude", 1.0},
+            {"bias", 0.0},
+            {"animation_speed", 0.0},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_modifier_parameters[]{
+            {"type", 0},
+            {"thickness", 1.0},
+            {"offset", 0.0},
+            {"frequency", 100.0},
+            {"amplitude", .5},
+            {"shell_thickness", 1.0},
+            {"shell_alignment", 1},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_blend_parameters[]{
+            {"type", 0},
+            {"range", 1.5},
+            {"smoothness", 1.5},
+            {"amplitude", 2.0},
+            {"bias", 0.0},
+            {"weight", 0.0},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_shape_particles_parameters[]{
+            {"size_scale_life_interpolation", 1},
+            {"advection_scale_life_interpolation", 1},
+            {"tightness_scale_life_interpolation", 1},
+            {"drag_scale_life_interpolation", 1},
+            {"chaos_scale_life_interpolation", 1},
+            {"size_scale_by_life", false},
+            {"advection_scale_by_life", false},
+            {"tightness_scale_by_life", false},
+            {"drag_scale_by_life", false},
+            {"chaos_scale_by_life", false},
+            {"position", std::array<double, 3>{0.0, 0.0, 0.0}},
+            {"rotation", std::array<double, 3>{0.0, 0.0, 0.0}},
+            {"spawn_type", 0},
+            {"spawn_rate", 5.0},
+            {"time_between_bursts", 1.0},
+            {"burst_size", 10.0},
+            {"emission", true},
+            {"seed", 100.0},
+            {"min_speed", std::array<double, 3>{-3.0, -3.0, 8.0}},
+            {"max_speed", std::array<double, 3>{3.0, 3.0, 12.0}},
+            {"speed_scale", 1.0},
+            {"capsules", true},
+            {"capsules_stretching", 150.0},
+            {"extreme_speed", false},
+            {"initial_speed_type", 0},
+            {"initial_pos_type", 0},
+            {"pos_range", std::array<double, 3>{1.5, 1.5, 1.5}},
+            {"pos_radius", 0.5},
+            {"pos_surface", false},
+            {"cone_direction", std::array<double, 3>{0.0, 0.0, 1.0}},
+            {"cone_spread", 45.0},
+            {"emit_min", 2.0},
+            {"emit_max", 5.0},
+            {"size_range", std::array<double, 2>{0.3, 0.6}},
+            {"life_range", std::array<double, 2>{1.5, 3.0}},
+            {"dragging_pc_range", std::array<double, 2>{0.0, 0.0}},
+            {"chaos_range", std::array<double, 2>{0.0, 0.0}},
+            {"force_pc", 100.0},
+            {"gravity", -6.0},
+            {"min_init_rotation_speed", std::array<double, 3>{0.0, 0.0, 0.0}},
+            {"max_init_rotation_speed", std::array<double, 3>{0.0, 0.0, 0.0}},
+            {"impact_decay", 0.1},
+            {"impact_velocity_scale_life_reduction", 0.0},
+            {"impact_velocity_scale_size", 0.0},
+            {"impact_life_reduction", 0.0},
+            {"impact_scale", 300.0},
+            {"advection", 0.0},
+            {"tightness", 0.0},
+            {"collisions_friction", 15.0},
+            {"collisions_transfer", 0.0},
+            {"collisions_bounce", 80.0},
+            {"collisions_shapes", 0},
+            {"collisions_z_minus", 0},
+            {"collisions_z_plus", 0},
+            {"collisions_y_minus", 0},
+            {"collisions_y_plus", 0},
+            {"collisions_x_minus", 0},
+            {"collisions_x_plus", 0},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_transform_parameters[]{
+            {"position", std::array<double, 3>{0, 0, 0}},
+            {"rotation", std::array<double, 3>{0, 0, 0}},
+        };
+
+        // ============================================================================
+        // Color Defaults
+        // ============================================================================
+        constexpr std::array<double, 4> default_constant_color{1.0, 1.0, 1.0, 1.0};
+        constexpr int default_gradient_color_space      = 1;
+        constexpr double default_color_selector_position = 0.0;
+
+        // ============================================================================
+        // Emitter and Collider Defaults
+        // ============================================================================
+        constexpr std::pair<std::string_view, Value> default_emitter_particles_parameters[]{
+            {"part_gravity_intensity", 10.0},
+            {"part_velocity_damping", 10.0},
+            {"position", std::array<double, 3>{0.0, 0.0, 0.0}},
+            {"rotation", std::array<double, 3>{0.0, 0.0, 0.0}},
+            {"part_emission_rate", 125000.0},
+            {"part_emitter_active", true},
+            {"seed", 0.0},
+            {"part_emission_burst_size", 1000000.0},
+            {"part_emitter_burst", false},
+            {"part_emitter_burst_reset", false},
+            {"part_type", 0},
+            {"part_blend_type", 0},
+            {"part_emission_cond", 0},
+            {"part_emission_style", 0},
+            {"part_style_entangled_count", 5000.0},
+            {"part_style_clumped_count", 5000.0},
+            {"part_style_clumped_size", 10.0},
+            {"part_emission_density", 50.0},
+            {"part_emission_cluster_size", 0.3},
+            {"part_emission_velocity_ref", 0.3},
+            {"particles_physics_limits", std::array<double, 2>{55.0, 75.0}},
+            {"particles_mass_limits", std::array<double, 2>{0.8, 1.0}},
+            {"particles_size_limits", std::array<double, 2>{0.015, 0.025}},
+            {"part_display_scale", 100.0},
+            {"particles_lifetime_limits", std::array<double, 2>{3.0, 4.0}},
+            {"particles_initial_color_type", 0},
+            {"particles_initial_temperature_type", 0},
+            {"particles_color_filter_type", 0},
+            {"particles_color_filter_flip", false},
+            {"particles_filter_life_limits", std::array<double, 2>{0.0, 1.0}},
+            {"particles_filter_size_limits", std::array<double, 2>{0.001, 0.015}},
+            {"particles_filter_speed_limits", std::array<double, 2>{0.0, 10.0}},
+            {"particles_initial_color", std::array<double, 4>{0.75, 0.75, 0.75, 1.0}},
+            {"particles_modulation_color", std::array<double, 4>{1.0, 1.0, 1.0, 1.0}},
+            {"particles_color_boost", 500.0},
+            {"particles_alpha", 80.0},
+            {"particles_alpha_att", 100.0},
+            {"particles_color_att", 0.0},
+            {"particles_time_rnd", 0.0},
+            {"particles_cycle_duration", 1.0},
+            {"particles_max_speed", 1.0},
+            {"particles_noise_frequency", 1.0},
+            {"particles_noise_speed", 0.0},
+            {"particles_fading_rate", 100.0},
+            {"part_smoke_fading_rate", 0.0},
+            {"part_flames_fading_rate", 0.0},
+            {"part_temperature_fading_rate", 0.0},
+            {"part_fuel_fading_rate", 0.0},
+            {"part_bounce_randomization", 0.0},
+            {"part_tightness", 0.0},
+            {"part_velocity_fading_rate", 0.0},
+            {"particles_fading_probability", 0.0},
+            {"particles_velocity_scale", 100.0},
+            {"particles_render_type", 0},
+            {"particles_blur_type", 0},
+            {"particles_velocity_limit", 25.0},
+            {"particles_sharpness", 0.0},
+            {"particles_roundness", 0.0},
+            {"part_emission_jitter", 0.0},
+            {"part_emission_frozen", false},
+            {"part_unfreeze_with_collision", false},
+            {"part_pause_until_unfreeze", false},
+            {"part_unfreeze_with_mask", false},
+            {"part_unfreeze_min_simulation_force", 5.0},
+            {"part_unfreeze_min_particles_force", 5.0},
+            {"part_emission_surface", false},
+            {"part_cone_inherited", false},
+            {"part_cone_direction", std::array<double, 3>{0.0, 0.0, 1.0}},
+            {"pos_force_offset", std::array<double, 3>{0.0, 0.0, 0.0}},
+            {"part_cone_spread", 45.0},
+            {"part_cone_filled", 100.0},
+            {"part_cone_rounding", 100.0},
+            {"part_emit_limits", std::array<double, 2>{2.0, 5.0}},
+            {"part_min_speed", std::array<double, 3>{-3.0, -3.0, 8.0}},
+            {"part_max_speed", std::array<double, 3>{3.0, 3.0, 12.0}},
+            {"part_speed_scale", 1.0},
+            {"particles_velocity_transfer", 100.0},
+            {"part_colliders_repulsion_distance", 0.0},
+            {"part_colliders_repulsion_intensity", 0.0},
+            {"part_inject_smoke", 0.0},
+            {"part_inject_temperature", std::array<double, 2>{2000.0, 6000.0}},
+            {"part_uniform_temperature", 4000.0},
+            {"part_inject_fuel", 0.0},
+            {"part_inject_flames", 0.0},
+            {"part_inject_velocity", 0.0},
+            {"particles_bounciness_limits", std::array<double, 2>{50.0, 75.0}},
+            {"particles_friction_limits", std::array<double, 2>{20.0, 30.0}},
+            {"particles_occlusion", 100.0},
+            {"particles_force_rnd_coherent", 0.0},
+            {"part_render", true},
+            {"part_inject_light", true},
+            {"part_inject_occlusion", true},
+            {"part_extreme_speed", false},
+            {"part_initial_velocity_type", 0},
+            {"part_injection", true},
+            {"part_bound_type", 0},
+            {"part_ground_type", 3},
+        };
+
+        constexpr pyro::Emitter default_volume_emitter{
+            .emit_pulse_cycle    = 1.f,
+            .fuel_max            = 100000.f,
+            .smoke_max           = 100000.f,
+            .temperature_max     = 6000.f,
+            .smoke_rate          = 1.f,
+            .emit_active         = 1.f,
+            .emit_pulse_active   = 1.f,
+            .flags               = 3u,
+            .emission_smoothness = 50.f,
+        };
+
+        constexpr std::pair<std::string_view, Value> default_volume_emitter_parameters[]{
+            {"temperature_emission_type", 3},
+            {"fuel_emission_type", 1},
+            {"smoke_emission_type", 1},
+            {"burst_duration", .5},
+            {"burst_interval", 0.0},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_collider_parameters[]{
+            {"mode", 0},
+            {"collider_active", true},
+            {"ignore_collisions", false},
+            {"velocity_transfer", 100.0},
+        };
+
+        // ============================================================================
+        // Force Defaults
+        // ============================================================================
+        constexpr std::pair<std::string_view, Value> default_vorticle_parameters[]{
+            {"position", std::array<double, 3>{0, 0, 0}},
+            {"rotation", std::array<double, 3>{0, 0, 0}},
+            {"seed", static_cast<double>(pyro::default_vorticle_config.seed)},
+            {"count", static_cast<double>(pyro::default_vorticle_config.count)},
+            {"min_size", static_cast<double>(pyro::default_vorticle_config.min_size)},
+            {"max_size", static_cast<double>(pyro::default_vorticle_config.max_size)},
+            {"ramp", static_cast<double>(pyro::default_vorticle_config.ramp)},
+            {"min_velocity", static_cast<double>(pyro::default_vorticle_config.min_velocity)},
+            {"max_velocity", static_cast<double>(pyro::default_vorticle_config.max_velocity)},
+            {"min_push_velocity", static_cast<double>(pyro::default_vorticle_config.min_push_velocity)},
+            {"max_push_velocity", static_cast<double>(pyro::default_vorticle_config.max_push_velocity)},
+            {"min_life", static_cast<double>(pyro::default_vorticle_config.min_life)},
+            {"max_life", static_cast<double>(pyro::default_vorticle_config.max_life)},
+            {"advection", static_cast<double>(pyro::default_vorticle_config.advection) * 100.0},
+            {"damping", static_cast<double>(pyro::default_vorticle_config.damping) * 100.0},
+            {"spawn_position_type", pyro::default_vorticle_config.spawn_position_type},
+            {"box_size", std::array<double, 3>{5, 5, 5}},
+            {"sphere_radius", 2.5},
+            {"line_length", 5.0},
+            {"spiral_radius", 2.5},
+            {"spiral_revolutions", 1.0},
+            {"spiral_height", 0.0},
+            {"spiral_pinching", 0.0},
+            {"surface", pyro::default_vorticle_config.surface},
+            {"spawn_rotation_type", pyro::default_vorticle_config.spawn_rotation_type},
+            {"spawn_rotation_axis", pyro::default_vorticle_config.spawn_rotation_axis},
+            {"orientation_const", std::array<double, 3>{0, 0, 1}},
+            {"invert_rotation_axis", pyro::default_vorticle_config.invert_rotation_axis},
+            {"randomize_rotation_axis", pyro::default_vorticle_config.randomize_rotation_axis},
+            {"randomize_position", std::array<double, 3>{0, 0, 0}},
+            {"randomize_orientation", static_cast<double>(pyro::default_vorticle_config.randomize_orientation) * 100.0},
+            {"size_spreading", pyro::default_vorticle_config.size_spreading},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_force_mask_parameters[]{
+            {"tether_shape", false},
+            {"show_mask", false},
+            {"mask_smoke", 0.0},
+            {"mask_temperature", 0.0},
+            {"mask_velocity", 0.0},
+            {"mask_constant", 100.0},
+            {"range_smoke", std::array<double, 2>{0, 300}},
+            {"range_temperature", std::array<double, 2>{0, 8000}},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_noise_force_transform_parameters[]{
+            {"scale", 10.0},
+            {"amplitude", 1.0},
+            {"bias", std::array<double, 3>{0, 0, 0}},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_force_twist_parameters[]{
+            {"push_strength", 0.0},
+            {"twist_strength", 0.0},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_force_falloff_parameters[]{
+            {"repel_strength", 1.0},
+            {"additional_pressure_rate", 0.0},
+            {"falloff", 0},
+            {"inverse_falloff", false},
+            {"falloff_percent", 100.0},
+            {"falloff_distance", 5.0},
+            {"falloff_inner_bound", 0.0},
+            {"falloff_exponent", 1.0},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_line_force_segment_parameters[]{
+            {"use_segment", false},
+            {"segment_length", 5.0},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_noise_force_parameters[]{
+            {"seed", 0.0},
+            {"octaves", 4.0},
+            {"lacunarity", 2.0},
+            {"gain", .5},
+            {"animation_speed", 1.0},
+            {"curl_noise", true},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_force_chaos_parameters[]{
+            {"chaos_scale", 10.0},
+            {"chaos_animation_speed", 1.0},
+            {"chaos_intensity", 0.0},
+            {"chaos_seed", 0.0},
+        };
+
+        constexpr std::array<double, 3> default_force_position{};
+        constexpr std::array<double, 3> default_force_rotation{};
+        constexpr double default_toroidal_force_radius = 5.0;
+
+        // ============================================================================
+        // Simulation and Volume Defaults
+        // ============================================================================
+        constexpr double default_simulation_voxel_size = .5;
+
+        constexpr std::pair<std::string_view, Value> default_simulation_parameters[]{
+            {"part_trail_size", 0},
+            {"part_trail_type", 0},
+            {"part_trail_folding", 0},
+            {"part_trail_inertia", 0.0},
+            {"part_trail_inverted_ramp", false},
+            {"part_trail_sphere_radius", 1000.0},
+            {"part_trail_sphere_stretch", 100.0},
+            {"grid_size", std::array<int, 4>{192, 384, 256, 0}},
+            {"freeze", false},
+            {"adv_mode", false},
+            {"master_smoke", 100.0},
+            {"master_flame", 40.0},
+            {"master_expansion", 20.0},
+            {"voxel_size", default_simulation_voxel_size},
+            {"bounds_position", std::array<double, 3>{0, 0, 0}},
+            {"zero_position_x", 1},
+            {"zero_position_y", 1},
+            {"zero_position_z", 0},
+            {"projection_control_mode", 0},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_output_parameters[]{
+            {"volume_post_process", 0},
+            {"motionblur_intensity", 75.0},
+            {"dilate_softness", 0.0},
+            {"border_mask_ramp", 1.0},
+        };
+
+        constexpr int default_output_motion_blur_style         = 0;
+        constexpr double default_output_sharpen_intensity      = 100.0;
+        constexpr double default_output_dilate_amount          = 100.0;
+        constexpr double default_output_border                 = 0.0;
+        constexpr double default_output_border_width           = 0.0;
+        constexpr bool default_modulation_active               = false;
+        constexpr int default_modulation_source_combustion     = 0;
+        constexpr int default_modulation_target_combustion     = 0;
+        constexpr int default_modulation_operator_combustion   = 0;
+        constexpr int default_modulation_mask_source           = 0;
+        constexpr auto default_modulation_range                = std::array<double, 2>{0, 100};
+        constexpr auto default_modulation_noise_position       = std::array<double, 3>{0, 0, 0};
+        constexpr double default_modulation_noise_size         = 20.0;
+        constexpr double default_modulation_noise_speed        = .2;
+        constexpr double default_modulation_noise_octaves      = 3.0;
+        constexpr double default_modulation_noise_seed         = 0.0;
+        constexpr double default_modulation_noise_lacunarity   = 2.0;
+        constexpr double default_modulation_noise_gain         = .5;
+        constexpr double default_modulation_constant_amplitude = 1.0;
+
+        // ============================================================================
+        // Modulator Defaults
+        // ============================================================================
+        constexpr std::pair<std::string_view, Value> default_constant_parameters[]{
+            {"mode", 0},
+            {"value", std::array<double, 3>{}},
+            {"value_single", 0.0},
+            {"value_unsigned_single", 50.0},
+            {"value_checkbox", false},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_combine_parameters[]{
+            {"mode", 0},
+            {"mix", 0.0},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_adsr_parameters[]{
+            {"active", false},
+            {"base", std::array<double, 3>{}},
+            {"amount", std::array<double, 3>{100, 100, 100}},
+            {"attack", .1},
+            {"decay", .1},
+            {"sustain", .5},
+            {"release", .1},
+            {"slopes", std::array<double, 3>{}},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_time_shift_parameters[]{
+            {"offset", 0.0},
+            {"scale", 100.0},
+        };
+
+        constexpr int default_oscillator_waveform = 1;
+
+        constexpr std::pair<std::string_view, Value> default_oscillator_parameters[]{
+            {"frequency", std::array<double, 3>{1, 1, 1}},
+            {"phase", std::array<double, 3>{}},
+            {"base", std::array<double, 3>{}},
+            {"amount", std::array<double, 3>{100, 100, 100}},
+            {"attenuation", 100.0},
+        };
+
+        constexpr int default_cycle_mode = 1;
+
+        constexpr std::pair<std::string_view, Value> default_cycle_parameters[]{
+            {"frequency", std::array<double, 3>{1, 1, 1}},
+            {"phase", std::array<double, 3>{}},
+        };
+
+        constexpr std::array<double, 3> default_math_input{};
+        constexpr bool default_math_input_exposed          = true;
+        constexpr std::string_view default_math_expression = "a";
+
+        // ============================================================================
+        // Rendering Defaults
+        // ============================================================================
+        constexpr std::pair<std::string_view, Value> default_camera_parameters[]{
+            {"target", default_camera_target},
+            {"yaw", default_camera_yaw},
+            {"pitch", default_camera_pitch},
+            {"lens", default_camera_lens},
+            {"distance", default_camera_distance},
+            {"auto_frame", default_camera_auto_frame},
+            {"orthographic", default_camera_orthographic},
+            {"orthographic_width", default_camera_orthographic_width},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_shading_parameters[]{
+            {"element_smoke_level", true},
+            {"smoke_density_scale", 100.0},
+            {"smoke_density_min", 0.0},
+            {"smoke_density_clamp", 100.0},
+            {"element_flames_level", true},
+            {"flames_density_scale", 100.0},
+            {"flames_density_min", 0.0},
+            {"element_fuel_level", false},
+            {"fuel_density_scale", 100.0},
+            {"fuel_density_min", 5.0},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_light_parameters[]{
+            {"active", true},
+            {"light_azimuth", default_light_settings.azimuth},
+            {"light_elevation", default_light_settings.elevation},
+            {"light_intensity", default_light_settings.intensity},
+            {"light_color", default_light_settings.color},
+            {"light_inherit_sun", default_light_settings.inherit_sky},
+            {"light_dir_definition", default_light_settings.direction_definition},
+            {"light_source_position", default_light_settings.position},
+            {"light_target_position", default_light_settings.target},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_light_ambient_parameters[]{
+            {"active", true},
+            {"ambient_light_intensity", 2.2666666666666635},
+            {"ambient_color", std::array<double, 3>{0.5, 0.5, 0.5}},
+            {"ambient_occlusion_color", default_light_settings.occlusion_color},
+            {"ambient_shadowing", default_light_settings.shadowing},
+            {"ambient_inherit_sky", default_light_settings.inherit_sky},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_light_point_parameters[]{
+            {"active", true},
+            {"light_position", std::array<double, 3>{0.0, 0.0, 100.0}},
+            {"light_intensity", default_light_settings.intensity},
+            {"light_color", default_light_settings.color},
+            {"light_bulb_size", default_light_settings.bulb_size},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_light_spot_parameters[]{
+            {"active", true},
+            {"light_position", std::array<double, 3>{0.0, 0.0, 100.0}},
+            {"light_target_position", default_light_settings.target},
+            {"light_dir_definition", default_light_settings.direction_definition},
+            {"light_azimuth", 0.0},
+            {"light_elevation", 45.0},
+            {"light_intensity", default_light_settings.intensity},
+            {"light_color", default_light_settings.color},
+            {"light_bulb_size", default_light_settings.bulb_size},
+            {"light_cone_angle", default_light_settings.opening_angle},
+            {"light_penumbra_angle", default_light_settings.penumbra},
+            {"light_penumbra_ramp", default_light_settings.cone_ramp},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_emitter_render_parameters[]{
+            {"emitter_emit_light", false},
+            {"emitter_emissive_intensity", 100.0},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_collider_render_parameters[]{
+            {"show_collider", true},
+            {"shadow_caster", true},
+            {"collider_emit_light", false},
+            {"collider_albedo", std::array<double, 3>{.05, .05, .05}},
+            {"collider_emissive", std::array<double, 3>{1, 1, 1}},
+            {"collider_emissive_intensity", 100.0},
+        };
+
+        constexpr std::pair<std::string_view, Value> default_render_node_parameters[]{
+            {"show_shapes", default_render_show_shapes},
+            {"half_resolution_lighting", default_render_half_resolution_lighting},
+            {"checkerboard_rendering", default_render_checkerboard},
+            {"enable_fxaa", default_render_fxaa},
+            {"raymarch_step_len", default_render_step_length},
+            {"raymarch_dithering", default_render_dithering},
+            {"raymarch_dithering_intensity", default_render_dithering_intensity},
+            {"raymarch_tricubic", default_render_tricubic},
+            {"raymarch_HQgradients", default_render_hq_gradients},
+        };
+
+        // ============================================================================
+        // Curve and Gradient Defaults
+        // ============================================================================
+        constexpr std::array<GradientStop, 2> default_gradient_stops{{
+            {{0, 0, 0, 1}, 0},
+            {{1, 1, 1, 1}, 1},
+        }};
+        constexpr CurveKey default_rising_curve_keys[]{
+            {{2, {}}, {2, {}}, default_curve_handle_mode, 0, 0},
+            {{2, {}}, {2, {}}, default_curve_handle_mode, 1, 1},
+        };
+        constexpr CurveKey default_flat_curve_keys[]{
+            {{2, {}}, {2, {}}, default_curve_handle_mode, 1, 0},
+            {{2, {}}, {2, {}}, default_curve_handle_mode, 1, 1},
+        };
+        constexpr CurveKey default_falling_curve_keys[]{
+            {{2, {}}, {2, {}}, default_curve_handle_mode, 1, 0},
+            {{2, {}}, {2, {}}, default_curve_handle_mode, 0, 1},
+        };
+        constexpr CurveKey default_waveform_curve_keys[]{
+            {{3, {}}, {3, {}}, default_curve_handle_mode, 0, 0},
+            {{3, {}}, {3, {}}, default_curve_handle_mode, 1, 1},
+        };
+
+        constexpr std::string_view default_shape_particle_curves[]{"size", "advection", "tightness", "drag", "chaos"};
+        constexpr std::pair<std::string_view, std::span<const CurveKey>> default_particle_emitter_curves[]{
+            {"size", default_flat_curve_keys},
+            {"temperature", default_rising_curve_keys},
+            {"temperature_fade", default_falling_curve_keys},
+            {"smoke_fade", default_falling_curve_keys},
+            {"fuel_fade", default_falling_curve_keys},
+            {"flames_fade", default_falling_curve_keys},
+            {"velocity_fade", default_falling_curve_keys},
+        };
+        constexpr std::string_view default_output_modulation_curves[]{"per_octave", "source", "mask"};
+        constexpr std::string_view default_oscillator_curve_name = "custom_waveform";
+        constexpr std::string_view default_burst_curve_name      = "growth";
+
+        void append_default_parameters(std::vector<Parameter>& result, std::span<const std::pair<std::string_view, Value>> defaults) {
+            for (const auto& [key, value] : defaults) result.push_back({std::string(key), value, {}});
+        }
+    }
     std::span<const Definition> Definition::all() {
         static const std::vector<Definition> items = [] {
             std::vector<Definition> items{{Kind::shape, "Shape: Primitive", "Shape", {{"Shape", Payload::shape}}, {}}, {Kind::modifier, "Shape: Modifier", "Shape", {{"Shape", Payload::shape}}, {{Port::shapes, "Shape", Payload::shape, false, true}}}, {Kind::blend, "Shape: Blend", "Shape", {{"Shape", Payload::shape}}, {{Port::first, "First", Payload::shape, false, true}, {Port::second, "Second", Payload::shape, false, true}}}, {Kind::emitter, "Emitter: Volume", "Emitter", {{"Emitter", Payload::emitter}}, {{Port::shapes, "Shapes", Payload::shape, true, true}, {Port::forces, "Forces", Payload::force, true}}}, {Kind::collider, "Collider", "Simulation", {{"Collider", Payload::collider}}, {{Port::shapes, "Shapes", Payload::shape, true, true}}}, {Kind::force_point, "Force: Point", "Force", {{"Force", Payload::force}}, {{Port::shapes, "Mask Shapes", Payload::shape, true}}},
@@ -628,10 +1252,6 @@ namespace node {
         std::vector<Parameter> result;
         auto bind = [&](std::string_view key, const auto& value) {
             Value output = SceneCompiler::native_value(value);
-            if (kind == Kind::simulation && key == "voxel_size") {
-                result.push_back({std::string(key), output, {}});
-                return;
-            }
             if (kind == Kind::emitter) {
                 if (key.ends_with("_tightness") || key == "emit_pulse_cycle" || key == "emit_pulse_active") return;
                 if constexpr (std::is_same_v<std::decay_t<decltype(value)>, float>) {
@@ -667,480 +1287,121 @@ namespace node {
             result.push_back({std::string(key), output, {}});
         };
         auto payload = kind == Kind::render ? Payload::render : Definition::for_kind(kind).outputs.front().payload;
-        if (payload == Payload::shape) bind("shape_active", true);
-        if (payload == Payload::force) bind("force_active", true);
+        if (payload == Payload::shape) bind("shape_active", default_shape_active);
+        if (payload == Payload::force) bind("force_active", default_force_active);
         if (payload == Payload::force && kind != Kind::force_vorticles) {
-            bind("mode", 0);
+            bind("mode", default_force_mode);
             result.back().choices = 3;
         }
         switch (kind) {
-        case Kind::shape_particles:
-            bind("size_scale_life_interpolation", 1);
-            bind("advection_scale_life_interpolation", 1);
-            bind("tightness_scale_life_interpolation", 1);
-            bind("drag_scale_life_interpolation", 1);
-            bind("chaos_scale_life_interpolation", 1);
-            bind("size_scale_by_life", false);
-            bind("advection_scale_by_life", false);
-            bind("tightness_scale_by_life", false);
-            bind("drag_scale_by_life", false);
-            bind("chaos_scale_by_life", false);
-            bind("position", std::array<double, 3>{0.0, 0.0, 0.0});
-            bind("rotation", std::array<double, 3>{0.0, 0.0, 0.0});
-            bind("spawn_type", 0);
-            bind("spawn_rate", 5.0);
-            bind("time_between_bursts", 1.0);
-            bind("burst_size", 10.0);
-            bind("emission", true);
-            bind("seed", 100.0);
-            bind("min_speed", std::array<double, 3>{-3.0, -3.0, 8.0});
-            bind("max_speed", std::array<double, 3>{3.0, 3.0, 12.0});
-            bind("speed_scale", 1.0);
-            bind("capsules", true);
-            bind("capsules_stretching", 150.0);
-            bind("extreme_speed", false);
-            bind("initial_speed_type", 0);
-            bind("initial_pos_type", 0);
-            bind("pos_range", std::array<double, 3>{1.5, 1.5, 1.5});
-            bind("pos_radius", 0.5);
-            bind("pos_surface", false);
-            bind("cone_direction", std::array<double, 3>{0.0, 0.0, 1.0});
-            bind("cone_spread", 45.0);
-            bind("emit_min", 2.0);
-            bind("emit_max", 5.0);
-            bind("size_range", std::array<double, 2>{0.3, 0.6});
-            bind("life_range", std::array<double, 2>{1.5, 3.0});
-            bind("dragging_pc_range", std::array<double, 2>{0.0, 0.0});
-            bind("chaos_range", std::array<double, 2>{0.0, 0.0});
-            bind("force_pc", 100.0);
-            bind("gravity", -6.0);
-            bind("min_init_rotation_speed", std::array<double, 3>{0.0, 0.0, 0.0});
-            bind("max_init_rotation_speed", std::array<double, 3>{0.0, 0.0, 0.0});
-            bind("impact_decay", 0.1);
-            bind("impact_velocity_scale_life_reduction", 0.0);
-            bind("impact_velocity_scale_size", 0.0);
-            bind("impact_life_reduction", 0.0);
-            bind("impact_scale", 300.0);
-            bind("advection", 0.0);
-            bind("tightness", 0.0);
-            bind("collisions_friction", 15.0);
-            bind("collisions_transfer", 0.0);
-            bind("collisions_bounce", 80.0);
-            bind("collisions_shapes", 0);
-            bind("collisions_z_minus", 0);
-            bind("collisions_z_plus", 0);
-            bind("collisions_y_minus", 0);
-            bind("collisions_y_plus", 0);
-            bind("collisions_x_minus", 0);
-            bind("collisions_x_plus", 0);
-            break;
-        case Kind::color_constant: bind("RGBA", std::array<double, 4>{1.0, 1.0, 1.0, 1.0}); break;
-        case Kind::color_gradient: bind("color_gradient.color_space", 1); break;
-        case Kind::color_selector: bind("position", 0.0); break;
-        case Kind::emitter_particles:
-            bind("part_gravity_intensity", 10.0);
-            bind("part_velocity_damping", 10.0);
-            bind("position", std::array<double, 3>{0.0, 0.0, 0.0});
-            bind("rotation", std::array<double, 3>{0.0, 0.0, 0.0});
-            bind("part_emission_rate", 125000.0);
-            bind("part_emitter_active", true);
-            bind("seed", 0.0);
-            bind("part_emission_burst_size", 1000000.0);
-            bind("part_emitter_burst", false);
-            bind("part_emitter_burst_reset", false);
-            bind("part_type", 0);
-            bind("part_blend_type", 0);
-            bind("part_emission_cond", 0);
-            bind("part_emission_style", 0);
-            bind("part_style_entangled_count", 5000.0);
-            bind("part_style_clumped_count", 5000.0);
-            bind("part_style_clumped_size", 10.0);
-            bind("part_emission_density", 50.0);
-            bind("part_emission_cluster_size", 0.3);
-            bind("part_emission_velocity_ref", 0.3);
-            bind("particles_physics_limits", std::array<double, 2>{55.0, 75.0});
-            bind("particles_mass_limits", std::array<double, 2>{0.8, 1.0});
-            bind("particles_size_limits", std::array<double, 2>{0.015, 0.025});
-            bind("part_display_scale", 100.0);
-            bind("particles_lifetime_limits", std::array<double, 2>{3.0, 4.0});
-            bind("particles_initial_color_type", 0);
-            bind("particles_initial_temperature_type", 0);
-            bind("particles_color_filter_type", 0);
-            bind("particles_color_filter_flip", false);
-            bind("particles_filter_life_limits", std::array<double, 2>{0.0, 1.0});
-            bind("particles_filter_size_limits", std::array<double, 2>{0.001, 0.015});
-            bind("particles_filter_speed_limits", std::array<double, 2>{0.0, 10.0});
-            bind("particles_initial_color", std::array<double, 4>{0.75, 0.75, 0.75, 1.0});
-            bind("particles_modulation_color", std::array<double, 4>{1.0, 1.0, 1.0, 1.0});
-            bind("particles_color_boost", 500.0);
-            bind("particles_alpha", 80.0);
-            bind("particles_alpha_att", 100.0);
-            bind("particles_color_att", 0.0);
-            bind("particles_time_rnd", 0.0);
-            bind("particles_cycle_duration", 1.0);
-            bind("particles_max_speed", 1.0);
-            bind("particles_noise_frequency", 1.0);
-            bind("particles_noise_speed", 0.0);
-            bind("particles_fading_rate", 100.0);
-            bind("part_smoke_fading_rate", 0.0);
-            bind("part_flames_fading_rate", 0.0);
-            bind("part_temperature_fading_rate", 0.0);
-            bind("part_fuel_fading_rate", 0.0);
-            bind("part_bounce_randomization", 0.0);
-            bind("part_tightness", 0.0);
-            bind("part_velocity_fading_rate", 0.0);
-            bind("particles_fading_probability", 0.0);
-            bind("particles_velocity_scale", 100.0);
-            bind("particles_render_type", 0);
-            bind("particles_blur_type", 0);
-            bind("particles_velocity_limit", 25.0);
-            bind("particles_sharpness", 0.0);
-            bind("particles_roundness", 0.0);
-            bind("part_emission_jitter", 0.0);
-            bind("part_emission_frozen", false);
-            bind("part_unfreeze_with_collision", false);
-            bind("part_pause_until_unfreeze", false);
-            bind("part_unfreeze_with_mask", false);
-            bind("part_unfreeze_min_simulation_force", 5.0);
-            bind("part_unfreeze_min_particles_force", 5.0);
-            bind("part_emission_surface", false);
-            bind("part_cone_inherited", false);
-            bind("part_cone_direction", std::array<double, 3>{0.0, 0.0, 1.0});
-            bind("pos_force_offset", std::array<double, 3>{0.0, 0.0, 0.0});
-            bind("part_cone_spread", 45.0);
-            bind("part_cone_filled", 100.0);
-            bind("part_cone_rounding", 100.0);
-            bind("part_emit_limits", std::array<double, 2>{2.0, 5.0});
-            bind("part_min_speed", std::array<double, 3>{-3.0, -3.0, 8.0});
-            bind("part_max_speed", std::array<double, 3>{3.0, 3.0, 12.0});
-            bind("part_speed_scale", 1.0);
-            bind("particles_velocity_transfer", 100.0);
-            bind("part_colliders_repulsion_distance", 0.0);
-            bind("part_colliders_repulsion_intensity", 0.0);
-            bind("part_inject_smoke", 0.0);
-            bind("part_inject_temperature", std::array<double, 2>{2000.0, 6000.0});
-            bind("part_uniform_temperature", 4000.0);
-            bind("part_inject_fuel", 0.0);
-            bind("part_inject_flames", 0.0);
-            bind("part_inject_velocity", 0.0);
-            bind("particles_bounciness_limits", std::array<double, 2>{50.0, 75.0});
-            bind("particles_friction_limits", std::array<double, 2>{20.0, 30.0});
-            bind("particles_occlusion", 100.0);
-            bind("particles_force_rnd_coherent", 0.0);
-            bind("part_render", true);
-            bind("part_inject_light", true);
-            bind("part_inject_occlusion", true);
-            bind("part_extreme_speed", false);
-            bind("part_initial_velocity_type", 0);
-            bind("part_injection", true);
-            bind("part_bound_type", 0);
-            bind("part_ground_type", 3);
-            break;
+        case Kind::shape_particles: append_default_parameters(result, default_shape_particles_parameters); break;
+        case Kind::color_constant: bind("RGBA", default_constant_color); break;
+        case Kind::color_gradient: bind("color_gradient.color_space", default_gradient_color_space); break;
+        case Kind::color_selector: bind("position", default_color_selector_position); break;
+        case Kind::emitter_particles: append_default_parameters(result, default_emitter_particles_parameters); break;
         case Kind::shape_burst:
             {
-                BurstConfig value;
+                auto value = default_burst_config;
                 SceneCompiler::bind_parameters(value, bind);
                 break;
             }
-        case Kind::shape:
-            bind("pos", std::array<double, 3>{0, 0, 0});
-            bind("rotation", std::array<double, 3>{0, 0, 0});
-            bind("type", 0);
-            bind("sphere_radius", 5.0);
-            bind("sphere_trace", false);
-            bind("hemisphere_radius", 2.5);
-            bind("spiral_radius", 2.5);
-            bind("spiral_revolutions", 2.0);
-            bind("spiral_height", 1.0);
-            bind("spiral_pinching", 100.0);
-            bind("box_size", std::array<double, 3>{6.0, 6.0, 6.0});
-            bind("rounded_box_size", std::array<double, 3>{6.0, 6.0, 6.0});
-            bind("rounded_box_bevel", 1.0);
-            bind("capsule_radius", 3.0);
-            bind("capsule_length", 3.5);
-            bind("torus_inner_radius", 1.0);
-            bind("torus_outer_radius", 3.125);
-            bind("cylinder_radius", 3.0);
-            bind("cylinder_height", 4.0);
-            bind("rounded_cylinder_radius", 3.0);
-            bind("rounded_cylinder_height", 4.0);
-            bind("rounded_cylinder_bevel", 1.0);
-            bind("tube_radius", 3.0);
-            bind("tube_height", 4.0);
-            bind("tube_cap_one", true);
-            bind("tube_cap_two", false);
-            bind("tube_thickness", 0.25);
-            bind("cone_radius_one", 3.0);
-            bind("cone_radius_two", 1.0);
-            bind("cone_height", 2.0);
-            bind("rounded_cone_radius_one", 3.0);
-            bind("rounded_cone_radius_two", 1.0);
-            bind("rounded_cone_height", 4.0);
-            bind("ellipsoid_radius", std::array<double, 3>{1.0, 2.0, 3.0});
-            break;
-        case Kind::shape_noise:
-            bind("scale", 10.0);
-            bind("seed", 0.0);
-            bind("octaves", 4.0);
-            bind("lacunarity", 2.0);
-            bind("gain", .5);
-            bind("amplitude", 1.0);
-            bind("bias", 0.0);
-            bind("animation_speed", 0.0);
-            break;
-        case Kind::modifier:
-            bind("type", 0);
-            bind("thickness", 1.0);
-            bind("offset", 0.0);
-            bind("frequency", 100.0);
-            bind("amplitude", .5);
-            bind("shell_thickness", 1.0);
-            bind("shell_alignment", 1);
-            break;
-        case Kind::blend:
-            bind("type", 0);
-            bind("range", 1.5);
-            bind("smoothness", 1.5);
-            bind("amplitude", 2.0);
-            bind("bias", 0.0);
-            bind("weight", 0.0);
-            break;
+        case Kind::shape: append_default_parameters(result, default_shape_parameters); break;
+        case Kind::shape_noise: append_default_parameters(result, default_shape_noise_parameters); break;
+        case Kind::modifier: append_default_parameters(result, default_modifier_parameters); break;
+        case Kind::blend: append_default_parameters(result, default_blend_parameters); break;
         case Kind::emitter:
             {
-                pyro::Emitter value{};
-                value.emit_active = value.emit_pulse_active = 1;
-                value.emit_pulse_cycle                      = 1;
-                value.smoke_rate                            = 1;
-                value.smoke_max = value.fuel_max = 100000;
-                value.temperature_max            = 6000;
-                value.flags                      = 3;
-                value.emission_smoothness        = 50;
+                auto value = default_volume_emitter;
                 SceneCompiler::bind_parameters(value, bind);
-                bind("temperature_emission_type", 3);
-                bind("fuel_emission_type", 1);
-                bind("smoke_emission_type", 1);
-                bind("burst_duration", .5);
-                bind("burst_interval", 0.0);
+                append_default_parameters(result, default_volume_emitter_parameters);
                 break;
             }
-        case Kind::collider:
-            bind("mode", 0);
-            bind("collider_active", true);
-            bind("ignore_collisions", false);
-            bind("velocity_transfer", 100.0);
-            break;
-        case Kind::force_vorticles:
-            bind("position", std::array<double, 3>{0, 0, 0});
-            bind("rotation", std::array<double, 3>{0, 0, 0});
-            bind("seed", 0.0);
-            bind("count", 50.0);
-            bind("min_size", 10.0);
-            bind("max_size", 15.0);
-            bind("ramp", 1.0);
-            bind("min_velocity", 1.0);
-            bind("max_velocity", 2.0);
-            bind("min_push_velocity", 0.0);
-            bind("max_push_velocity", 0.0);
-            bind("min_life", 1.0);
-            bind("max_life", 2.0);
-            bind("advection", 50.0);
-            bind("damping", 50.0);
-            bind("spawn_position_type", 0);
-            bind("box_size", std::array<double, 3>{5, 5, 5});
-            bind("sphere_radius", 2.5);
-            bind("line_length", 5.0);
-            bind("spiral_radius", 2.5);
-            bind("spiral_revolutions", 1.0);
-            bind("spiral_height", 0.0);
-            bind("spiral_pinching", 0.0);
-            bind("surface", false);
-            bind("spawn_rotation_type", 0);
-            bind("spawn_rotation_axis", 0);
-            bind("orientation_const", std::array<double, 3>{0, 0, 1});
-            bind("invert_rotation_axis", false);
-            bind("randomize_rotation_axis", false);
-            bind("randomize_position", std::array<double, 3>{0, 0, 0});
-            bind("randomize_orientation", 0.0);
-            bind("size_spreading", 0);
-            break;
+        case Kind::collider: append_default_parameters(result, default_collider_parameters); break;
+        case Kind::force_vorticles: append_default_parameters(result, default_vorticle_parameters); break;
         case Kind::force_point:
         case Kind::force_line:
         case Kind::force_noise:
         case Kind::force_toroidal:
-            bind("pos", std::array<double, 3>{0, 0, 0});
-            if (kind != Kind::force_point) bind("rotation", std::array<double, 3>{0, 0, 0});
-            bind("tether_shape", false);
-            bind("show_mask", false);
-            bind("mask_smoke", 0.0);
-            bind("mask_temperature", 0.0);
-            bind("mask_velocity", 0.0);
-            bind("mask_constant", 100.0);
-            bind("range_smoke", std::array<double, 2>{0, 300});
-            bind("range_temperature", std::array<double, 2>{0, 8000});
+            bind("pos", default_force_position);
+            if (kind != Kind::force_point) bind("rotation", default_force_rotation);
+            append_default_parameters(result, default_force_mask_parameters);
             if (kind == Kind::force_noise) {
-                bind("scale", 10.0);
-                bind("amplitude", 1.0);
-                bind("bias", std::array<double, 3>{0, 0, 0});
+                append_default_parameters(result, default_noise_force_transform_parameters);
             } else {
                 if (kind != Kind::force_point) {
-                    bind("push_strength", 0.0);
-                    bind("twist_strength", 0.0);
+                    append_default_parameters(result, default_force_twist_parameters);
                 }
-                bind("repel_strength", 1.0);
-                bind("additional_pressure_rate", 0.0);
-                bind("falloff", 0);
-                bind("inverse_falloff", false);
-                bind("falloff_percent", 100.0);
-                bind("falloff_distance", 5.0);
-                bind("falloff_inner_bound", 0.0);
-                bind("falloff_exponent", 1.0);
+                append_default_parameters(result, default_force_falloff_parameters);
                 if (kind == Kind::force_line) {
-                    bind("use_segment", false);
-                    bind("segment_length", 5.0);
+                    append_default_parameters(result, default_line_force_segment_parameters);
                 }
-                if (kind == Kind::force_toroidal) bind("radius", 5.0);
+                if (kind == Kind::force_toroidal) bind("radius", default_toroidal_force_radius);
             }
             if (kind == Kind::force_noise) {
-                bind("seed", 0.0);
-                bind("octaves", 4.0);
-                bind("lacunarity", 2.0);
-                bind("gain", .5);
-                bind("animation_speed", 1.0);
-                bind("curl_noise", true);
+                append_default_parameters(result, default_noise_force_parameters);
             } else {
-                bind("chaos_scale", 10.0);
-                bind("chaos_animation_speed", 1.0);
-                bind("chaos_intensity", 0.0);
-                bind("chaos_seed", 0.0);
+                append_default_parameters(result, default_force_chaos_parameters);
             }
             break;
         case Kind::simulation:
-            bind("part_trail_size", 0);
-            bind("part_trail_type", 0);
-            bind("part_trail_folding", 0);
-            bind("part_trail_inertia", 0.0);
-            bind("part_trail_inverted_ramp", false);
-            bind("part_trail_sphere_radius", 1000.0);
-            bind("part_trail_sphere_stretch", 100.0);
             {
-                bind("grid_size", std::array<int, 4>{192, 384, 256, 0});
-                bind("freeze", false);
-                bind("adv_mode", false);
-                bind("master_smoke", 100.0);
-                bind("master_flame", 40.0);
-                bind("master_expansion", 20.0);
-                bind("voxel_size", .5);
-                bind("bounds_position", std::array<double, 3>{0, 0, 0});
-                bind("zero_position_x", 1);
-                bind("zero_position_y", 1);
-                bind("zero_position_z", 0);
-                bind("projection_control_mode", 0);
-                pyro::Config value;
+                append_default_parameters(result, default_simulation_parameters);
+                pyro::Config value{static_cast<float>(default_simulation_voxel_size)};
                 SceneCompiler::bind_parameters(value, bind);
                 break;
             }
         case Kind::output:
-            bind("volume_post_process", 0);
-            bind("motionblur_intensity", 75.0);
-            bind("dilate_softness", 0.0);
-            bind("border_mask_ramp", 1.0);
+            append_default_parameters(result, default_output_parameters);
             for (std::string_view channel : {"smoke", "temperature", "fuel", "flames", "colored_smoke"}) {
-                bind(std::string(channel) + "_mb_style", 0);
-                bind("sharpen_" + std::string(channel) + "_intensity", 100.0);
-                bind("dilate_" + std::string(channel), 100.0);
+                bind(std::string(channel) + "_mb_style", default_output_motion_blur_style);
+                bind("sharpen_" + std::string(channel) + "_intensity", default_output_sharpen_intensity);
+                bind("dilate_" + std::string(channel), default_output_dilate_amount);
             }
             for (std::string_view face : {"x_minus", "x_plus", "y_minus", "y_plus", "z_minus", "z_plus"}) {
-                bind(std::string(face) + "_border", 0.0);
-                bind(std::string(face) + "_width", 0.0);
+                bind(std::string(face) + "_border", default_output_border);
+                bind(std::string(face) + "_width", default_output_border_width);
             }
             for (int i = 0; i < 4; ++i) {
                 std::string prefix = "modulations." + std::to_string(i) + ".";
-                bind(prefix + "active", false);
-                bind(prefix + "source_combustion", 0);
-                bind(prefix + "target_combustion", 0);
-                bind(prefix + "operator_combustion", 0);
-                bind(prefix + "mask_source", 0);
-                for (std::string_view range : {"source_range", "target_range", "mask_source_range", "mask_target_range"}) bind(prefix + std::string(range), std::array<double, 2>{0, 100});
-                bind(prefix + "noise_position", std::array<double, 3>{0, 0, 0});
-                bind(prefix + "noise_size", 20.0);
-                bind(prefix + "noise_speed", .2);
-                bind(prefix + "noise_octaves", 3.0);
-                bind(prefix + "noise_seed", 0.0);
-                bind(prefix + "noise_lacunarity", 2.0);
-                bind(prefix + "noise_gain", .5);
-                bind(prefix + "constant_amplitude", 1.0);
+                bind(prefix + "active", default_modulation_active);
+                bind(prefix + "source_combustion", default_modulation_source_combustion);
+                bind(prefix + "target_combustion", default_modulation_target_combustion);
+                bind(prefix + "operator_combustion", default_modulation_operator_combustion);
+                bind(prefix + "mask_source", default_modulation_mask_source);
+                for (std::string_view range : {"source_range", "target_range", "mask_source_range", "mask_target_range"}) bind(prefix + std::string(range), default_modulation_range);
+                bind(prefix + "noise_position", default_modulation_noise_position);
+                bind(prefix + "noise_size", default_modulation_noise_size);
+                bind(prefix + "noise_speed", default_modulation_noise_speed);
+                bind(prefix + "noise_octaves", default_modulation_noise_octaves);
+                bind(prefix + "noise_seed", default_modulation_noise_seed);
+                bind(prefix + "noise_lacunarity", default_modulation_noise_lacunarity);
+                bind(prefix + "noise_gain", default_modulation_noise_gain);
+                bind(prefix + "constant_amplitude", default_modulation_constant_amplitude);
             }
             break;
         case Kind::shape_transform: break;
-        case Kind::constant:
-            bind("mode", 0);
-            bind("value", std::array<double, 3>{});
-            bind("value_single", 0.0);
-            bind("value_unsigned_single", 50.0);
-            bind("value_checkbox", false);
-            break;
+        case Kind::constant: append_default_parameters(result, default_constant_parameters); break;
         case Kind::oscillator:
-            for (int c = 0; c < 3; ++c) bind("waveforms." + std::to_string(c), 1);
-            bind("frequency", std::array<double, 3>{1, 1, 1});
-            bind("phase", std::array<double, 3>{});
-            bind("base", std::array<double, 3>{});
-            bind("amount", std::array<double, 3>{100, 100, 100});
-            bind("attenuation", 100.0);
+            for (int c = 0; c < 3; ++c) bind("waveforms." + std::to_string(c), default_oscillator_waveform);
+            append_default_parameters(result, default_oscillator_parameters);
             break;
         case Kind::cycle:
-            for (int c = 0; c < 3; ++c) bind("modes." + std::to_string(c), 1);
-            bind("frequency", std::array<double, 3>{1, 1, 1});
-            bind("phase", std::array<double, 3>{});
+            for (int c = 0; c < 3; ++c) bind("modes." + std::to_string(c), default_cycle_mode);
+            append_default_parameters(result, default_cycle_parameters);
             break;
-        case Kind::combine:
-            bind("mode", 0);
-            bind("mix", 0.0);
-            break;
-        case Kind::adsr:
-            bind("active", false);
-            bind("base", std::array<double, 3>{});
-            bind("amount", std::array<double, 3>{100, 100, 100});
-            bind("attack", .1);
-            bind("decay", .1);
-            bind("sustain", .5);
-            bind("release", .1);
-            bind("slopes", std::array<double, 3>{});
-            break;
+        case Kind::combine: append_default_parameters(result, default_combine_parameters); break;
+        case Kind::adsr: append_default_parameters(result, default_adsr_parameters); break;
         case Kind::math:
-            for (int c = 0; c < 3; ++c) bind("ins." + std::to_string(c), std::array<double, 3>{});
-            for (int c = 0; c < 3; ++c) bind("expressions." + std::to_string(c), std::string("a"));
+            for (int c = 0; c < 3; ++c) bind("ins." + std::to_string(c), default_math_input);
+            for (int c = 0; c < 3; ++c) bind("expressions." + std::to_string(c), std::string(default_math_expression));
             break;
-        case Kind::time_shift:
-            bind("offset", 0.0);
-            bind("scale", 100.0);
-            break;
-        case Kind::camera:
-            bind("target", std::array<float, 3>{0, 0, 1});
-            bind("yaw", .22f);
-            bind("pitch", .13f);
-            bind("lens", .325f);
-            bind("distance", 3.6f);
-            bind("auto_frame", true);
-            bind("orthographic", false);
-            bind("orthographic_width", 100.0);
-            break;
-        case Kind::shading:
-            bind("element_smoke_level", true);
-            bind("smoke_density_scale", 100.0);
-            bind("smoke_density_min", 0.0);
-            bind("smoke_density_clamp", 100.0);
-            bind("element_flames_level", true);
-            bind("flames_density_scale", 100.0);
-            bind("flames_density_min", 0.0);
-            bind("element_fuel_level", false);
-            bind("fuel_density_scale", 100.0);
-            bind("fuel_density_min", 5.0);
-            break;
+        case Kind::time_shift: append_default_parameters(result, default_time_shift_parameters); break;
+        case Kind::camera: append_default_parameters(result, default_camera_parameters); break;
+        case Kind::shading: append_default_parameters(result, default_shading_parameters); break;
         default: break;
         }
         if (kind == Kind::emitter || kind == Kind::collider || kind == Kind::shape_transform) {
-            bind("position", std::array<double, 3>{0, 0, 0});
-            bind("rotation", std::array<double, 3>{0, 0, 0});
+            append_default_parameters(result, default_transform_parameters);
         }
         auto rendering = Definition::rendering_parameters(kind);
         result.insert(result.end(), std::make_move_iterator(rendering.begin()), std::make_move_iterator(rendering.end()));
@@ -1853,21 +2114,22 @@ namespace node {
         ++this->render_revision;
     }
     Node& Graph::add(Kind kind) {
-        this->nodes.push_back({this->next_id++, kind, std::string(Definition::for_kind(kind).name), true, Definition::default_parameters(kind)});
+        this->nodes.push_back({this->next_id++, kind, std::string(Definition::for_kind(kind).name), default_node_enabled, Definition::default_parameters(kind)});
         if (kind == Kind::math)
             for (auto& p : this->nodes.back().parameters)
-                if (p.key.starts_with("ins.")) p.exposed = true;
-        auto& curves = this->nodes.back().curves;
-        if (kind == Kind::color_gradient) this->nodes.back().gradient = {{{0, 0, 0, 1}, 0}, {{1, 1, 1, 1}, 1}};
+                if (p.key.starts_with("ins.")) p.exposed = default_math_input_exposed;
+        auto& curves   = this->nodes.back().curves;
+        auto add_curve = [&](std::string name, std::span<const CurveKey> keys) { curves.push_back({std::move(name), {keys.begin(), keys.end()}}); };
+        if (kind == Kind::color_gradient) this->nodes.back().gradient.assign(default_gradient_stops.begin(), default_gradient_stops.end());
         if (kind == Kind::shape_particles)
-            for (std::string_view name : {"size", "advection", "tightness", "drag", "chaos"}) curves.push_back({std::string(name), {{{2, {}}, {2, {}}, 2, 0, 0}, {{2, {}}, {2, {}}, 2, 1, 1}}});
+            for (auto name : default_shape_particle_curves) add_curve(std::string(name), default_rising_curve_keys);
         if (kind == Kind::emitter_particles)
-            for (std::string_view name : {"size", "temperature", "temperature_fade", "smoke_fade", "fuel_fade", "flames_fade", "velocity_fade"}) curves.push_back({std::string(name), {{{2, {}}, {2, {}}, 2, name == "temperature" ? 0.0 : 1.0, 0}, {{2, {}}, {2, {}}, 2, name == "size" || name == "temperature" ? 1.0 : 0.0, 1}}});
-        if (kind == Kind::oscillator) curves.push_back({"custom_waveform", {{{3, {}}, {3, {}}, 2, 0, 0}, {{3, {}}, {3, {}}, 2, 1, 1}}});
-        if (kind == Kind::shape_burst) curves.push_back({"growth", {{{2, {}}, {2, {}}, 2, 0, 0}, {{2, {}}, {2, {}}, 2, 1, 1}}});
+            for (const auto& [name, keys] : default_particle_emitter_curves) add_curve(std::string(name), keys);
+        if (kind == Kind::oscillator) add_curve(std::string(default_oscillator_curve_name), default_waveform_curve_keys);
+        if (kind == Kind::shape_burst) add_curve(std::string(default_burst_curve_name), default_rising_curve_keys);
         if (kind == Kind::output)
             for (int slot = 0; slot < 4; ++slot)
-                for (std::string_view name : {"per_octave", "source", "mask"}) curves.push_back({"modulations." + std::to_string(slot) + "." + std::string(name), {{{2, {}}, {2, {}}, 2, 0, 0}, {{2, {}}, {2, {}}, 2, 1, 1}}});
+                for (auto name : default_output_modulation_curves) add_curve("modulations." + std::to_string(slot) + "." + std::string(name), default_rising_curve_keys);
         for (auto& curve : curves) curve.update_handles();
         ++this->topology_revision;
         this->touch(Change::simulation);
@@ -1930,19 +2192,18 @@ namespace node {
         this->touch(Change::simulation);
     }
     Plan Graph::compile() const {
-        Plan result;
-        result.topology_revision = this->topology_revision;
-        result.simulation        = std::numeric_limits<std::size_t>::max();
-        result.simulation_nodes.resize(this->nodes.size());
+        std::vector<std::size_t> order;
+        std::vector<Connection> connections;
+        std::vector<bool> simulation_nodes(this->nodes.size());
+        constexpr auto no_simulation = std::numeric_limits<std::size_t>::max();
+        std::size_t simulation       = no_simulation;
         for (const auto& edge : this->links) {
-            Connection item;
-            item.source       = this->node_index(edge.source);
-            item.target       = this->node_index(edge.target);
-            item.port         = edge.port;
-            item.output       = edge.output;
-            item.is_parameter = !edge.parameter.empty();
-            if (item.is_parameter) item.parameter = static_cast<std::size_t>(std::ranges::find(this->nodes[item.target].parameters, edge.parameter, &Parameter::key) - this->nodes[item.target].parameters.begin());
-            result.connections.push_back(item);
+            auto source            = this->node_index(edge.source);
+            auto target            = this->node_index(edge.target);
+            const auto& parameters = this->nodes[target].parameters;
+            bool is_parameter      = !edge.parameter.empty();
+            std::size_t parameter  = is_parameter ? static_cast<std::size_t>(std::ranges::find(parameters, edge.parameter, &Parameter::key) - parameters.begin()) : 0;
+            connections.push_back(Connection{source, target, edge.port, parameter, is_parameter, edge.output});
         }
         std::vector<unsigned char> state(this->nodes.size());
         std::vector<int> shape_depth(this->nodes.size());
@@ -1951,16 +2212,16 @@ namespace node {
             if (state[index] == 2) return;
             state[index]     = 1;
             const auto& item = this->nodes[index];
-            for (const auto& edge : result.connections)
+            for (const auto& edge : connections)
                 if (edge.target == index && (item.enabled || item.kind == Kind::simulation || (item.kind == Kind::modifier && !edge.is_parameter && edge.port == Port::shapes) || (item.kind == Kind::blend && !edge.is_parameter && edge.port == Port::first))) self(self, edge.source);
             if (this->nodes[index].enabled)
                 for (const auto& pin : Definition::for_kind(this->nodes[index].kind).inputs) {
-                    if (pin.required && !std::ranges::any_of(result.connections, [&](const auto& edge) { return edge.target == index && !edge.is_parameter && edge.port == pin.port; })) throw std::runtime_error(this->nodes[index].name + ": connect " + std::string(pin.name));
+                    if (pin.required && !std::ranges::any_of(connections, [&](const auto& edge) { return edge.target == index && !edge.is_parameter && edge.port == pin.port; })) throw std::runtime_error(this->nodes[index].name + ": connect " + std::string(pin.name));
                 }
             if (item.kind == Kind::shape || item.kind == Kind::shape_noise || item.kind == Kind::shape_burst) shape_depth[index] = item.enabled ? 1 : 0;
             else if (item.kind == Kind::modifier || item.kind == Kind::blend || item.kind == Kind::shape_transform) {
                 int first = 0, second = 0;
-                for (const auto& edge : result.connections)
+                for (const auto& edge : connections)
                     if (edge.target == index && !edge.is_parameter) {
                         if (edge.port == Port::first || edge.port == Port::shapes) {
                             if (item.kind == Kind::shape_transform) first = std::max(first, (first != 0) + shape_depth[edge.source]);
@@ -1971,7 +2232,7 @@ namespace node {
             }
             if (item.kind == Kind::emitter || item.kind == Kind::collider || (!Definition::for_kind(item.kind).outputs.empty() && Definition::for_kind(item.kind).outputs.front().payload == Payload::force) || item.kind == Kind::output) {
                 bool first = true;
-                for (const auto& edge : result.connections)
+                for (const auto& edge : connections)
                     if (edge.target == index && !edge.is_parameter && edge.port == Port::shapes && shape_depth[edge.source]) {
                         int limit = item.kind == Kind::collider ? 8 : 2;
                         if (shape_depth[edge.source] + !first > limit) throw std::runtime_error(item.name + ": shape expression exceeds the shader's SDF stack");
@@ -1979,34 +2240,51 @@ namespace node {
                     }
             }
             state[index] = 2;
-            result.order.push_back(index);
+            order.push_back(index);
         };
         visit(visit, this->node_index(this->output));
-        for (auto index : result.order)
+        for (auto index : order)
             if (this->nodes[index].kind == Kind::simulation) {
-                if (result.simulation != std::numeric_limits<std::size_t>::max()) throw std::runtime_error("The current renderer supports one active Simulation");
-                result.simulation = index;
+                if (simulation != no_simulation) throw std::runtime_error("The current renderer supports one active Simulation");
+                simulation = index;
             }
-        if (result.simulation == std::numeric_limits<std::size_t>::max()) throw std::runtime_error("Connect a Simulation to the project output");
+        if (simulation == no_simulation) throw std::runtime_error("Connect a Simulation to the project output");
         auto mark = [&](auto&& self, std::size_t index) -> void {
-            if (result.simulation_nodes[index]) return;
-            result.simulation_nodes[index] = true;
-            for (const auto& edge : result.connections)
+            if (simulation_nodes[index]) return;
+            simulation_nodes[index] = true;
+            for (const auto& edge : connections)
                 if (edge.target == index) self(self, edge.source);
         };
-        mark(mark, result.simulation);
-        for (auto index : result.order)
+        mark(mark, simulation);
+        for (auto index : order)
             if (this->nodes[index].kind == Kind::output || this->nodes[index].kind == Kind::shading) mark(mark, index);
-        for (auto index : result.order) {
+        bool animated_simulation{};
+        bool animated_rendering{};
+        for (auto index : order) {
             const auto& item = this->nodes[index];
             bool animated    = std::ranges::any_of(item.parameters, [](const auto& value) { return !value.automation.empty(); });
             animated |= item.kind == Kind::oscillator || item.kind == Kind::cycle || item.kind == Kind::adsr || item.kind == Kind::math || item.kind == Kind::time_shift || item.kind == Kind::shape_burst || item.kind == Kind::shape_particles;
-            if (animated && result.simulation_nodes[index]) result.animated_simulation = true;
-            if (animated && !result.simulation_nodes[index]) result.animated_rendering = true;
+            if (animated && simulation_nodes[index]) animated_simulation = true;
+            if (animated && !simulation_nodes[index]) animated_rendering = true;
         }
-        result.animated_simulation |= std::ranges::any_of(this->nodes, [](const auto& item) { return item.kind == Kind::shape_particles; });
-        return result;
+        animated_simulation |= std::ranges::any_of(this->nodes, [](const auto& item) { return item.kind == Kind::shape_particles; });
+        return Plan{std::move(order), std::move(connections), std::move(simulation_nodes), simulation, this->topology_revision, animated_simulation, animated_rendering};
     }
+    Connection::Connection(std::size_t source, std::size_t target, Port port, std::size_t parameter, bool is_parameter, std::size_t output)
+        : source(source),
+          target(target),
+          port(port),
+          parameter(parameter),
+          is_parameter(is_parameter),
+          output(output) {}
+    Plan::Plan(std::vector<std::size_t>&& order, std::vector<Connection>&& connections, std::vector<bool>&& simulation_nodes, std::size_t simulation, std::uint64_t topology_revision, bool animated_simulation, bool animated_rendering)
+        : order(std::move(order)),
+          connections(std::move(connections)),
+          simulation_nodes(std::move(simulation_nodes)),
+          simulation(simulation),
+          topology_revision(topology_revision),
+          animated_simulation(animated_simulation),
+          animated_rendering(animated_rendering) {}
     void Node::evaluate_shading(std::span<Value> values) const {
         auto read = [&](std::string_view key) -> Value& { return values[&this->parameter(key) - this->parameters.data()]; };
         if (std::get<bool>(read("adv_mode"))) return;
@@ -2283,6 +2561,7 @@ namespace node {
             }
         };
     }
+    Evaluation::Evaluation(const Graph& graph, const Plan& plan, double time, bool advance_state) { evaluate(graph, plan, time, advance_state); }
     Transform Evaluation::evaluate_transform(const Graph& graph, std::size_t index) const {
         const auto& item              = graph.nodes[index];
         auto read                     = [&](std::string_view key) -> const Value& { return this->parameters[index][&item.parameter(key) - item.parameters.data()]; };
@@ -2427,37 +2706,37 @@ namespace node {
         context.ready[index][field] = 0;
         context.value_at(index, field, time);
     }
-    Domain Domain::from_graph(const Graph& graph, const Plan& plan, const Evaluation& values) {
-        auto index = plan.simulation;
-        auto read  = [&](std::string_view key) -> const Value& { return values.parameters[index][static_cast<std::size_t>(&graph.nodes[index].parameter(key) - graph.nodes[index].parameters.data())]; };
-        Domain result;
-        auto size = std::get<std::array<int, 4>>(read("grid_size"));
-        for (int c = 0; c < 3; ++c) result.size[c] = (static_cast<unsigned int>(size[c]) + 31u) / 32u * 32u;
-        result.pressure_levels = 3;
+    Domain::Domain(const Graph& graph, const Plan& plan, const Evaluation& values) {
+        auto index          = plan.simulation;
+        auto read           = [&](std::string_view key) -> const Value& { return values.parameters[index][static_cast<std::size_t>(&graph.nodes[index].parameter(key) - graph.nodes[index].parameters.data())]; };
+        auto requested_size = std::get<std::array<int, 4>>(read("grid_size"));
+        for (int c = 0; c < 3; ++c) size[c] = (static_cast<unsigned int>(requested_size[c]) + 31u) / 32u * 32u;
+
+        pressure_levels = minimum_pressure_levels;
         for (int depth = 4; depth >= 3; --depth) {
             unsigned int divisor = 1u << (depth + 3);
-            if (std::ranges::any_of(result.size, [=](unsigned int value) { return value < divisor || value % divisor != 0; })) continue;
+            if (std::ranges::any_of(size, [=](unsigned int value) { return value < divisor || value % divisor != 0; })) continue;
             std::uint64_t coarse_voxels = 1;
-            for (auto value : result.size) coarse_voxels *= value >> depth;
+            for (auto value : size) coarse_voxels *= value >> depth;
             if (coarse_voxels >= 16384) {
-                result.pressure_levels = depth + 1;
+                pressure_levels = depth + 1;
                 break;
             }
         }
-        result.upscale    = std::get<int>(read("upscale"));
-        result.timestep   = 1.0 / std::get<double>(read("simulation_fps"));
-        result.voxel_size = std::get<double>(read("voxel_size"));
-        result.minimum    = values.evaluate_transform(graph, plan.simulation).position;
+
+        upscale    = std::get<int>(read("upscale"));
+        timestep   = 1.0 / std::get<double>(read("simulation_fps"));
+        voxel_size = std::get<double>(read("voxel_size"));
+        minimum    = values.evaluate_transform(graph, index).position;
         constexpr std::string_view axes[]{"zero_position_x", "zero_position_y", "zero_position_z"};
-        for (int c = 0; c < 3; ++c) result.minimum[c] -= static_cast<double>(std::get<int>(read(axes[c]))) * .5 * static_cast<double>(result.size[c]) * result.voxel_size;
-        return result;
+        for (int c = 0; c < 3; ++c) minimum[c] -= static_cast<double>(std::get<int>(read(axes[c]))) * .5 * static_cast<double>(size[c]) * voxel_size;
     }
     std::vector<Parameter> Definition::rendering_parameters(Kind kind) {
         std::vector<Parameter> result;
         switch (kind) {
         case Kind::shading:
             {
-                ShadingSettings defaults;
+                const auto& defaults = default_shading_settings;
                 result.push_back({"adv_parameters.shadowing_intensity", defaults.advanced_shadowing_intensity, {}, false, {0, 500}, 1});
                 result.push_back({"adv_parameters.shapes_shadowing_intensity", defaults.advanced_shapes_shadowing_intensity, {}, false, {0, 500}, 1});
                 result.push_back({"adv_parameters.shadowing_scattering", defaults.advanced_shadowing_scattering, {}, false, {0, 2.5}, 1});
@@ -2538,7 +2817,7 @@ namespace node {
             }
         case Kind::skybox:
             {
-                SkySettings defaults;
+                const auto& defaults = default_skybox_node_settings;
                 result.push_back({"background_style", defaults.background_style, {}, false, {0, 0}, 1});
                 result.push_back({"background_color", defaults.background_color, {}, false, {0, 1}, 1});
                 result.push_back({"background_secondary_color", defaults.background_secondary_color, {}, false, {0, 1}, 1});
@@ -2552,7 +2831,7 @@ namespace node {
             }
         case Kind::ground:
             {
-                GroundSettings defaults;
+                const auto& defaults = default_ground_node_settings;
                 result.push_back({"ground_style", defaults.ground_style, {}, false, {0, 0}, 1});
                 result.push_back({"ground_distance", defaults.ground_distance, {}, false, {-50, 50}, 1});
                 result.push_back({"ground_lit_radius", defaults.ground_lit_radius, {}, false, {0, 50000}, 4});
@@ -2564,7 +2843,7 @@ namespace node {
             }
         case Kind::scene:
             {
-                SceneSettings defaults;
+                const auto& defaults = default_scene_settings;
                 result.push_back({"real_gamma", defaults.real_gamma, {}, false, {0.5, 4}, 1});
                 result.push_back({"exposure", defaults.exposure, {}, false, {0.1, 5}, 1});
                 result.push_back({"color_vibrance", defaults.color_vibrance, {}, false, {-1, 1}, 1});
@@ -2582,49 +2861,13 @@ namespace node {
                 result.push_back({"vignette_intensity", defaults.vignette_intensity, {}, false, {0, 100}, 1});
                 break;
             }
-        case Kind::light:
-            result.push_back({"active", true, {}});
-            result.push_back({"light_azimuth", -145.3432635144475, {}});
-            result.push_back({"light_elevation", 57.3, {}});
-            result.push_back({"light_intensity", 5.0, {}});
-            result.push_back({"light_color", std::array<double, 3>{1.0, 1.0, 1.0}, {}});
-            result.push_back({"light_inherit_sun", 0.0, {}});
-            result.push_back({"light_dir_definition", 0, {}});
-            result.push_back({"light_source_position", std::array<double, 3>{0.0, 0.0, 0.0}, {}});
-            result.push_back({"light_target_position", std::array<double, 3>{0.0, 0.0, 0.0}, {}});
-            break;
-        case Kind::light_ambient:
-            result.push_back({"active", true, {}});
-            result.push_back({"ambient_light_intensity", 2.2666666666666635, {}});
-            result.push_back({"ambient_color", std::array<double, 3>{0.5, 0.5, 0.5}, {}});
-            result.push_back({"ambient_occlusion_color", std::array<double, 3>{0.2, 0.2, 0.2}, {}});
-            result.push_back({"ambient_shadowing", 200.0, {}});
-            result.push_back({"ambient_inherit_sky", 0.0, {}});
-            break;
-        case Kind::light_point:
-            result.push_back({"active", true, {}});
-            result.push_back({"light_position", std::array<double, 3>{0.0, 0.0, 100.0}, {}});
-            result.push_back({"light_intensity", 5.0, {}});
-            result.push_back({"light_color", std::array<double, 3>{1.0, 1.0, 1.0}, {}});
-            result.push_back({"light_bulb_size", 1.0, {}});
-            break;
-        case Kind::light_spot:
-            result.push_back({"active", true, {}});
-            result.push_back({"light_position", std::array<double, 3>{0.0, 0.0, 100.0}, {}});
-            result.push_back({"light_target_position", std::array<double, 3>{0.0, 0.0, 0.0}, {}});
-            result.push_back({"light_dir_definition", 0, {}});
-            result.push_back({"light_azimuth", 0.0, {}});
-            result.push_back({"light_elevation", 45.0, {}});
-            result.push_back({"light_intensity", 5.0, {}});
-            result.push_back({"light_color", std::array<double, 3>{1.0, 1.0, 1.0}, {}});
-            result.push_back({"light_bulb_size", 1.0, {}});
-            result.push_back({"light_cone_angle", 45.0, {}});
-            result.push_back({"light_penumbra_angle", 20.0, {}});
-            result.push_back({"light_penumbra_ramp", 1.0, {}});
-            break;
-        case Kind::emitter: result = {{"emitter_emit_light", false, {}}, {"emitter_emissive_intensity", 100.0, {}}}; break;
-        case Kind::collider: result = {{"show_collider", true, {}}, {"shadow_caster", true, {}}, {"collider_emit_light", false, {}}, {"collider_albedo", std::array<double, 3>{.05, .05, .05}, {}}, {"collider_emissive", std::array<double, 3>{1, 1, 1}, {}}, {"collider_emissive_intensity", 100.0, {}}}; break;
-        case Kind::render: result = {{"show_shapes", false, {}}, {"half_resolution_lighting", false, {}}, {"checkerboard_rendering", true, {}}, {"enable_fxaa", true, {}}, {"raymarch_step_len", .5, {}}, {"raymarch_dithering", true, {}}, {"raymarch_dithering_intensity", .5, {}}, {"raymarch_tricubic", true, {}}, {"raymarch_HQgradients", true, {}}}; break;
+        case Kind::light: append_default_parameters(result, default_light_parameters); break;
+        case Kind::light_ambient: append_default_parameters(result, default_light_ambient_parameters); break;
+        case Kind::light_point: append_default_parameters(result, default_light_point_parameters); break;
+        case Kind::light_spot: append_default_parameters(result, default_light_spot_parameters); break;
+        case Kind::emitter: append_default_parameters(result, default_emitter_render_parameters); break;
+        case Kind::collider: append_default_parameters(result, default_collider_render_parameters); break;
+        case Kind::render: append_default_parameters(result, default_render_node_parameters); break;
         default: break;
         }
         for (auto& value : result) {

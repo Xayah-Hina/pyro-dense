@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-15
+ * Last Update: 2026-11-26
  */
 
 #include "grid_device.cuh"
@@ -64,61 +64,61 @@ namespace pyro {
         float2* residual_partials{};
     };
     struct GradientParameters {
-        Field<Format::half4> velocity_input{};
-        Field<Format::half1> pressure_input{};
-        Field<Format::byte_uint> collision_mask_input{};
-        Field<Format::word_uint> wg_collision_mask_8_input{};
-        Field<Format::half4> velocity_output{};
-        int3 size{};
+        Field<Format::half4> velocity_input;
+        Field<Format::half1> pressure_input;
+        Field<Format::byte_uint> collision_mask_input;
+        Field<Format::word_uint> wg_collision_mask_8_input;
+        Field<Format::half4> velocity_output;
+        int3 size;
     };
     struct RestrictParameters {
-        Field<Format::half1> r_input{};
-        Field<Format::half1> b_output{};
-        Field<Format::half1> x_output{};
+        Field<Format::half1> r_input;
+        Field<Format::half1> b_output;
+        Field<Format::half1> x_output;
     };
     struct ProlongateParameters {
-        Field<Format::half1> e_input{};
-        Field<Format::half1> x_input{};
-        Field<Format::half1> x_output{};
-        int3 size{};
-        unsigned int bbox_collision_mask{};
+        Field<Format::half1> e_input;
+        Field<Format::half1> x_input;
+        Field<Format::half1> x_output;
+        int3 size;
+        unsigned int bbox_collision_mask;
     };
     template <bool top_level>
     struct CornerSorParameters {
         static constexpr bool is_top_level = top_level;
-        Field<Format::half1> x_input{};
-        Field<Format::half1> b_input{};
-        Field<Format::byte_uint> o_input{};
-        Field<Format::word_uint> wg_collision_mask_16_input{};
-        Field<Format::half1> x_output{};
-        int3 size{};
-        float omega = 1.0f;
-        uint3 wid_lower{};
-        uint3 wid_upper{};
+        Field<Format::half1> x_input;
+        Field<Format::half1> b_input;
+        Field<Format::byte_uint> o_input;
+        Field<Format::word_uint> wg_collision_mask_16_input;
+        Field<Format::half1> x_output;
+        int3 size;
+        float omega;
+        uint3 wid_lower;
+        uint3 wid_upper;
     };
     template <bool top_level>
     struct CornerResidualParameters {
         static constexpr bool is_top_level = top_level;
-        Field<Format::half1> x_input{};
-        Field<Format::half1> b_input{};
-        Field<Format::byte_uint> o_input{};
-        Field<Format::word_uint> wg_collision_mask_16_input{};
-        Field<Format::half1> x_output{};
-        int3 size{};
-        uint3 wid_lower{};
-        uint3 wid_upper{};
+        Field<Format::half1> x_input;
+        Field<Format::half1> b_input;
+        Field<Format::byte_uint> o_input;
+        Field<Format::word_uint> wg_collision_mask_16_input;
+        Field<Format::half1> x_output;
+        int3 size;
+        uint3 wid_lower;
+        uint3 wid_upper;
     };
     template <bool top_level>
     struct VertexCorrectionParameters {
         static constexpr bool is_top_level = top_level;
-        Field<Format::half1> x_input{};
-        Field<Format::half1> b_input{};
-        Field<Format::byte_uint> o_input{};
-        Field<Format::word_uint> wg_collision_mask_16_input{};
-        Field<Format::half1> x_output{};
-        uint3 size{};
-        uint3 wid_lower{};
-        uint3 wid_upper{};
+        Field<Format::half1> x_input;
+        Field<Format::half1> b_input;
+        Field<Format::byte_uint> o_input;
+        Field<Format::word_uint> wg_collision_mask_16_input;
+        Field<Format::half1> x_output;
+        uint3 size;
+        uint3 wid_lower;
+        uint3 wid_upper;
     };
 
     // ============================================================================

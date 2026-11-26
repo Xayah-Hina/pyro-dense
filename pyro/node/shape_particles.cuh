@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-26
  */
 
 #ifndef PYRO_NODE_SHAPE_PARTICLES_CUH
@@ -28,48 +28,51 @@ namespace node {
     };
     static_assert(sizeof(ShapeParticle) == 120);
     struct ShapeParticlesConfig {
-        bool shape_active{};
-        bool emission{};
-        int spawn_type{};
-        double spawn_rate{};
-        double time_between_bursts{};
-        double burst_size{};
-        double seed{};
-        int initial_pos_type{};
-        std::array<double, 3> pos_range{};
-        double pos_radius{};
-        bool pos_surface{};
-        int initial_speed_type{};
-        std::array<double, 3> min_speed{};
-        std::array<double, 3> max_speed{};
-        bool extreme_speed{};
-        std::array<double, 3> cone_direction{};
-        double cone_spread{};
-        double emit_min{};
-        double emit_max{};
-        double speed_scale{};
-        std::array<double, 2> size_range{};
-        std::array<double, 2> life_range{};
-        std::array<double, 2> dragging_pc_range{};
-        std::array<double, 2> chaos_range{};
-        std::array<double, 3> min_init_rotation_speed{};
-        std::array<double, 3> max_init_rotation_speed{};
-        double gravity{};
-        double advection{};
-        double tightness{};
-        double collisions_friction{};
-        double collisions_bounce{};
-        double collisions_transfer{};
-        double impact_decay{};
-        double impact_scale{};
-        double impact_life_reduction{};
-        double impact_velocity_scale_life_reduction{};
-        double impact_velocity_scale_size{};
-        std::array<int, 7> collision_modes{};
-        std::array<bool, 5> curve_enabled{};
-        std::array<std::array<float, 256>, 5> curves{};
+        bool shape_active;
+        bool emission;
+        int spawn_type;
+        double spawn_rate;
+        double time_between_bursts;
+        double burst_size;
+        double seed;
+        int initial_pos_type;
+        std::array<double, 3> pos_range;
+        double pos_radius;
+        bool pos_surface;
+        int initial_speed_type;
+        std::array<double, 3> min_speed;
+        std::array<double, 3> max_speed;
+        bool extreme_speed;
+        std::array<double, 3> cone_direction;
+        double cone_spread;
+        double emit_min;
+        double emit_max;
+        double speed_scale;
+        std::array<double, 2> size_range;
+        std::array<double, 2> life_range;
+        std::array<double, 2> dragging_pc_range;
+        std::array<double, 2> chaos_range;
+        std::array<double, 3> min_init_rotation_speed;
+        std::array<double, 3> max_init_rotation_speed;
+        double gravity;
+        double advection;
+        double tightness;
+        double collisions_friction;
+        double collisions_bounce;
+        double collisions_transfer;
+        double impact_decay;
+        double impact_scale;
+        double impact_life_reduction;
+        double impact_velocity_scale_life_reduction;
+        double impact_velocity_scale_size;
+        std::array<int, 7> collision_modes;
+        std::array<bool, 5> curve_enabled;
+        std::array<std::array<float, 256>, 5> curves;
         Transform transform;
         static ShapeParticlesConfig from_node(const Node& item, std::span<const Value> values, const Transform& transform);
+
+    private:
+        ShapeParticlesConfig() = default;
     };
     struct ShapeParticlesState {
         std::uint64_t id{};

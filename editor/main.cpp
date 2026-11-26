@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-26
  */
 
 #include <Windows.h>
@@ -42,15 +42,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
             }
             if (option == L"--help") {
                 std::println("pyro_editor [file.pyro | --scene file.pyro]\n"
-                             "  --headless --output DIRECTORY --width 1280 --height 720\n"
-                             "  --start-frame 0 --end-frame 0 --frame-step 1\n"
-                             "  --camera NAME --hdr 0\n"
+                             "  --headless --output DIRECTORY --width {} --height {}\n"
+                             "  --start-frame {} --end-frame {} --frame-step {}\n"
+                             "  --camera NAME --hdr {}\n"
                              "Without --headless, opens the interactive Editor.\n"
                              "Headless mode creates no window and exits when the frame range is complete.\n"
                              "Frame 0 represents the initial simulation state.\n"
                              "Frame-step skips output only; every simulation step is executed.\n"
                              "Output: frame_NNNNNN.png and frames.csv.\n"
-                             "--hdr 1 also writes linear pre-tonemap RGBA32F, bottom row first.");
+                             "--hdr 1 also writes linear pre-tonemap RGBA32F, bottom row first.",
+                             editor::default_batch_width, editor::default_batch_height, editor::default_batch_start_frame, editor::default_batch_end_frame, editor::default_batch_frame_step, static_cast<unsigned int>(editor::default_batch_linear_output));
                 return 0;
             }
             if (!option.starts_with(L"--")) {

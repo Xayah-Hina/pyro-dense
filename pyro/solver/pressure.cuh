@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-15
+ * Last Update: 2026-11-26
  */
 
 #ifndef PYRO_PRESSURE_CUH
@@ -10,19 +10,33 @@
 #include <vector>
 namespace pyro {
     struct PressureConfig {
-        int solve_iterations{24};
-        int projection_iterations{1};
-        int multigrid_cycles{1};
-        int sor_iterations{1};
-        int correction_iterations{3};
-        float smooth_weight{1.f};
-        float solve_weight{1.f};
-        float sor_weight{1.f};
-        float hourglass_filter_strength{};
-        bool reuse_solution{};
-        bool prevent_velocity_leakage{};
-        float collider_removal_amplifier{.86f};
+        int solve_iterations;
+        int projection_iterations;
+        int multigrid_cycles;
+        int sor_iterations;
+        int correction_iterations;
+        float smooth_weight;
+        float solve_weight;
+        float sor_weight;
+        float hourglass_filter_strength;
+        bool reuse_solution;
+        bool prevent_velocity_leakage;
+        float collider_removal_amplifier;
         bool operator==(const PressureConfig&) const = default;
+    };
+    inline constexpr PressureConfig default_pressure_config{
+        .solve_iterations           = 24,
+        .projection_iterations      = 1,
+        .multigrid_cycles           = 1,
+        .sor_iterations             = 1,
+        .correction_iterations      = 3,
+        .smooth_weight              = 1.f,
+        .solve_weight               = 1.f,
+        .sor_weight                 = 1.f,
+        .hourglass_filter_strength  = 0.f,
+        .reuse_solution             = false,
+        .prevent_velocity_leakage   = false,
+        .collider_removal_amplifier = .86f,
     };
 
     struct PressureLevel {
@@ -55,7 +69,7 @@ namespace pyro {
         bool solution_parity{};
         cudaSurfaceObject_t first_velocity{};
         unsigned int captured_boundary_mask{};
-        PressureConfig captured_config;
+        PressureConfig captured_config{default_pressure_config};
     };
 }
 #endif

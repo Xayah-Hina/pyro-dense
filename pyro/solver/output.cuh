@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 #ifndef PYRO_OUTPUT_CUH
@@ -17,43 +17,43 @@ namespace pyro {
         int start_shapes{};
         int num_shapes{};
         bool show_masking_shapes{};
-        float border_mask_ramp = 1.0f;
-        float x_minus_border{};
-        float x_minus_width{};
-        float x_plus_border{};
-        float x_plus_width{};
-        float y_minus_border{};
-        float y_minus_width{};
-        float y_plus_border{};
-        float y_plus_width{};
-        float z_minus_border{};
-        float z_minus_width{};
-        float z_plus_border{};
-        float z_plus_width{};
+        float border_mask_ramp;
+        float x_minus_border;
+        float x_minus_width;
+        float x_plus_border;
+        float x_plus_width;
+        float y_minus_border;
+        float y_minus_width;
+        float y_plus_border;
+        float y_plus_width;
+        float z_minus_border;
+        float z_minus_width;
+        float z_plus_border;
+        float z_plus_width;
 
         // ============================================================================
         // Volume Filters
         // ============================================================================
-        int volume_post_process{};
-        float motionblur_intensity = 1.0f;
-        float4 weight_box          = make_float4(1.0f, 0.0f, 0.0f, 0.0f);
+        int volume_post_process;
+        float motionblur_intensity;
+        float4 weight_box;
         float4 weight_gaussian{};
         float4 weight_max{};
         float4 weight_sharpen{};
         float4 weight_dilate{};
-        float dilate_softness     = 5.0f;
+        float dilate_softness;
 
         // ============================================================================
         // Density and Temperature Settings
         // ============================================================================
-        float smoke_density_scale = 1.0f;
-        float smoke_density_min{};
-        float smoke_density_clamp = 1.0f;
-        float fuel_density_scale{};
-        float fuel_density_min     = 0.049999997f;
-        float flames_density_scale = 1.0f;
-        float flames_density_min{};
-        float max_temperature = 4400.0f;
+        float smoke_density_scale;
+        float smoke_density_min;
+        float smoke_density_clamp;
+        float fuel_density_scale;
+        float fuel_density_min;
+        float flames_density_scale;
+        float flames_density_min;
+        float max_temperature;
 
         // ============================================================================
         // Channel Modulation
@@ -86,6 +86,33 @@ namespace pyro {
         float4 modulation_noise_lacunarity{};
         float4 modulation_noise_gain{};
         float4 modulation_constant_amplitude{};
+    };
+    inline constexpr OutputConfig default_output_config{
+        .border_mask_ramp     = 1.0f,
+        .x_minus_border       = 0.f,
+        .x_minus_width        = 0.f,
+        .x_plus_border        = 0.f,
+        .x_plus_width         = 0.f,
+        .y_minus_border       = 0.f,
+        .y_minus_width        = 0.f,
+        .y_plus_border        = 0.f,
+        .y_plus_width         = 0.f,
+        .z_minus_border       = 0.f,
+        .z_minus_width        = 0.f,
+        .z_plus_border        = 0.f,
+        .z_plus_width         = 0.f,
+        .volume_post_process  = 0,
+        .motionblur_intensity = 1.0f,
+        .weight_box           = float4{1.0f, 0.0f, 0.0f, 0.0f},
+        .dilate_softness      = 5.0f,
+        .smoke_density_scale  = 1.0f,
+        .smoke_density_min    = 0.f,
+        .smoke_density_clamp  = 1.0f,
+        .fuel_density_scale   = 0.f,
+        .fuel_density_min     = 0.049999997f,
+        .flames_density_scale = 1.0f,
+        .flames_density_min   = 0.f,
+        .max_temperature      = 4400.0f,
     };
     struct ScalarOutput {
         static void finalize(Grid& grid, const Scene& scene, const OutputConfig& config, Field<Format::half4> velocity, float frames_per_second, float time, bool fast_upscaler, ::cuda::stream_ref stream);

@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-09
+ * Last Update: 2026-11-26
  */
 
 #include "graph.cuh"
@@ -29,10 +29,8 @@ namespace node {
     }
     Appearance Appearance::from_graph(const Graph& graph, const Plan& plan, const Evaluation& values) {
         Appearance result;
-        const auto& simulation      = graph.nodes[plan.simulation];
-        result.colored_smoke        = std::get<bool>(values.parameters[plan.simulation][&simulation.parameter("advection.colored_smoke_mode") - simulation.parameters.data()]);
-        result.sky.background_style = 0;
-        result.ground.ground_style  = 0;
+        const auto& simulation = graph.nodes[plan.simulation];
+        result.colored_smoke   = std::get<bool>(values.parameters[plan.simulation][&simulation.parameter("advection.colored_smoke_mode") - simulation.parameters.data()]);
         for (auto index : plan.order) {
             const auto& item = graph.nodes[index];
             if (!item.enabled) continue;
@@ -178,7 +176,7 @@ namespace node {
             case Kind::light:
                 {
                     if (!std::get<bool>(read("active"))) break;
-                    LightSettings light;
+                    auto light = default_light_settings;
                     light.mode                 = 0;
                     light.azimuth              = std::get<double>(read("light_azimuth"));
                     light.elevation            = std::get<double>(read("light_elevation"));
@@ -195,7 +193,7 @@ namespace node {
             case Kind::light_ambient:
                 {
                     if (!std::get<bool>(read("active"))) break;
-                    LightSettings light;
+                    auto light = default_light_settings;
                     light.mode            = 3;
                     light.intensity       = std::get<double>(read("ambient_light_intensity"));
                     light.color           = std::get<std::array<double, 3>>(read("ambient_color"));
@@ -208,7 +206,7 @@ namespace node {
             case Kind::light_point:
                 {
                     if (!std::get<bool>(read("active"))) break;
-                    LightSettings light;
+                    auto light = default_light_settings;
                     light.mode      = 1;
                     light.position  = std::get<std::array<double, 3>>(read("light_position"));
                     light.intensity = std::get<double>(read("light_intensity"));
@@ -220,7 +218,7 @@ namespace node {
             case Kind::light_spot:
                 {
                     if (!std::get<bool>(read("active"))) break;
-                    LightSettings light;
+                    auto light = default_light_settings;
                     light.mode                 = 2;
                     light.position             = std::get<std::array<double, 3>>(read("light_position"));
                     light.target               = std::get<std::array<double, 3>>(read("light_target_position"));

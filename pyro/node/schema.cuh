@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-26
  */
 
 #ifndef PYRO_NODE_SCHEMA_CUH
@@ -13,13 +13,14 @@
 #include <type_traits>
 namespace node {
     struct SceneCompiler {
+        SceneCompiler() = delete;
         static void compile_primitive(pyro::DistanceOp& operation, const Node& item, std::span<const Value> values);
         static void convert_shape_to_grid(pyro::DistanceOp& operation, std::array<float, 3> minimum, float voxel_size);
         static void compile_force(pyro::Force& force, const Node& item, std::span<const Value> values, double voxel_size);
         static void compile_noise_shape(pyro::DistanceOp& operation, const Node& item, std::span<const Value> values);
         static void compile_shape_operator(pyro::DistanceOp& operation, const Node& item, std::span<const Value> values);
         static void compile_output(pyro::OutputConfig& output, const Node& item, std::span<const Value> values, double voxel_size, bool colored_smoke);
-        static pyro::ParticleSource compile_particle_source(const Node& item, std::span<const Value> values, const Transform& transform, const Node* shape, std::span<const Value> shape_values, const Transform& shape_transform, unsigned int shape_count = 1);
+        static pyro::ParticleSource compile_particle_source(const Node& item, std::span<const Value> values, const Transform& transform, const Node* shape, std::span<const Value> shape_values, const Transform& shape_transform, unsigned int shape_count);
         template <typename T>
         static Value native_value(const T& value) {
             if constexpr (std::is_same_v<T, float2>) return std::array<float, 2>{value.x, value.y};

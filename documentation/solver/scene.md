@@ -100,8 +100,8 @@ struct alignas(16) DistanceOp {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/burst.cu:121](../../pyro/node/burst.cu#L121) | [`BurstState::append()`](../../pyro/node/burst.cu#L16) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:260](../../pyro/node/runtime.cu#L260) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:765](../../pyro/node/runtime.cu#L765) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:392](../../pyro/node/runtime.cu#L392) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:153](../../pyro/node/runtime.cu#L153) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:23](../../pyro/node/schema.cu#L23) | [`SceneCompiler::compile_primitive()`](../../pyro/node/schema.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:156](../../pyro/node/schema.cu#L156) | [`SceneCompiler::compile_noise_shape()`](../../pyro/node/schema.cu#L152) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:169](../../pyro/node/schema.cu#L169) | [`SceneCompiler::compile_shape_operator()`](../../pyro/node/schema.cu#L164) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
@@ -119,8 +119,8 @@ struct alignas(16) DistanceOp {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/burst.cu:122](../../pyro/node/burst.cu#L122) | [`BurstState::append()`](../../pyro/node/burst.cu#L16) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:259](../../pyro/node/runtime.cu#L259) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:766](../../pyro/node/runtime.cu#L766) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:391](../../pyro/node/runtime.cu#L391) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:154](../../pyro/node/runtime.cu#L154) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:20](../../pyro/node/schema.cu#L20) | [`SceneCompiler::compile_primitive()`](../../pyro/node/schema.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:83](../../pyro/node/schema.cu#L83) | [`SceneCompiler::convert_shape_to_grid()`](../../pyro/node/schema.cu#L81) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:61](../../pyro/solver/collision.cu#L61) | [`workgroup_collision_signed_distance_distance_op()`](../../pyro/solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -137,8 +137,8 @@ struct alignas(16) DistanceOp {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/burst.cu:123](../../pyro/node/burst.cu#L123) | [`BurstState::append()`](../../pyro/node/burst.cu#L16) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:263](../../pyro/node/runtime.cu#L263) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:767](../../pyro/node/runtime.cu#L767) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:395](../../pyro/node/runtime.cu#L395) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:155](../../pyro/node/runtime.cu#L155) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:24](../../pyro/node/schema.cu#L24) | [`SceneCompiler::compile_primitive()`](../../pyro/node/schema.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:157](../../pyro/node/schema.cu#L157) | [`SceneCompiler::compile_noise_shape()`](../../pyro/node/schema.cu#L152) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:170](../../pyro/node/schema.cu#L170) | [`SceneCompiler::compile_shape_operator()`](../../pyro/node/schema.cu#L164) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
@@ -156,8 +156,8 @@ struct alignas(16) DistanceOp {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/burst.cu:124](../../pyro/node/burst.cu#L124) | [`BurstState::append()`](../../pyro/node/burst.cu#L16) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:262](../../pyro/node/runtime.cu#L262) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×5 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:765](../../pyro/node/runtime.cu#L765) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:394](../../pyro/node/runtime.cu#L394) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×5 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:153](../../pyro/node/runtime.cu#L153) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:77](../../pyro/node/schema.cu#L77) | [`SceneCompiler::compile_primitive()`](../../pyro/node/schema.cu#L14) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:156](../../pyro/node/schema.cu#L156) | [`SceneCompiler::compile_noise_shape()`](../../pyro/node/schema.cu#L152) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:169](../../pyro/node/schema.cu#L169) | [`SceneCompiler::compile_shape_operator()`](../../pyro/node/schema.cu#L164) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
@@ -170,8 +170,8 @@ struct alignas(16) DistanceOp {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/burst.cu:125](../../pyro/node/burst.cu#L125) | [`BurstState::append()`](../../pyro/node/burst.cu#L16) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:261](../../pyro/node/runtime.cu#L261) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×5 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:766](../../pyro/node/runtime.cu#L766) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:393](../../pyro/node/runtime.cu#L393) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×5 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:154](../../pyro/node/runtime.cu#L154) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:78](../../pyro/node/schema.cu#L78) | [`SceneCompiler::compile_primitive()`](../../pyro/node/schema.cu#L14) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:84](../../pyro/node/schema.cu#L84) | [`SceneCompiler::convert_shape_to_grid()`](../../pyro/node/schema.cu#L81) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:411](../../pyro/solver/collision.cu#L411) | [`prepare_collision_get_collider_velocity()`](../../pyro/solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -184,8 +184,8 @@ struct alignas(16) DistanceOp {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/burst.cu:126](../../pyro/node/burst.cu#L126) | [`BurstState::append()`](../../pyro/node/burst.cu#L16) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:263](../../pyro/node/runtime.cu#L263) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:767](../../pyro/node/runtime.cu#L767) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:395](../../pyro/node/runtime.cu#L395) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:155](../../pyro/node/runtime.cu#L155) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:79](../../pyro/node/schema.cu#L79) | [`SceneCompiler::compile_primitive()`](../../pyro/node/schema.cu#L14) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:157](../../pyro/node/schema.cu#L157) | [`SceneCompiler::compile_noise_shape()`](../../pyro/node/schema.cu#L152) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:170](../../pyro/node/schema.cu#L170) | [`SceneCompiler::compile_shape_operator()`](../../pyro/node/schema.cu#L164) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
@@ -200,7 +200,7 @@ Selects a primitive below 99, a unary modifier below 199, or a binary blend belo
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/burst.cu:127](../../pyro/node/burst.cu#L127) | [`BurstState::append()`](../../pyro/node/burst.cu#L16) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:246](../../pyro/node/runtime.cu#L246) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:378](../../pyro/node/runtime.cu#L378) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:18](../../pyro/node/schema.cu#L18) | [`SceneCompiler::compile_primitive()`](../../pyro/node/schema.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:82](../../pyro/node/schema.cu#L82) | [`SceneCompiler::convert_shape_to_grid()`](../../pyro/node/schema.cu#L81) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:155](../../pyro/node/schema.cu#L155) | [`SceneCompiler::compile_noise_shape()`](../../pyro/node/schema.cu#L152) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
@@ -224,7 +224,7 @@ Selects a primitive below 99, a unary modifier below 199, or a binary blend belo
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/burst.cu:128](../../pyro/node/burst.cu#L128) | [`BurstState::append()`](../../pyro/node/burst.cu#L16) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:272](../../pyro/node/runtime.cu#L272) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×6 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:404](../../pyro/node/runtime.cu#L404) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×6 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:26](../../pyro/node/schema.cu#L26) | [`SceneCompiler::compile_primitive()`](../../pyro/node/schema.cu#L14) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×28 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:90](../../pyro/node/schema.cu#L90) | [`SceneCompiler::convert_shape_to_grid()`](../../pyro/node/schema.cu#L81) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:160](../../pyro/node/schema.cu#L160) | [`SceneCompiler::compile_noise_shape()`](../../pyro/node/schema.cu#L152) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
@@ -248,7 +248,7 @@ Packs the start index in the high 16 bits and the particle count in the low 16 b
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:275](../../pyro/node/runtime.cu#L275) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:407](../../pyro/node/runtime.cu#L407) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:93](../../pyro/solver/collision.cu#L93) | [`workgroup_collision_signed_distance_distance_op()`](../../pyro/solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:280](../../pyro/solver/collision.cu#L280) | [`prepare_collision_signed_distance_distance_op()`](../../pyro/solver/collision.cu#L239) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/output.cu:69](../../pyro/solver/output.cu#L69) | [`mask_signed_distance_distance_op()`](../../pyro/solver/output.cu#L28) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
@@ -258,8 +258,8 @@ Packs the start index in the high 16 bits and the particle count in the low 16 b
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:331](../../pyro/node/runtime.cu#L331) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:768](../../pyro/node/runtime.cu#L768) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:463](../../pyro/node/runtime.cu#L463) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:156](../../pyro/node/runtime.cu#L156) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:403](../../pyro/solver/collision.cu#L403) | [`prepare_collision_get_collider_velocity()`](../../pyro/solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene_device.cuh:470](../../pyro/solver/scene_device.cuh#L470) | [`collider_velocity()`](../../pyro/solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -287,7 +287,7 @@ struct alignas(16) Force {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:407](../../pyro/node/runtime.cu#L407) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:539](../../pyro/node/runtime.cu#L539) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:98](../../pyro/node/schema.cu#L98) | [`SceneCompiler::compile_force()`](../../pyro/node/schema.cu#L93) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene_device.cuh:316](../../pyro/solver/scene_device.cuh#L316) | [`evaluate_force()`](../../pyro/solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
@@ -295,7 +295,7 @@ struct alignas(16) Force {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:405](../../pyro/node/runtime.cu#L405) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:537](../../pyro/node/runtime.cu#L537) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cu:105](../../pyro/node/schema.cu#L105) | [`SceneCompiler::compile_force()`](../../pyro/node/schema.cu#L93) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene_device.cuh:314](../../pyro/solver/scene_device.cuh#L314) | [`evaluate_force()`](../../pyro/solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
@@ -338,14 +338,14 @@ struct alignas(16) Force {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:411](../../pyro/node/runtime.cu#L411) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:543](../../pyro/node/runtime.cu#L543) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene_device.cuh:295](../../pyro/solver/scene_device.cuh#L295) | [`evaluate_force()`](../../pyro/solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `num_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:412](../../pyro/node/runtime.cu#L412) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:544](../../pyro/node/runtime.cu#L544) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene_device.cuh:294](../../pyro/solver/scene_device.cuh#L294) | [`evaluate_force()`](../../pyro/solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `curl_noise`
@@ -405,7 +405,7 @@ struct alignas(16) Emitter {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/graph.cu:911](../../pyro/node/graph.cu#L911) | [`Definition::default_parameters()`](../../pyro/node/graph.cu#L626) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:131](../../pyro/node/runtime.cu#L131) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:263](../../pyro/node/runtime.cu#L263) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:124](../../pyro/node/schema.cuh#L124) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:314](../../pyro/solver/forces.cu#L314) | [`inject_get_emitter_mask()`](../../pyro/solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -413,7 +413,7 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:134](../../pyro/node/runtime.cu#L134) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:266](../../pyro/node/runtime.cu#L266) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:125](../../pyro/node/schema.cuh#L125) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:460](../../pyro/solver/forces.cu#L460) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -421,7 +421,7 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:134](../../pyro/node/runtime.cu#L134) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:266](../../pyro/node/runtime.cu#L266) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:126](../../pyro/node/schema.cuh#L126) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:460](../../pyro/solver/forces.cu#L460) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -429,7 +429,7 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:134](../../pyro/node/runtime.cu#L134) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:266](../../pyro/node/runtime.cu#L266) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:127](../../pyro/node/schema.cuh#L127) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:460](../../pyro/solver/forces.cu#L460) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -438,7 +438,7 @@ struct alignas(16) Emitter {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/graph.cu:913](../../pyro/node/graph.cu#L913) | [`Definition::default_parameters()`](../../pyro/node/graph.cu#L626) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:136](../../pyro/node/runtime.cu#L136) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:268](../../pyro/node/runtime.cu#L268) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:128](../../pyro/node/schema.cuh#L128) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:463](../../pyro/solver/forces.cu#L463) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -447,7 +447,7 @@ struct alignas(16) Emitter {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/graph.cu:913](../../pyro/node/graph.cu#L913) | [`Definition::default_parameters()`](../../pyro/node/graph.cu#L626) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:136](../../pyro/node/runtime.cu#L136) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:268](../../pyro/node/runtime.cu#L268) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:129](../../pyro/node/schema.cuh#L129) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:463](../../pyro/solver/forces.cu#L463) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -456,7 +456,7 @@ struct alignas(16) Emitter {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/graph.cu:914](../../pyro/node/graph.cu#L914) | [`Definition::default_parameters()`](../../pyro/node/graph.cu#L626) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:136](../../pyro/node/runtime.cu#L136) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:268](../../pyro/node/runtime.cu#L268) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:130](../../pyro/node/schema.cuh#L130) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:463](../../pyro/solver/forces.cu#L463) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -464,7 +464,7 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:135](../../pyro/node/runtime.cu#L135) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:267](../../pyro/node/runtime.cu#L267) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:131](../../pyro/node/schema.cuh#L131) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:461](../../pyro/solver/forces.cu#L461) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -473,7 +473,7 @@ struct alignas(16) Emitter {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/graph.cu:912](../../pyro/node/graph.cu#L912) | [`Definition::default_parameters()`](../../pyro/node/graph.cu#L626) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:135](../../pyro/node/runtime.cu#L135) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:267](../../pyro/node/runtime.cu#L267) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:132](../../pyro/node/schema.cuh#L132) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:461](../../pyro/solver/forces.cu#L461) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -481,7 +481,7 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:135](../../pyro/node/runtime.cu#L135) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:267](../../pyro/node/runtime.cu#L267) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:133](../../pyro/node/schema.cuh#L133) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:461](../../pyro/solver/forces.cu#L461) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -496,7 +496,7 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:137](../../pyro/node/runtime.cu#L137) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:269](../../pyro/node/runtime.cu#L269) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:135](../../pyro/node/schema.cuh#L135) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:462](../../pyro/solver/forces.cu#L462) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -512,7 +512,7 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:137](../../pyro/node/runtime.cu#L137) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:269](../../pyro/node/runtime.cu#L269) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:137](../../pyro/node/schema.cuh#L137) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:462](../../pyro/solver/forces.cu#L462) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -521,7 +521,7 @@ struct alignas(16) Emitter {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/graph.cu:910](../../pyro/node/graph.cu#L910) | [`Definition::default_parameters()`](../../pyro/node/graph.cu#L626) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:132](../../pyro/node/runtime.cu#L132) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:264](../../pyro/node/runtime.cu#L264) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:138](../../pyro/node/schema.cuh#L138) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:314](../../pyro/solver/forces.cu#L314) | [`inject_get_emitter_mask()`](../../pyro/solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -529,7 +529,7 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:137](../../pyro/node/runtime.cu#L137) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:269](../../pyro/node/runtime.cu#L269) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:139](../../pyro/node/schema.cuh#L139) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L123) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:462](../../pyro/solver/forces.cu#L462) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -551,28 +551,28 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:553](../../pyro/node/runtime.cu#L553) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:685](../../pyro/node/runtime.cu#L685) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:275](../../pyro/solver/forces.cu#L275) | [`inject_get_emitter_mask()`](../../pyro/solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `num_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:554](../../pyro/node/runtime.cu#L554) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:686](../../pyro/node/runtime.cu#L686) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:275](../../pyro/solver/forces.cu#L275) | [`inject_get_emitter_mask()`](../../pyro/solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `start_forces`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:559](../../pyro/node/runtime.cu#L559) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:691](../../pyro/node/runtime.cu#L691) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:490](../../pyro/solver/forces.cu#L490) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `num_forces`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:694](../../pyro/node/runtime.cu#L694) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:490](../../pyro/solver/forces.cu#L490) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `divergence_rnd_scale`
@@ -650,7 +650,7 @@ struct alignas(16) Collider {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:87](../../editor/render/interop.cu#L87) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:99](../../pyro/node/runtime.cu#L99) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:231](../../pyro/node/runtime.cu#L231) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:430](../../pyro/solver/collision.cu#L430) | [`prepare_collision_process_collision_voxel()`](../../pyro/solver/collision.cu#L415) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [scene.cu:110](../../pyro/solver/scene.cu#L110) | [`sample_shape_particles_kernel()`](../../pyro/solver/scene.cu#L85) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -659,15 +659,15 @@ struct alignas(16) Collider {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:88](../../editor/render/interop.cu#L88) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:100](../../pyro/node/runtime.cu#L100) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1209](../../pyro/solver/particles.cu#L1209) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:232](../../pyro/node/runtime.cu#L232) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1205](../../pyro/solver/particles.cu#L1205) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `start_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:91](../../editor/render/interop.cu#L91) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:570](../../pyro/node/runtime.cu#L570) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:702](../../pyro/node/runtime.cu#L702) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:176](../../pyro/solver/collision.cu#L176) | [`workgroup_collision_get_collider_mask()`](../../pyro/solver/collision.cu#L165) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:359](../../pyro/solver/collision.cu#L359) | [`prepare_collision_get_collider_mask_closest()`](../../pyro/solver/collision.cu#L351) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene_device.cuh:436](../../pyro/solver/scene_device.cuh#L436) | [`collider_closest()`](../../pyro/solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
@@ -677,7 +677,7 @@ struct alignas(16) Collider {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:571](../../pyro/node/runtime.cu#L571) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:703](../../pyro/node/runtime.cu#L703) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:176](../../pyro/solver/collision.cu#L176) | [`workgroup_collision_get_collider_mask()`](../../pyro/solver/collision.cu#L165) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:363](../../pyro/solver/collision.cu#L363) | [`prepare_collision_get_collider_mask_closest()`](../../pyro/solver/collision.cu#L351) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene_device.cuh:438](../../pyro/solver/scene_device.cuh#L438) | [`collider_closest()`](../../pyro/solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -687,8 +687,8 @@ struct alignas(16) Collider {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:96](../../pyro/node/runtime.cu#L96) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1206](../../pyro/solver/particles.cu#L1206) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:228](../../pyro/node/runtime.cu#L228) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1202](../../pyro/solver/particles.cu#L1202) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:109](../../pyro/solver/scene.cu#L109) | [`sample_shape_particles_kernel()`](../../pyro/solver/scene.cu#L85) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `flags`
@@ -697,10 +697,10 @@ Bit 3 enables shape-particle contact feedback, bit 4 enables volume collision, a
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:101](../../pyro/node/runtime.cu#L101) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:233](../../pyro/node/runtime.cu#L233) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:214](../../pyro/solver/collision.cu#L214) | [`workgroup_collision_min_dist_to_colliders()`](../../pyro/solver/collision.cu#L198) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:425](../../pyro/solver/collision.cu#L425) | [`prepare_collision_process_collision_voxel()`](../../pyro/solver/collision.cu#L415) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1206](../../pyro/solver/particles.cu#L1206) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1140) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1202](../../pyro/solver/particles.cu#L1202) | [`update_particles_kernel()`](../../pyro/solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [scene.cu:112](../../pyro/solver/scene.cu#L112) | [`sample_shape_particles_kernel()`](../../pyro/solver/scene.cu#L85) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `SceneQueries`
@@ -725,8 +725,8 @@ Ordered shape instructions for the current query context.
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:276](../../pyro/solver/forces.cu#L276) | [`inject_get_emitter_mask()`](../../pyro/solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:323](../../pyro/solver/forces.cu#L323) | [`inject_get_emitter_velocity()`](../../pyro/solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:637](../../pyro/solver/forces.cu#L637) | [`Forces::apply_sources()`](../../pyro/solver/forces.cu#L628) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1115](../../pyro/solver/particles.cu#L1115) | [`particle_mask()`](../../pyro/solver/particles.cu#L1113) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1855](../../pyro/solver/particles.cu#L1855) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1111](../../pyro/solver/particles.cu#L1111) | [`particle_mask()`](../../pyro/solver/particles.cu#L1109) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1817](../../pyro/solver/particles.cu#L1817) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene_device.cuh:196](../../pyro/solver/scene_device.cuh#L196) | [`distance_force_mask()`](../../pyro/solver/scene_device.cuh#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene_device.cuh:478](../../pyro/solver/scene_device.cuh#L478) | [`collider_gradient()`](../../pyro/solver/scene_device.cuh#L476) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
@@ -737,7 +737,7 @@ Descriptors referenced by the current force range.
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:638](../../pyro/solver/forces.cu#L638) | [`Forces::apply_sources()`](../../pyro/solver/forces.cu#L628) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1856](../../pyro/solver/particles.cu#L1856) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1818](../../pyro/solver/particles.cu#L1818) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene_device.cuh:293](../../pyro/solver/scene_device.cuh#L293) | [`evaluate_force()`](../../pyro/solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles`
@@ -747,7 +747,7 @@ Descriptors backing particle-derived shapes.
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:639](../../pyro/solver/forces.cu#L639) | [`Forces::apply_sources()`](../../pyro/solver/forces.cu#L628) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1857](../../pyro/solver/particles.cu#L1857) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1819](../../pyro/solver/particles.cu#L1819) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene_device.cuh:122](../../pyro/solver/scene_device.cuh#L122) | [`evaluate_shape_distance()`](../../pyro/solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | [scene.cu:88](../../pyro/solver/scene.cu#L88) | [`sample_shape_particles_kernel()`](../../pyro/solver/scene.cu#L85) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:135](../../pyro/solver/scene.cu#L135) | [`Scene::sample_shape_particles()`](../../pyro/solver/scene.cu#L127) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
@@ -761,7 +761,7 @@ Simulation time supplied to animated scene queries.
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:314](../../pyro/solver/forces.cu#L314) | [`inject_get_emitter_mask()`](../../pyro/solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:423](../../pyro/solver/forces.cu#L423) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:642](../../pyro/solver/forces.cu#L642) | [`Forces::apply_sources()`](../../pyro/solver/forces.cu#L628) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1858](../../pyro/solver/particles.cu#L1858) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1820](../../pyro/solver/particles.cu#L1820) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/scene_device.cuh:175](../../pyro/solver/scene_device.cuh#L175) | [`evaluate_shape_distance()`](../../pyro/solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:136](../../pyro/solver/scene.cu#L136) | [`Scene::sample_shape_particles()`](../../pyro/solver/scene.cu#L127) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
@@ -784,21 +784,21 @@ struct alignas(16) ShapeParticleFeedback {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:682](../../pyro/node/runtime.cu#L682) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:814](../../pyro/node/runtime.cu#L814) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | [scene.cu:94](../../pyro/solver/scene.cu#L94) | [`sample_shape_particles_kernel()`](../../pyro/solver/scene.cu#L85) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `collision`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:679](../../pyro/node/runtime.cu#L679) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:811](../../pyro/node/runtime.cu#L811) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:94](../../pyro/solver/scene.cu#L94) | [`sample_shape_particles_kernel()`](../../pyro/solver/scene.cu#L85) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `normal`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:681](../../pyro/node/runtime.cu#L681) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:813](../../pyro/node/runtime.cu#L813) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:94](../../pyro/solver/scene.cu#L94) | [`sample_shape_particles_kernel()`](../../pyro/solver/scene.cu#L85) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `unused0`
@@ -811,7 +811,7 @@ struct alignas(16) ShapeParticleFeedback {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:680](../../pyro/node/runtime.cu#L680) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:812](../../pyro/node/runtime.cu#L812) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | [scene.cu:94](../../pyro/solver/scene.cu#L94) | [`sample_shape_particles_kernel()`](../../pyro/solver/scene.cu#L85) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 
 ### `unused1`
@@ -870,7 +870,7 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:77](../../editor/render/interop.cu#L77) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:549](../../pyro/node/runtime.cu#L549) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:681](../../pyro/node/runtime.cu#L681) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:635](../../pyro/solver/forces.cu#L635) | [`Forces::apply_sources()`](../../pyro/solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emitter_count`
@@ -878,7 +878,7 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:75](../../editor/render/interop.cu#L75) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:70](../../pyro/node/runtime.cu#L70) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:67](../../pyro/node/runtime.cu#L67) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:635](../../pyro/solver/forces.cu#L635) | [`Forces::apply_sources()`](../../pyro/solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `colliders`
@@ -886,9 +886,9 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:85](../../editor/render/interop.cu#L85) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:566](../../pyro/node/runtime.cu#L566) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:698](../../pyro/node/runtime.cu#L698) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:621](../../pyro/solver/collision.cu#L621) | [`Collision::prepare()`](../../pyro/solver/collision.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1925](../../pyro/solver/particles.cu#L1925) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1887](../../pyro/solver/particles.cu#L1887) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [scene.cu:139](../../pyro/solver/scene.cu#L139) | [`Scene::sample_shape_particles()`](../../pyro/solver/scene.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `collider_count`
@@ -896,9 +896,9 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:76](../../editor/render/interop.cu#L76) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:70](../../pyro/node/runtime.cu#L70) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:67](../../pyro/node/runtime.cu#L67) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:615](../../pyro/solver/collision.cu#L615) | [`Collision::prepare()`](../../pyro/solver/collision.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1926](../../pyro/solver/particles.cu#L1926) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1888](../../pyro/solver/particles.cu#L1888) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:140](../../pyro/solver/scene.cu#L140) | [`Scene::sample_shape_particles()`](../../pyro/solver/scene.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emission_shapes`
@@ -906,8 +906,8 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:67](../../editor/render/interop.cu#L67) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:212](../../pyro/node/runtime.cu#L212) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:771](../../pyro/node/runtime.cu#L771) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:344](../../pyro/node/runtime.cu#L344) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:159](../../pyro/node/runtime.cu#L159) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:45](../../pyro/solver/scene.cu#L45) | [`Scene::upload()`](../../pyro/solver/scene.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `collision_shapes`
@@ -915,16 +915,16 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:68](../../editor/render/interop.cu#L68) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:213](../../pyro/node/runtime.cu#L213) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:772](../../pyro/node/runtime.cu#L772) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:345](../../pyro/node/runtime.cu#L345) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:160](../../pyro/node/runtime.cu#L160) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:46](../../pyro/solver/scene.cu#L46) | [`Scene::upload()`](../../pyro/solver/scene.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `mask_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:596](../../pyro/node/runtime.cu#L596) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:773](../../pyro/node/runtime.cu#L773) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:728](../../pyro/node/runtime.cu#L728) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:161](../../pyro/node/runtime.cu#L161) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:47](../../pyro/solver/scene.cu#L47) | [`Scene::upload()`](../../pyro/solver/scene.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `forces`
@@ -932,15 +932,15 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:70](../../editor/render/interop.cu#L70) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:393](../../pyro/node/runtime.cu#L393) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:525](../../pyro/node/runtime.cu#L525) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [scene.cu:48](../../pyro/solver/scene.cu#L48) | [`Scene::upload()`](../../pyro/solver/scene.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particle_forces`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:394](../../pyro/node/runtime.cu#L394) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1920](../../pyro/solver/particles.cu#L1920) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:526](../../pyro/node/runtime.cu#L526) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1882](../../pyro/solver/particles.cu#L1882) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:49](../../pyro/solver/scene.cu#L49) | [`Scene::upload()`](../../pyro/solver/scene.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles`
@@ -948,7 +948,7 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/render/interop.cu:69](../../editor/render/interop.cu#L69) | [`Interop::publish()`](../../editor/render/interop.cu#L62) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:184](../../pyro/node/runtime.cu#L184) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:316](../../pyro/node/runtime.cu#L316) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:50](../../pyro/solver/scene.cu#L50) | [`Scene::upload()`](../../pyro/solver/scene.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `emission_storage`
@@ -956,7 +956,7 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:637](../../pyro/solver/forces.cu#L637) | [`Forces::apply_sources()`](../../pyro/solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1855](../../pyro/solver/particles.cu#L1855) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1817](../../pyro/solver/particles.cu#L1817) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:14](../../pyro/solver/scene.cu#L14) | [`Scene::Scene()`](../../pyro/solver/scene.cu#L13) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:45](../../pyro/solver/scene.cu#L45) | [`Scene::upload()`](../../pyro/solver/scene.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -965,7 +965,7 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:616](../../pyro/solver/collision.cu#L616) | [`Collision::prepare()`](../../pyro/solver/collision.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1924](../../pyro/solver/particles.cu#L1924) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1886](../../pyro/solver/particles.cu#L1886) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:15](../../pyro/solver/scene.cu#L15) | [`Scene::Scene()`](../../pyro/solver/scene.cu#L13) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:46](../../pyro/solver/scene.cu#L46) | [`Scene::upload()`](../../pyro/solver/scene.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:138](../../pyro/solver/scene.cu#L138) | [`Scene::sample_shape_particles()`](../../pyro/solver/scene.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -983,7 +983,7 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:638](../../pyro/solver/forces.cu#L638) | [`Forces::apply_sources()`](../../pyro/solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1856](../../pyro/solver/particles.cu#L1856) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1818](../../pyro/solver/particles.cu#L1818) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:17](../../pyro/solver/scene.cu#L17) | [`Scene::Scene()`](../../pyro/solver/scene.cu#L13) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:48](../../pyro/solver/scene.cu#L48) | [`Scene::upload()`](../../pyro/solver/scene.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -991,7 +991,7 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1929](../../pyro/solver/particles.cu#L1929) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1891](../../pyro/solver/particles.cu#L1891) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:18](../../pyro/solver/scene.cu#L18) | [`Scene::Scene()`](../../pyro/solver/scene.cu#L13) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:49](../../pyro/solver/scene.cu#L49) | [`Scene::upload()`](../../pyro/solver/scene.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -1002,7 +1002,7 @@ private:
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/collision.cu:617](../../pyro/solver/collision.cu#L617) | [`Collision::prepare()`](../../pyro/solver/collision.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/forces.cu:639](../../pyro/solver/forces.cu#L639) | [`Forces::apply_sources()`](../../pyro/solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/output.cu:610](../../pyro/solver/output.cu#L610) | [`ScalarOutput::finalize()`](../../pyro/solver/output.cu#L603) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1857](../../pyro/solver/particles.cu#L1857) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1819](../../pyro/solver/particles.cu#L1819) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:19](../../pyro/solver/scene.cu#L19) | [`Scene::Scene()`](../../pyro/solver/scene.cu#L13) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:50](../../pyro/solver/scene.cu#L50) | [`Scene::upload()`](../../pyro/solver/scene.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:135](../../pyro/solver/scene.cu#L135) | [`Scene::sample_shape_particles()`](../../pyro/solver/scene.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -1020,8 +1020,8 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/output.cu:608](../../pyro/solver/output.cu#L608) | [`ScalarOutput::finalize()`](../../pyro/solver/output.cu#L603) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1795](../../pyro/solver/particles.cu#L1795) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1785) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1879](../../pyro/solver/particles.cu#L1879) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1798) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1757](../../pyro/solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../pyro/solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/particles.cu:1841](../../pyro/solver/particles.cu#L1841) | [`Particles::advance()`](../../pyro/solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [scene.cu:58](../../pyro/solver/scene.cu#L58) | [`Scene::upload_curves()`](../../pyro/solver/scene.cu#L53) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `pool`
@@ -1132,8 +1132,8 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:669](../../pyro/node/runtime.cu#L669) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:774](../../pyro/node/runtime.cu#L774) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:801](../../pyro/node/runtime.cu#L801) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:162](../../pyro/node/runtime.cu#L162) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Scene::upload() / upload`
 
@@ -1145,7 +1145,7 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:641](../../pyro/node/runtime.cu#L641) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:773](../../pyro/node/runtime.cu#L773) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [scene.cu:34](../../pyro/solver/scene.cu#L34) | [`Scene::Scene()`](../../pyro/solver/scene.cu#L13) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `sample_shape_particles_kernel()`
@@ -1158,4 +1158,4 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:672](../../pyro/node/runtime.cu#L672) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:804](../../pyro/node/runtime.cu#L804) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |

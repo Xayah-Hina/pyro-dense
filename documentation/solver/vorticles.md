@@ -125,7 +125,7 @@ struct VorticleConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:427](../../pyro/node/runtime.cu#L427) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:559](../../pyro/node/runtime.cu#L559) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:127](../../pyro/solver/vorticles.cu#L127) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 | [vorticles.cu:290](../../pyro/solver/vorticles.cu#L290) | [`inject_vorticles()`](../../pyro/solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -133,77 +133,77 @@ struct VorticleConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:428](../../pyro/node/runtime.cu#L428) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:560](../../pyro/node/runtime.cu#L560) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:350](../../pyro/solver/vorticles.cu#L350) | [`Vorticles::update()`](../../pyro/solver/vorticles.cu#L350) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `min_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:430](../../pyro/node/runtime.cu#L430) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:70](../../pyro/solver/vorticles.cu#L70) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `max_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:430](../../pyro/node/runtime.cu#L430) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:70](../../pyro/solver/vorticles.cu#L70) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `ramp`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:430](../../pyro/node/runtime.cu#L430) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:324](../../pyro/solver/vorticles.cu#L324) | [`inject_vorticles()`](../../pyro/solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `min_velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:430](../../pyro/node/runtime.cu#L430) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:227](../../pyro/solver/vorticles.cu#L227) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `max_velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:430](../../pyro/node/runtime.cu#L430) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:227](../../pyro/solver/vorticles.cu#L227) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `min_push_velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:430](../../pyro/node/runtime.cu#L430) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:228](../../pyro/solver/vorticles.cu#L228) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `max_push_velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:430](../../pyro/node/runtime.cu#L430) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:228](../../pyro/solver/vorticles.cu#L228) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `min_life`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:430](../../pyro/node/runtime.cu#L430) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:230](../../pyro/solver/vorticles.cu#L230) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `max_life`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:430](../../pyro/node/runtime.cu#L430) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:230](../../pyro/solver/vorticles.cu#L230) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `advection`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:430](../../pyro/node/runtime.cu#L430) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:232](../../pyro/solver/vorticles.cu#L232) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `damping`
@@ -212,7 +212,7 @@ Controls how strongly the current rotation axis is retained when following local
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:430](../../pyro/node/runtime.cu#L430) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:252](../../pyro/solver/vorticles.cu#L252) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `spawn_position_type`
@@ -221,7 +221,7 @@ Selects the domain (0), box (1), sphere (2), line (3), or spiral (4).
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:435](../../pyro/node/runtime.cu#L435) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:567](../../pyro/node/runtime.cu#L567) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:62](../../pyro/solver/vorticles.cu#L62) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `param0`
@@ -230,7 +230,7 @@ Box X half-extent, sphere radius, line length, or spiral starting radius.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:452](../../pyro/node/runtime.cu#L452) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×5 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:584](../../pyro/node/runtime.cu#L584) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×5 |
 | [vorticles.cu:97](../../pyro/solver/vorticles.cu#L97) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `param1`
@@ -239,7 +239,7 @@ Box Y half-extent or spiral turns.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:452](../../pyro/node/runtime.cu#L452) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:584](../../pyro/node/runtime.cu#L584) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 | [vorticles.cu:97](../../pyro/solver/vorticles.cu#L97) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `param2`
@@ -248,7 +248,7 @@ Box Z half-extent or spiral height.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:452](../../pyro/node/runtime.cu#L452) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:584](../../pyro/node/runtime.cu#L584) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 | [vorticles.cu:97](../../pyro/solver/vorticles.cu#L97) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `param3`
@@ -257,84 +257,84 @@ Fractional radial shrink across the spiral.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:452](../../pyro/node/runtime.cu#L452) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:584](../../pyro/node/runtime.cu#L584) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [vorticles.cu:160](../../pyro/solver/vorticles.cu#L160) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `position`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:444](../../pyro/node/runtime.cu#L444) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:576](../../pyro/node/runtime.cu#L576) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:103](../../pyro/solver/vorticles.cu#L103) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `rotation`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:447](../../pyro/node/runtime.cu#L447) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:579](../../pyro/node/runtime.cu#L579) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:103](../../pyro/solver/vorticles.cu#L103) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `surface`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:439](../../pyro/node/runtime.cu#L439) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:571](../../pyro/node/runtime.cu#L571) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:79](../../pyro/solver/vorticles.cu#L79) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `spawn_rotation_type`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:436](../../pyro/node/runtime.cu#L436) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:568](../../pyro/node/runtime.cu#L568) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:193](../../pyro/solver/vorticles.cu#L193) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `spawn_rotation_axis`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:437](../../pyro/node/runtime.cu#L437) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:569](../../pyro/node/runtime.cu#L569) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:214](../../pyro/solver/vorticles.cu#L214) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `orientation_const`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:449](../../pyro/node/runtime.cu#L449) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:581](../../pyro/node/runtime.cu#L581) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:195](../../pyro/solver/vorticles.cu#L195) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `invert_rotation_axis`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:440](../../pyro/node/runtime.cu#L440) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:572](../../pyro/node/runtime.cu#L572) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:219](../../pyro/solver/vorticles.cu#L219) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `randomize_rotation_axis`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:441](../../pyro/node/runtime.cu#L441) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:573](../../pyro/node/runtime.cu#L573) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:220](../../pyro/solver/vorticles.cu#L220) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `randomize_position`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:451](../../pyro/node/runtime.cu#L451) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:583](../../pyro/node/runtime.cu#L583) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:98](../../pyro/solver/vorticles.cu#L98) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×16 |
 
 ### `randomize_orientation`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:430](../../pyro/node/runtime.cu#L430) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:562](../../pyro/node/runtime.cu#L562) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:222](../../pyro/solver/vorticles.cu#L222) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `size_spreading`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:438](../../pyro/node/runtime.cu#L438) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:570](../../pyro/node/runtime.cu#L570) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:134](../../pyro/solver/vorticles.cu#L134) | [`update_vorticles()`](../../pyro/solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ## `Vorticles`
@@ -358,21 +358,21 @@ struct Vorticles {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:423](../../pyro/node/runtime.cu#L423) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:555](../../pyro/node/runtime.cu#L555) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:345](../../pyro/solver/vorticles.cu#L345) | [`Vorticles::Vorticles()`](../../pyro/solver/vorticles.cu#L344) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `enabled`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:416](../../pyro/node/runtime.cu#L416) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:548](../../pyro/node/runtime.cu#L548) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/solver.cu:69](../../pyro/solver/solver.cu#L69) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `config`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:425](../../pyro/node/runtime.cu#L425) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:557](../../pyro/node/runtime.cu#L557) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:350](../../pyro/solver/vorticles.cu#L350) | [`Vorticles::update()`](../../pyro/solver/vorticles.cu#L350) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [vorticles.cu:353](../../pyro/solver/vorticles.cu#L353) | [`Vorticles::inject()`](../../pyro/solver/vorticles.cu#L351) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -450,7 +450,7 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:421](../../pyro/node/runtime.cu#L421) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:553](../../pyro/node/runtime.cu#L553) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Vorticles::reset()`
 

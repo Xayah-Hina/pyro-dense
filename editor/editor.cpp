@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-15
+ * Last Update: 2026-11-26
  */
 
 module;
@@ -23,6 +23,12 @@ import editor.project;
 import editor.layout;
 extern "C++" IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM, LPARAM);
 namespace editor {
+    namespace {
+        constexpr float default_window_width            = 2640.f;
+        constexpr float default_window_aspect_ratio     = 2.2f;
+        constexpr float default_window_work_area_margin = 100.f;
+    }
+
     struct Editor {
         HWND window{};
         Project project;
@@ -43,10 +49,10 @@ namespace editor {
         unsigned int width{};
         unsigned int height{};
         float dpi{1};
-        float yaw{.22f};
-        float pitch{.13f};
-        float lens{.325f};
-        float distance{3.6f};
+        float yaw{node::default_camera_yaw};
+        float pitch{node::default_camera_pitch};
+        float lens{node::default_camera_lens};
+        float distance{node::default_camera_distance};
         float domain_scale{3};
         POINT mouse{};
         ~Editor() {
@@ -190,9 +196,10 @@ namespace editor {
         RegisterClassExW(&window_class);
         RECT work{};
         SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
-        float window_width = std::min({2640 * app.dpi, (work.right - work.left) - 100 * app.dpi, ((work.bottom - work.top) - 100 * app.dpi) * 2.2f});
+        float margin       = default_window_work_area_margin * app.dpi;
+        float window_width = std::min({default_window_width * app.dpi, (work.right - work.left) - margin, ((work.bottom - work.top) - margin) * default_window_aspect_ratio});
         app.width          = static_cast<unsigned int>(std::round(window_width));
-        app.height         = static_cast<unsigned int>(std::round(window_width / 2.2f));
+        app.height         = static_cast<unsigned int>(std::round(window_width / default_window_aspect_ratio));
         app.window         = CreateWindowExW(WS_EX_APPWINDOW, window_class.lpszClassName, L"Pyro | Default Smoke", WS_POPUP | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX, (work.left + work.right - app.width) / 2, (work.top + work.bottom - app.height) / 2, app.width, app.height, nullptr, nullptr, instance, &app);
         if (!app.project.path.empty()) SetWindowTextW(app.window, (L"Pyro | " + app.project.path.filename().wstring()).c_str());
         BOOL dark = true;
@@ -221,7 +228,7 @@ namespace editor {
         constexpr auto frame_period = std::chrono::nanoseconds(16666667);
         auto previous = std::chrono::steady_clock::now(), next_frame = previous, next_statistics = previous + std::chrono::milliseconds(250);
         auto next_stage_sample = previous + std::chrono::milliseconds(250);
-        ViewportStatistics statistics;
+        ViewportStatistics statistics{.domain = app.runtime->domain};
         double accumulator               = 0;
         std::uint64_t attempted_topology = 0, attempted_simulation = 0, attempted_rendering = 0;
         std::optional<unsigned int> rendered_frame;
@@ -364,9 +371,8 @@ namespace editor {
                     bool reset = rebuild || app.runtime->reset_revision != app.project.graph.reset_revision;
                     if (structure_changed || reset) {
                         auto plan = app.project.graph.compile();
-                        node::Evaluation values;
-                        values.evaluate(app.project.graph, plan, 0);
-                        reset |= node::Domain::from_graph(app.project.graph, plan, values) != app.runtime->domain || app.project.graph.nodes[plan.simulation].id != app.runtime->simulation_id;
+                        node::Evaluation values{app.project.graph, plan, 0.0, false};
+                        reset |= node::Domain{app.project.graph, plan, values} != app.runtime->domain || app.project.graph.nodes[plan.simulation].id != app.runtime->simulation_id;
                     }
                     if (reset) {
                         viewport.wait();
@@ -393,7 +399,7 @@ namespace editor {
                         next_frame          = begin + frame_period;
                         samples.clear();
                         accumulator       = 0;
-                        statistics        = {};
+                        statistics        = ViewportStatistics{.domain = app.runtime->domain};
                         next_stage_sample = begin + std::chrono::milliseconds(250);
                     }
                     app.graph_error.clear();

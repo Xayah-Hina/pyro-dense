@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-26
  */
 
 module;
@@ -9,6 +9,10 @@ export module render.output;
 import std;
 import vulkan;
 import render.renderer;
+namespace render {
+    inline constexpr bool default_image_linear_output = false;
+}
+
 export namespace render {
     struct ImageWriter {
         Renderer& renderer;
@@ -24,6 +28,6 @@ export namespace render {
         ImageWriter(const ImageWriter&)            = delete;
         ImageWriter& operator=(const ImageWriter&) = delete;
         ~ImageWriter();
-        void write(unsigned int frame_index, const std::filesystem::path& path, bool linear = false);
+        void write(unsigned int frame_index, const std::filesystem::path& path, bool linear = default_image_linear_output);
     };
 }

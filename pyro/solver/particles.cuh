@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 #ifndef PYRO_PARTICLES_CUH
@@ -8,6 +8,9 @@
 #include "scene.cuh"
 #include <cstdint>
 namespace pyro {
+    inline constexpr int default_particle_trail_group   = 1;
+    inline constexpr int default_particle_trail_folding = 1;
+
     // ============================================================================
     // Packed Particle and Emitter Records
     // ============================================================================
@@ -82,7 +85,7 @@ namespace pyro {
     // Particle Spawn Configuration
     // ============================================================================
     struct ParticleSpawnConfig {
-        int part_trail_group{1};
+        int part_trail_group{default_particle_trail_group};
         int num_shapes{};
         int start_shapes{};
         float3 min_bounds{};
@@ -201,8 +204,8 @@ namespace pyro {
     struct ParticleDynamicsConfig {
         float part_trail_inertia{};
         float part_trail_inverted_ramp{};
-        int part_trail_group{1};
-        int part_trail_folding{1};
+        int part_trail_group{default_particle_trail_group};
+        int part_trail_folding{default_particle_trail_folding};
         float part_trail_sphere_radius{};
         float part_trail_sphere_stretch{};
         float3 min_bounds{};
@@ -232,23 +235,23 @@ namespace pyro {
     // Compaction and Volume Injection Parameters
     // ============================================================================
     struct ParticleCompactionParameters {
-        SimulationParticle* particles{};
-        unsigned int* indices{};
-        unsigned int* counters{};
-        unsigned int capacity{};
-        unsigned int start{};
-        unsigned int pool_size{};
-        unsigned int group_size{1};
+        SimulationParticle* particles;
+        unsigned int* indices;
+        unsigned int* counters;
+        unsigned int capacity;
+        unsigned int start;
+        unsigned int pool_size;
+        unsigned int group_size;
     };
     struct ParticleInjectionParameters {
-        const SimulationParticle* particles{};
-        const ParticleEmitter* emitters{};
-        unsigned int* accumulation{};
-        unsigned int count{};
-        float3 minimum{};
-        float3 maximum{};
-        int3 size{};
-        bool colored_smoke{};
+        const SimulationParticle* particles;
+        const ParticleEmitter* emitters;
+        unsigned int* accumulation;
+        unsigned int count;
+        float3 minimum;
+        float3 maximum;
+        int3 size;
+        bool colored_smoke;
         Field<Format::float1> curves;
     };
 
@@ -257,24 +260,19 @@ namespace pyro {
     // ============================================================================
     struct ParticleSource {
         ParticleSpawnConfig spawn;
-        ParticleEmitter physics{};
-        float rate{};
-        float burst_size{};
-        bool active{};
-        bool burst{};
+        ParticleEmitter physics;
+        float rate;
+        float burst_size;
+        bool active;
+        bool burst;
+        explicit ParticleSource(const ParticleSpawnConfig& spawn, const ParticleEmitter& physics, float rate, float burst_size, bool active, bool burst)
+            : spawn(spawn), physics(physics), rate(rate), burst_size(burst_size), active(active), burst(burst) {}
     };
     struct ParticleSourceState {
         double fraction{};
         bool burst{};
     };
     struct Particles {
-    private:
-        static void spawn_particles(const ParticleSpawnParameters& params, ::cuda::stream_ref stream);
-        static void update_particles(const ParticleDynamicsParameters& params, ::cuda::stream_ref stream);
-        static void compact_particles(const ParticleCompactionParameters& params, ::cuda::stream_ref stream);
-        static void inject_particles(const ParticleInjectionParameters& params, Grid& grid, bool fast_upscaler, ::cuda::stream_ref stream);
-
-    public:
         std::vector<ParticleSource> sources;
         std::vector<ParticleSourceState> source_states;
         ParticleDynamicsConfig dynamics;
@@ -312,6 +310,11 @@ namespace pyro {
         ::cuda::device_memory_pool& pool;
         ::cuda::stream_ref stream;
         FieldStorage gradient_storage;
+
+        static void spawn_particles(const ParticleSpawnParameters& params, ::cuda::stream_ref stream);
+        static void update_particles(const ParticleDynamicsParameters& params, ::cuda::stream_ref stream);
+        static void compact_particles(const ParticleCompactionParameters& params, ::cuda::stream_ref stream);
+        static void inject_particles(const ParticleInjectionParameters& params, Grid& grid, bool fast_upscaler, ::cuda::stream_ref stream);
     };
 }
 #endif

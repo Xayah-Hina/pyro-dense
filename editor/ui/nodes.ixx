@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-26
  */
 
 module;
@@ -11,6 +11,8 @@ import std;
 import editor.project;
 import editor.layout;
 export namespace editor {
+    inline constexpr int default_node_zoom_level = 1;
+
     struct Arrangement {
         std::map<std::uint64_t, Rectangle> nodes;
         std::array<Rectangle, 6> sections{};
@@ -19,7 +21,7 @@ export namespace editor {
     struct NodeEditor {
         std::vector<std::uint64_t> selection;
         ImVec2 pan{};
-        int zoom_level{1};
+        int zoom_level{default_node_zoom_level};
         ImVec2 view_size{};
         float view_dpi{};
         bool focus_requested{true};
@@ -38,12 +40,11 @@ export namespace editor {
         std::string error;
         Arrangement arrangement;
 
+        void draw(Project& project, const Rectangle& rectangle, float dpi, ImFont* heading_font, const std::string& execution_error);
+
     private:
         static float node_height(const node::Node& item);
         static float input_offset(const node::Node& item, node::Port port, std::string_view key);
         void arrange(const node::Graph& graph);
-
-    public:
-        void draw(Project& project, const Rectangle& rectangle, float dpi, ImFont* heading_font, const std::string& execution_error);
     };
 }

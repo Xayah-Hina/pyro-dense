@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 #ifndef PYRO_GRID_CUH
@@ -76,7 +76,7 @@ namespace pyro {
         Field<Format::half4> vorticity_coarse;
         Field<Format::word_uint> collision_groups;
         Field<Format::word_uint> collision_tiles;
-        Grid(int3 size, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool, int upscale = 1);
+        Grid(int3 size, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool, int upscale);
         Grid(const Grid&)            = delete;
         Grid& operator=(const Grid&) = delete;
         void reset(::cuda::stream_ref stream);

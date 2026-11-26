@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-06
- * Last Update: 2026-11-15
+ * Last Update: 2026-11-26
  */
 
 #ifndef PYRO_NODE_RUNTIME_CUH
@@ -40,8 +40,8 @@ namespace node {
         // ============================================================================
         Plan plan;
         Evaluation values;
-        std::uint64_t simulation_id{};
-        std::uint64_t reset_revision{};
+        std::uint64_t simulation_id;
+        std::uint64_t reset_revision;
         std::uint64_t simulation_revision{};
         std::uint64_t render_revision{};
 
@@ -49,7 +49,7 @@ namespace node {
         // Simulation State
         // ============================================================================
         Domain domain;
-        std::array<double, 3> previous_position{};
+        std::array<double, 3> previous_position;
         bool moving_domain{};
         double timeline_time{};
         double simulation_time{};
@@ -96,6 +96,9 @@ namespace node {
         void refresh(const Graph& graph);
         void advance(const Graph& graph, unsigned int steps, bool profile_stages = false);
         void collect();
+
+    private:
+        void update_scene(const Graph& graph, bool topology_changed, bool advance_inputs);
     };
 }
 #endif

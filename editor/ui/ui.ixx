@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-15
+ * Last Update: 2026-11-26
  */
 
 module;
@@ -15,6 +15,8 @@ import editor.project;
 import editor.layout;
 import editor.details;
 export namespace editor {
+    inline constexpr bool default_performance_details = true;
+
     struct ViewportStatistics {
         node::Domain domain;
         int frame{};
@@ -35,11 +37,11 @@ export namespace editor {
         ImFont* body{};
         ImFont* title{};
         ImFont* brand{};
-        float dpi{1};
+        float dpi;
         NodeEditor nodes;
         Inspector inspector;
         Layout layout;
-        bool performance_details{true};
+        bool performance_details{default_performance_details};
         bool new_requested{}, open_requested{}, save_requested{}, save_as_requested{}, reset_requested{}, step_requested{};
         Ui(render::Renderer& renderer, Presentation& viewport, void* window, float scale);
         Ui(const Ui&)            = delete;

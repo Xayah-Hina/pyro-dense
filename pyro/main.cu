@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-06
- * Last Update: 2026-11-06
+ * Last Update: 2026-11-26
  */
 
 #include <chrono>
@@ -11,6 +11,11 @@
 #include <runtime.cuh>
 #include <stdexcept>
 #include <string_view>
+
+namespace {
+    constexpr unsigned int default_frames = 1200;
+}
+
 int main(int argc, char** argv) {
     try {
         // ============================================================================
@@ -18,11 +23,11 @@ int main(int argc, char** argv) {
         // ============================================================================
         std::filesystem::path scene = PYRO_DEFAULT_PROJECT;
         std::filesystem::path output;
-        unsigned int frames = 1200;
+        unsigned int frames = default_frames;
         for (int i = 1; i < argc; ++i) {
             std::string_view option(argv[i]);
             if (option == "--help") {
-                std::cout << "pyro_sim --scene file.pyro --frames 1200\n"
+                std::cout << "pyro_sim --scene file.pyro --frames " << default_frames << "\n"
                              "  --output DIRECTORY\n"
                              "Runs the node simulation without a renderer or window.\n"
                              "Output contains final native-format volume fields and state.txt.\n";

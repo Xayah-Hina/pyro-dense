@@ -22,8 +22,8 @@ Translation velocity, in meters per second, used to shift the sampling coordinat
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:160](../../pyro/node/runtime.cu#L160) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:779](../../pyro/node/runtime.cu#L779) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L705) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:292](../../pyro/node/runtime.cu#L292) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:167](../../pyro/node/runtime.cu#L167) | [`Runtime::advance()`](../../pyro/node/runtime.cu#L87) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:157](../../pyro/node/schema.cuh#L157) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:869](../../pyro/solver/advection.cu#L869) | [`advect_kernel()`](../../pyro/solver/advection.cu#L790) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [advection.cu:999](../../pyro/solver/advection.cu#L999) | [`Advection::apply()`](../../pyro/solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
@@ -34,7 +34,7 @@ Selects the scalar channel layout. Colored smoke uses `(smoke, red, green, blue)
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:85](../../pyro/node/runtime.cu#L85) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:217](../../pyro/node/runtime.cu#L217) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:158](../../pyro/node/schema.cuh#L158) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/solver/solver.cu:58](../../pyro/solver/solver.cu#L58) | [`Solver::advance()`](../../pyro/solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [advection.cu:769](../../pyro/solver/advection.cu#L769) | [`advect_texture()`](../../pyro/solver/advection.cu#L746) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |

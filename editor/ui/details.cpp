@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-26
  */
 
 module;
@@ -14,7 +14,8 @@ namespace editor {
     void CurveEditor::draw(node::Curve& curve, Project& project, float dpi, const char* label, bool normalized, node::Change impact, std::string_view identity, double cursor) {
         auto& graph       = project.graph;
         auto curve_id     = std::format("{}/{}", this->node_id, identity.empty() ? curve.name : identity);
-        auto default_view = std::array<double, 4>{0, -.1, normalized ? 1.0 : std::max(1.0, curve.keys.empty() ? 1.0 : curve.keys.back().position + .1), 1.1};
+        auto default_view = default_curve_view;
+        if (!normalized && !curve.keys.empty()) default_view[2] = std::max(default_curve_view[2], curve.keys.back().position + .1);
         if (!normalized && !curve.keys.empty()) {
             auto values     = std::ranges::minmax(curve.keys | std::views::transform([](const auto& key) { return key.value; }));
             double padding  = std::max(.1, (values.max - values.min) * .1);
@@ -110,7 +111,7 @@ namespace editor {
                 this->selected_curve_key = -1;
             } else {
                 auto p = position(mouse);
-                node::CurveKey key{{0, {-.1, 0}}, {0, {.1, 0}}, 2, p[1], p[0]};
+                node::CurveKey key{{node::default_curve_interpolation, {-.1, 0}}, {node::default_curve_interpolation, {.1, 0}}, node::default_curve_handle_mode, p[1], p[0]};
                 auto at                  = std::upper_bound(curve.keys.begin(), curve.keys.end(), key.position, [](double x, const auto& point) { return x < point.position; });
                 this->selected_curve_key = static_cast<int>(at - curve.keys.begin());
                 curve.keys.insert(at, key);
@@ -184,8 +185,8 @@ namespace editor {
                 }
                 if (ImGui::MenuItem("Reset Handle")) {
                     project.remember(impact);
-                    key.handle_mode        = 2;
-                    key.left.interpolation = key.right.interpolation = 0;
+                    key.handle_mode        = node::default_curve_handle_mode;
+                    key.left.interpolation = key.right.interpolation = node::default_curve_interpolation;
                     changed                                          = true;
                 }
                 if (ImGui::MenuItem("Delete")) {

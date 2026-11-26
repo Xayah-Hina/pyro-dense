@@ -78,7 +78,7 @@ Bit 0 enables velocity and divergence stores. Bit 1 enables scalar stores.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:179](../../pyro/node/runtime.cu#L179) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:311](../../pyro/node/runtime.cu#L311) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:645](../../pyro/solver/forces.cu#L645) | [`Forces::apply_sources()`](../../pyro/solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `buoyancy`
@@ -113,14 +113,14 @@ Bit 0 enables velocity and divergence stores. Bit 1 enables scalar stores.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:468](../../pyro/node/runtime.cu#L468) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:600](../../pyro/node/runtime.cu#L600) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:506](../../pyro/solver/forces.cu#L506) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `num_forces`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:471](../../pyro/node/runtime.cu#L471) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:603](../../pyro/node/runtime.cu#L603) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:505](../../pyro/solver/forces.cu#L505) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `force_tightness`
@@ -141,7 +141,7 @@ Bit 0 enables velocity and divergence stores. Bit 1 enables scalar stores.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:175](../../pyro/node/runtime.cu#L175) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:307](../../pyro/node/runtime.cu#L307) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:170](../../pyro/node/schema.cuh#L170) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:423](../../pyro/solver/forces.cu#L423) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
@@ -149,7 +149,7 @@ Bit 0 enables velocity and divergence stores. Bit 1 enables scalar stores.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:176](../../pyro/node/runtime.cu#L176) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:308](../../pyro/node/runtime.cu#L308) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/schema.cuh:171](../../pyro/node/schema.cuh#L171) | [`SceneCompiler::bind_parameters()`](../../pyro/node/schema.cuh#L152) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:422](../../pyro/solver/forces.cu#L422) | [`inject()`](../../pyro/solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
@@ -352,7 +352,7 @@ Offset used when sampling animated emitter divergence noise.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:165](../../pyro/node/runtime.cu#L165) | [`Runtime::apply()`](../../pyro/node/runtime.cu#L60) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [pyro/node/runtime.cu:297](../../pyro/node/runtime.cu#L297) | [`Runtime::update_scene()`](../../pyro/node/runtime.cu#L206) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:643](../../pyro/solver/forces.cu#L643) | [`Forces::apply_sources()`](../../pyro/solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `VorticityConfig`

@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-26
  */
 
 module;
@@ -12,134 +12,6 @@ import editor.project;
 namespace editor {
     constexpr std::array<std::string_view, 6> section_names{"Modulation", "Shapes", "Sources & Forces", "Simulation", "Volume Processing", "Rendering"};
     constexpr float node_width = 240, node_header_height = 52, node_row_height = 34, node_first_pin = node_header_height + node_row_height * .5f;
-    float NodeEditor::node_height(const node::Node& item) {
-        const auto& definition = node::Definition::for_kind(item.kind);
-        auto rows              = std::max(definition.inputs.size() + std::ranges::count_if(item.parameters, [](const auto& value) { return value.exposed; }), definition.outputs.size());
-        return node_header_height + node_row_height * std::max(1.f, static_cast<float>(rows)) + 8;
-    }
-    float NodeEditor::input_offset(const node::Node& item, node::Port port, std::string_view key) {
-        const auto& inputs = node::Definition::for_kind(item.kind).inputs;
-        std::size_t row    = 0;
-        if (key.empty()) row = static_cast<std::size_t>(std::ranges::find(inputs, port, &node::PortDefinition::port) - inputs.begin());
-        else {
-            row = inputs.size();
-            for (const auto& parameter : item.parameters) {
-                if (parameter.key == key) break;
-                if (parameter.exposed) ++row;
-            }
-        }
-        return node_first_pin + static_cast<float>(row) * node_row_height;
-    }
-    void NodeEditor::arrange(const node::Graph& graph) {
-        auto count = graph.nodes.size();
-        std::map<std::uint64_t, std::size_t> indices;
-        std::vector<std::vector<std::size_t>> inputs(count), outputs(count);
-        std::vector<std::size_t> indegree(count), order;
-        std::vector<int> stage(count), layer(count);
-        std::vector<float> heights(count);
-        std::set<std::pair<std::uint64_t, std::size_t>> ready;
-        for (std::size_t i = 0; i < count; ++i) {
-            const auto& item = graph.nodes[i];
-            indices.emplace(item.id, i);
-            const auto& definition = node::Definition::for_kind(item.kind);
-            auto payload           = item.kind == node::Kind::render ? node::Payload::render : definition.outputs.front().payload;
-            stage[i]               = payload == node::Payload::signal || payload == node::Payload::color || payload == node::Payload::gradient ? 0 : payload == node::Payload::shape ? 1 : payload == node::Payload::emitter || payload == node::Payload::collider || payload == node::Payload::force || payload == node::Payload::particles ? 2 : item.kind == node::Kind::simulation ? 3 : item.kind == node::Kind::output ? 4 : 5;
-            heights[i]             = node_height(item);
-        }
-        for (const auto& link : graph.links) {
-            auto source = indices.at(link.source), target = indices.at(link.target);
-            inputs[target].push_back(source);
-            outputs[source].push_back(target);
-            ++indegree[target];
-        }
-        for (std::size_t i = 0; i < count; ++i)
-            if (!indegree[i]) ready.emplace(graph.nodes[i].id, i);
-        while (!ready.empty()) {
-            auto i = ready.begin()->second;
-            ready.erase(ready.begin());
-            order.push_back(i);
-            for (auto target : outputs[i]) {
-                stage[target] = std::max(stage[target], stage[i]);
-                if (!--indegree[target]) ready.emplace(graph.nodes[target].id, target);
-            }
-        }
-        std::array<int, 6> columns{}, first{};
-        for (auto i : order) {
-            for (auto source : inputs[i])
-                if (stage[source] == stage[i]) layer[i] = std::max(layer[i], layer[source] + 1);
-            columns[stage[i]] = std::max(columns[stage[i]], layer[i] + 1);
-        }
-        for (int i = 1; i < 6; ++i) first[i] = first[i - 1] + columns[i - 1];
-        std::vector<std::vector<std::size_t>> ranks(static_cast<std::size_t>(first.back() + columns.back()));
-        for (auto i : order) ranks[static_cast<std::size_t>(first[stage[i]] + layer[i])].push_back(i);
-        std::vector<double> y(count), anchor(count), anchor_weight(count), offset(count);
-        for (auto& items : ranks) {
-            std::ranges::sort(items, [&](auto a, auto b) {
-                auto pa = this->arrangement.nodes.find(graph.nodes[a].id), pb = this->arrangement.nodes.find(graph.nodes[b].id);
-                bool known_a = pa != this->arrangement.nodes.end(), known_b = pb != this->arrangement.nodes.end();
-                if (known_a != known_b) return known_a;
-                if (known_a && pa->second.y != pb->second.y) return pa->second.y < pb->second.y;
-                return graph.nodes[a].id < graph.nodes[b].id;
-            });
-            double top = 0;
-            for (auto i : items) {
-                offset[i] = top;
-                top += heights[i] + 32;
-                auto previous    = this->arrangement.nodes.find(graph.nodes[i].id);
-                bool known       = previous != this->arrangement.nodes.end();
-                anchor[i]        = known ? previous->second.y - 80 : offset[i];
-                anchor_weight[i] = known ? 4.0 : .25;
-                y[i]             = anchor[i];
-            }
-        }
-        std::vector<std::vector<std::pair<std::size_t, double>>> neighbors(count);
-        for (const auto& link : graph.links) {
-            auto source = indices.at(link.source), target = indices.at(link.target);
-            double delta = node_first_pin + static_cast<double>(link.output) * node_row_height - input_offset(graph.nodes[target], link.port, link.parameter);
-            neighbors[source].emplace_back(target, -delta);
-            neighbors[target].emplace_back(source, delta);
-        }
-        for (auto& items : neighbors) std::ranges::sort(items, [&](const auto& a, const auto& b) { return std::pair(graph.nodes[a.first].id, a.second) < std::pair(graph.nodes[b.first].id, b.second); });
-        struct Block {
-            std::size_t begin, end;
-            double sum, weight;
-        };
-        std::vector<Block> blocks;
-        for (int pass = 0; pass < 8; ++pass)
-            for (std::size_t column = 0; column < ranks.size(); ++column) {
-                const auto& items = ranks[pass % 2 ? ranks.size() - 1 - column : column];
-                blocks.clear();
-                for (std::size_t j = 0; j < items.size(); ++j) {
-                    auto i     = items[j];
-                    double sum = anchor_weight[i] * anchor[i], weight = anchor_weight[i];
-                    for (const auto& [neighbor, delta] : neighbors[i]) {
-                        sum += y[neighbor] + delta;
-                        weight += 1;
-                    }
-                    blocks.push_back({j, j + 1, sum - weight * offset[i], weight});
-                    while (blocks.size() > 1) {
-                        auto& previous   = blocks[blocks.size() - 2];
-                        const auto& last = blocks.back();
-                        if (previous.sum / previous.weight <= last.sum / last.weight) break;
-                        previous.end = last.end;
-                        previous.sum += last.sum;
-                        previous.weight += last.weight;
-                        blocks.pop_back();
-                    }
-                }
-                for (const auto& block : blocks)
-                    for (auto j = block.begin; j < block.end; ++j) y[items[j]] = std::max(0.0, block.sum / block.weight) + offset[items[j]];
-            }
-        this->arrangement.nodes.clear();
-        float bottom = 80;
-        for (std::size_t i = 0; i < count; ++i) {
-            Rectangle bounds{24 + (first[stage[i]] + layer[i]) * (node_width + 100), 80 + static_cast<float>(y[i]), node_width, heights[i]};
-            bottom = std::max(bottom, bounds.y + bounds.height);
-            this->arrangement.nodes.emplace(graph.nodes[i].id, bounds);
-        }
-        for (int i = 0; i < 6; ++i) this->arrangement.sections[i] = {24 + first[i] * (node_width + 100), 24, columns[i] ? columns[i] * (node_width + 100) - 100 : 0, bottom - 24};
-        this->arrangement.topology_revision = graph.topology_revision;
-    }
     void NodeEditor::draw(Project& project, const Rectangle& rectangle, float dpi, ImFont* heading_font, const std::string& execution_error) {
         auto& graph          = project.graph;
         auto& io             = ImGui::GetIO();
@@ -866,5 +738,134 @@ namespace editor {
         }
         ImGui::End();
         ImGui::PopStyleVar();
+    }
+
+    float NodeEditor::node_height(const node::Node& item) {
+        const auto& definition = node::Definition::for_kind(item.kind);
+        auto rows              = std::max(definition.inputs.size() + std::ranges::count_if(item.parameters, [](const auto& value) { return value.exposed; }), definition.outputs.size());
+        return node_header_height + node_row_height * std::max(1.f, static_cast<float>(rows)) + 8;
+    }
+    float NodeEditor::input_offset(const node::Node& item, node::Port port, std::string_view key) {
+        const auto& inputs = node::Definition::for_kind(item.kind).inputs;
+        std::size_t row    = 0;
+        if (key.empty()) row = static_cast<std::size_t>(std::ranges::find(inputs, port, &node::PortDefinition::port) - inputs.begin());
+        else {
+            row = inputs.size();
+            for (const auto& parameter : item.parameters) {
+                if (parameter.key == key) break;
+                if (parameter.exposed) ++row;
+            }
+        }
+        return node_first_pin + static_cast<float>(row) * node_row_height;
+    }
+    void NodeEditor::arrange(const node::Graph& graph) {
+        auto count = graph.nodes.size();
+        std::map<std::uint64_t, std::size_t> indices;
+        std::vector<std::vector<std::size_t>> inputs(count), outputs(count);
+        std::vector<std::size_t> indegree(count), order;
+        std::vector<int> stage(count), layer(count);
+        std::vector<float> heights(count);
+        std::set<std::pair<std::uint64_t, std::size_t>> ready;
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto& item = graph.nodes[i];
+            indices.emplace(item.id, i);
+            const auto& definition = node::Definition::for_kind(item.kind);
+            auto payload           = item.kind == node::Kind::render ? node::Payload::render : definition.outputs.front().payload;
+            stage[i]               = payload == node::Payload::signal || payload == node::Payload::color || payload == node::Payload::gradient ? 0 : payload == node::Payload::shape ? 1 : payload == node::Payload::emitter || payload == node::Payload::collider || payload == node::Payload::force || payload == node::Payload::particles ? 2 : item.kind == node::Kind::simulation ? 3 : item.kind == node::Kind::output ? 4 : 5;
+            heights[i]             = node_height(item);
+        }
+        for (const auto& link : graph.links) {
+            auto source = indices.at(link.source), target = indices.at(link.target);
+            inputs[target].push_back(source);
+            outputs[source].push_back(target);
+            ++indegree[target];
+        }
+        for (std::size_t i = 0; i < count; ++i)
+            if (!indegree[i]) ready.emplace(graph.nodes[i].id, i);
+        while (!ready.empty()) {
+            auto i = ready.begin()->second;
+            ready.erase(ready.begin());
+            order.push_back(i);
+            for (auto target : outputs[i]) {
+                stage[target] = std::max(stage[target], stage[i]);
+                if (!--indegree[target]) ready.emplace(graph.nodes[target].id, target);
+            }
+        }
+        std::array<int, 6> columns{}, first{};
+        for (auto i : order) {
+            for (auto source : inputs[i])
+                if (stage[source] == stage[i]) layer[i] = std::max(layer[i], layer[source] + 1);
+            columns[stage[i]] = std::max(columns[stage[i]], layer[i] + 1);
+        }
+        for (int i = 1; i < 6; ++i) first[i] = first[i - 1] + columns[i - 1];
+        std::vector<std::vector<std::size_t>> ranks(static_cast<std::size_t>(first.back() + columns.back()));
+        for (auto i : order) ranks[static_cast<std::size_t>(first[stage[i]] + layer[i])].push_back(i);
+        std::vector<double> y(count), anchor(count), anchor_weight(count), offset(count);
+        for (auto& items : ranks) {
+            std::ranges::sort(items, [&](auto a, auto b) {
+                auto pa = this->arrangement.nodes.find(graph.nodes[a].id), pb = this->arrangement.nodes.find(graph.nodes[b].id);
+                bool known_a = pa != this->arrangement.nodes.end(), known_b = pb != this->arrangement.nodes.end();
+                if (known_a != known_b) return known_a;
+                if (known_a && pa->second.y != pb->second.y) return pa->second.y < pb->second.y;
+                return graph.nodes[a].id < graph.nodes[b].id;
+            });
+            double top = 0;
+            for (auto i : items) {
+                offset[i] = top;
+                top += heights[i] + 32;
+                auto previous    = this->arrangement.nodes.find(graph.nodes[i].id);
+                bool known       = previous != this->arrangement.nodes.end();
+                anchor[i]        = known ? previous->second.y - 80 : offset[i];
+                anchor_weight[i] = known ? 4.0 : .25;
+                y[i]             = anchor[i];
+            }
+        }
+        std::vector<std::vector<std::pair<std::size_t, double>>> neighbors(count);
+        for (const auto& link : graph.links) {
+            auto source = indices.at(link.source), target = indices.at(link.target);
+            double delta = node_first_pin + static_cast<double>(link.output) * node_row_height - input_offset(graph.nodes[target], link.port, link.parameter);
+            neighbors[source].emplace_back(target, -delta);
+            neighbors[target].emplace_back(source, delta);
+        }
+        for (auto& items : neighbors) std::ranges::sort(items, [&](const auto& a, const auto& b) { return std::pair(graph.nodes[a.first].id, a.second) < std::pair(graph.nodes[b.first].id, b.second); });
+        struct Block {
+            std::size_t begin, end;
+            double sum, weight;
+        };
+        std::vector<Block> blocks;
+        for (int pass = 0; pass < 8; ++pass)
+            for (std::size_t column = 0; column < ranks.size(); ++column) {
+                const auto& items = ranks[pass % 2 ? ranks.size() - 1 - column : column];
+                blocks.clear();
+                for (std::size_t j = 0; j < items.size(); ++j) {
+                    auto i     = items[j];
+                    double sum = anchor_weight[i] * anchor[i], weight = anchor_weight[i];
+                    for (const auto& [neighbor, delta] : neighbors[i]) {
+                        sum += y[neighbor] + delta;
+                        weight += 1;
+                    }
+                    blocks.push_back({j, j + 1, sum - weight * offset[i], weight});
+                    while (blocks.size() > 1) {
+                        auto& previous   = blocks[blocks.size() - 2];
+                        const auto& last = blocks.back();
+                        if (previous.sum / previous.weight <= last.sum / last.weight) break;
+                        previous.end = last.end;
+                        previous.sum += last.sum;
+                        previous.weight += last.weight;
+                        blocks.pop_back();
+                    }
+                }
+                for (const auto& block : blocks)
+                    for (auto j = block.begin; j < block.end; ++j) y[items[j]] = std::max(0.0, block.sum / block.weight) + offset[items[j]];
+            }
+        this->arrangement.nodes.clear();
+        float bottom = 80;
+        for (std::size_t i = 0; i < count; ++i) {
+            Rectangle bounds{24 + (first[stage[i]] + layer[i]) * (node_width + 100), 80 + static_cast<float>(y[i]), node_width, heights[i]};
+            bottom = std::max(bottom, bounds.y + bounds.height);
+            this->arrangement.nodes.emplace(graph.nodes[i].id, bounds);
+        }
+        for (int i = 0; i < 6; ++i) this->arrangement.sections[i] = {24 + first[i] * (node_width + 100), 24, columns[i] ? columns[i] * (node_width + 100) - 100 : 0, bottom - 24};
+        this->arrangement.topology_revision = graph.topology_revision;
     }
 }

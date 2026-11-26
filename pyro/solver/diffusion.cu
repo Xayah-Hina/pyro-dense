@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-08
+ * Last Update: 2026-11-26
  */
 
 #include "diffusion.cuh"
@@ -11,9 +11,9 @@
 #include <stdexcept>
 namespace pyro {
     struct DiffusionParameters {
-        Field<Format::half4> input{};
-        Field<Format::half4> output{};
-        int upper_bound{};
+        Field<Format::half4> input;
+        Field<Format::half4> output;
+        int upper_bound;
         DiffusionCoefficients config;
     };
     template <int axis, int radius = 4>

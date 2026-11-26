@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-09
+ * Last Update: 2026-11-26
  */
 
 #ifndef PYRO_RENDER_INTEROP_CUH
@@ -22,7 +22,7 @@ namespace render {
         std::uint64_t publication{};
         std::uint64_t version{};
         unsigned int slot{};
-        Interop(node::Runtime& runtime, const SharedVolume& volume);
+        Interop(node::Runtime& runtime, SharedVolume&& volume);
         Interop(const Interop&)            = delete;
         Interop& operator=(const Interop&) = delete;
         ~Interop();

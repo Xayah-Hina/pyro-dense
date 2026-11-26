@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-06
- * Last Update: 2026-11-15
+ * Last Update: 2026-11-26
  */
 
 #include "../solver/math.cuh"
@@ -15,27 +15,23 @@
 #include <numbers>
 #include <stdexcept>
 namespace node {
-    Runtime::Runtime(const Graph& graph) {
-        // ============================================================================
-        // Prepare Initial Graph State
-        // ============================================================================
-        plan = graph.compile();
-        values.evaluate(graph, plan, 0, true);
-        domain            = Domain::from_graph(graph, plan, values);
-        simulation_id     = graph.nodes[plan.simulation].id;
-        reset_revision    = graph.reset_revision;
-        previous_position = values.evaluate_transform(graph, plan.simulation).position;
-
+    Runtime::Runtime(const Graph& graph)
+        : plan(graph.compile()),
+          values(graph, plan, 0.0, true),
+          simulation_id(graph.nodes[plan.simulation].id),
+          reset_revision(graph.reset_revision),
+          domain(graph, plan, values),
+          previous_position(values.evaluate_transform(graph, plan.simulation).position),
+          appearance(Appearance::from_graph(graph, plan, values)) {
         // ============================================================================
         // Create Solver
         // ============================================================================
-        pyro::Config settings;
+        pyro::Config settings{static_cast<float>(domain.voxel_size)};
         SceneCompiler::bind_parameters(settings, [&](std::string_view key, auto& value) {
             auto& parameters = graph.nodes[plan.simulation].parameters;
             auto p           = std::ranges::find(parameters, key, &Parameter::key) - parameters.begin();
             SceneCompiler::compile_parameter(value, values.parameters[plan.simulation][p], key, domain.timestep, domain.voxel_size);
         });
-        settings.voxel_size = domain.voxel_size;
         solver.emplace(make_int3(domain.size[0], domain.size[1], domain.size[2]), domain.pressure_levels, settings);
 
         // ============================================================================
@@ -53,7 +49,7 @@ namespace node {
         // ============================================================================
         // Prepare Frame Zero
         // ============================================================================
-        apply(graph, 0, false);
+        update_scene(graph, false, false);
         previous_shapes = shapes;
         pyro::ScalarOutput::finalize(solver->grid, solver->scene, solver->config.output, solver->grid.state.velocity, static_cast<float>(1.0 / solver->config.timestep), 0, solver->config.fast_upscaler, solver->stream);
     }
@@ -72,7 +68,142 @@ namespace node {
             render_revision = graph.render_revision;
             return;
         }
+        update_scene(graph, topology_changed, advance_inputs);
+    }
+    void Runtime::refresh(const Graph& graph) {
+        // ============================================================================
+        // Apply Graph Changes at the Current Frame
+        // ============================================================================
+        if (graph.topology_revision != plan.topology_revision || graph.simulation_revision != simulation_revision || graph.render_revision != render_revision) {
+            bool update_output = graph.topology_revision != plan.topology_revision || graph.simulation_revision != simulation_revision;
+            apply(graph, timeline_time);
+            if (update_output) {
+                auto& core = *solver;
+                pyro::ScalarOutput::finalize(core.grid, core.scene, core.config.output, core.grid.state.velocity, static_cast<float>(1.0 / core.config.timestep), static_cast<float>(core.time), core.config.fast_upscaler, core.stream);
+                ++publication;
+            }
+        }
+    }
+    void Runtime::advance(const Graph& graph, unsigned int steps, bool profile_stages) {
+        refresh(graph);
+        if (!graph.nodes[plan.simulation].enabled) return;
+        for (unsigned int i = 0; i < steps; ++i) {
+            // ============================================================================
+            // Advance Time and Prepare Step Inputs
+            // ============================================================================
+            timeline_time += 1.0 / static_cast<float>(1.0 / domain.timestep);
+            if (plan.animated_simulation || plan.animated_rendering) values.evaluate(graph, plan, timeline_time, true);
+            auto& simulation = graph.nodes[plan.simulation];
+            auto read        = [&](std::string_view key) -> const Value& { return values.parameters[plan.simulation][&simulation.parameter(key) - simulation.parameters.data()]; };
+            auto& core       = *solver;
+            simulation_time += 1.0 / static_cast<float>(std::get<double>(read("simulation_fps")));
+            if (plan.animated_simulation || plan.animated_rendering || core.particles.enabled || curves_pending) apply(graph, timeline_time, false, true);
 
+            // ============================================================================
+            // Refresh Frozen Simulation Output
+            // ============================================================================
+            if (std::get<bool>(read("freeze"))) {
+                previous_shapes   = shapes;
+                previous_position = values.evaluate_transform(graph, plan.simulation).position;
+                core.time         = simulation_time;
+                pyro::ScalarOutput::finalize(core.grid, core.scene, core.config.output, core.grid.state.velocity, static_cast<float>(1.0 / core.config.timestep), static_cast<float>(core.time), core.config.fast_upscaler, core.stream);
+                ++publication;
+                continue;
+            }
+
+            // ============================================================================
+            // Begin Timing and Run the Solver Step
+            // ============================================================================
+            auto timing   = std::ranges::find_if(timings, [](const auto& sample) { return sample.frame == 0; });
+            bool profiled = profile_stages && timing != timings.end();
+            if (timing != timings.end()) {
+                timing->profiled = profiled;
+                if (profiled) {
+                    if (!timing->stages) {
+                        timing->residual_ready = ::cuda::event(core.device);
+                        float2* residual{};
+                        if (auto error = cudaMallocHost(&residual, sizeof(float2)); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
+                        timing->residual.reset(residual);
+                        timing->stages.emplace(std::array{::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device)});
+                    }
+                    timing->sampled_at = std::chrono::steady_clock::now();
+                }
+                timing->begin.record(core.stream);
+            }
+            if (profiled) {
+                std::array<cudaEvent_t, 7> events;
+                for (std::size_t stage = 0; stage < events.size(); ++stage) events[stage] = (*timing->stages)[stage].get();
+                core.advance<true>(events.data());
+                profile_stages = false;
+            } else core.advance();
+
+            // ============================================================================
+            // Finish the Step and Publish the Result
+            // ============================================================================
+            previous_shapes = shapes;
+            for (auto& history : particle_transforms) {
+                history.penultimate = history.previous;
+                history.previous    = history.current;
+            }
+            previous_position = values.evaluate_transform(graph, plan.simulation).position;
+
+            if (moving_shapes && !plan.animated_simulation) {
+                auto clear_motion = [](auto& operations) {
+                    for (auto& shape : operations) {
+                        shape.previous_rot   = shape.rot;
+                        shape.previous_pos   = shape.pos;
+                        shape.previous_scale = shape.scale;
+                        shape.is_moving      = 0;
+                    }
+                };
+                clear_motion(solver->scene.emission_shapes);
+                clear_motion(solver->scene.collision_shapes);
+                clear_motion(solver->scene.mask_shapes);
+                solver->scene.upload();
+                moving_shapes = false;
+            }
+            if (moving_domain && !plan.animated_simulation) {
+                auto offset                            = std::get<std::array<double, 3>>(read("advection.advection_offset"));
+                core.config.advection.advection_offset = make_float3(static_cast<float>(offset[0]), static_cast<float>(offset[1]), static_cast<float>(offset[2]));
+                moving_domain                          = false;
+            }
+
+            if (timing != timings.end()) {
+                timing->end.record(solver->stream);
+                if (profiled) {
+                    core.pressure.measure_residual(core.grid, timing->residual.get(), core.pool);
+                    timing->residual_ready.record(core.stream);
+                }
+                timing->frame = solver->frame;
+            }
+            ++publication;
+        }
+
+        collect();
+    }
+    void Runtime::collect() {
+        // ============================================================================
+        // Collect Completed GPU Timing and Residual Samples
+        // ============================================================================
+        for (auto& timing : timings) {
+            if (!timing.frame || !(timing.profiled ? timing.residual_ready.is_done() : timing.end.is_done())) continue;
+            if (timing.frame > timed_frame) {
+                gpu_ms      = static_cast<double>((timing.end - timing.begin).count()) * 1e-6;
+                timed_frame = timing.frame;
+            }
+            if (timing.profiled && timing.frame > stage_frame) {
+                const auto& events = *timing.stages;
+                stage_step_ms      = timing.frame == timed_frame ? gpu_ms : static_cast<double>((timing.end - timing.begin).count()) * 1e-6;
+                for (std::size_t stage = 0; stage < stage_ms.size(); ++stage) stage_ms[stage] = static_cast<double>((events[stage + 1] - events[stage]).count()) * 1e-6;
+                stage_frame      = timing.frame;
+                stage_sampled_at = timing.sampled_at;
+                pressure_residual = *timing.residual;
+            }
+            timing.frame = 0;
+        }
+    }
+
+    void Runtime::update_scene(const Graph& graph, bool topology_changed, bool advance_inputs) {
         // ============================================================================
         // Define Solver Parameter Conversion
         // ============================================================================
@@ -152,7 +283,7 @@ namespace node {
         // ============================================================================
         read_native(core.config, plan.simulation);
         domain.timestep        = core.config.timestep;
-        auto minimum           = Domain::from_graph(graph, plan, values).minimum;
+        auto minimum           = Domain{graph, plan, values}.minimum;
         const auto& simulation = graph.nodes[plan.simulation];
         auto position          = values.evaluate_transform(graph, plan.simulation).position;
         float3 movement        = make_float3(static_cast<float>(position[0] - previous_position[0]), static_cast<float>(position[1] - previous_position[1]), static_cast<float>(position[2] - previous_position[2]));
@@ -286,10 +417,10 @@ namespace node {
                 auto transform  = values.evaluate_transform(graph, index);
                 config.position = transform.position;
                 config.rotation = transform.rotation;
-                config.growth   = item.curves[0].samples();
+                auto growth     = item.curves[0].samples();
                 auto state      = std::ranges::find(bursts, item.id, &std::pair<std::uint64_t, BurstState>::first);
                 if (state == bursts.end()) state = bursts.emplace(bursts.end(), item.id, BurstState{});
-                state->second.append(config, simulation_time, static_cast<float>(1.0 / core.config.timestep), domain.voxel_size, parent_position, parent_rotation, destination);
+                state->second.append(config, growth, simulation_time, static_cast<float>(1.0 / core.config.timestep), domain.voxel_size, parent_position, parent_rotation, destination);
                 return;
             }
             if (item.kind == Kind::shape_transform) return;
@@ -593,7 +724,7 @@ namespace node {
         // ============================================================================
         // Compile Volume Output Settings
         // ============================================================================
-        core.config.output = {};
+        core.config.output = pyro::default_output_config;
         scene.mask_shapes.clear();
         for (auto index : plan.order)
             if (graph.nodes[index].kind == Kind::output && graph.nodes[index].enabled) {
@@ -688,137 +819,5 @@ namespace node {
         appearance.compile_surfaces(graph, values, std::span(emitter_ids.data(), scene.emitter_count), std::span(collider_ids.data(), scene.collider_count));
         simulation_revision = graph.simulation_revision;
         render_revision     = graph.render_revision;
-    }
-    void Runtime::refresh(const Graph& graph) {
-        // ============================================================================
-        // Apply Graph Changes at the Current Frame
-        // ============================================================================
-        if (graph.topology_revision != plan.topology_revision || graph.simulation_revision != simulation_revision || graph.render_revision != render_revision) {
-            bool update_output = graph.topology_revision != plan.topology_revision || graph.simulation_revision != simulation_revision;
-            apply(graph, timeline_time);
-            if (update_output) {
-                auto& core = *solver;
-                pyro::ScalarOutput::finalize(core.grid, core.scene, core.config.output, core.grid.state.velocity, static_cast<float>(1.0 / core.config.timestep), static_cast<float>(core.time), core.config.fast_upscaler, core.stream);
-                ++publication;
-            }
-        }
-    }
-    void Runtime::advance(const Graph& graph, unsigned int steps, bool profile_stages) {
-        refresh(graph);
-        if (!graph.nodes[plan.simulation].enabled) return;
-        for (unsigned int i = 0; i < steps; ++i) {
-            // ============================================================================
-            // Advance Time and Prepare Step Inputs
-            // ============================================================================
-            timeline_time += 1.0 / static_cast<float>(1.0 / domain.timestep);
-            if (plan.animated_simulation || plan.animated_rendering) values.evaluate(graph, plan, timeline_time, true);
-            auto& simulation = graph.nodes[plan.simulation];
-            auto read        = [&](std::string_view key) -> const Value& { return values.parameters[plan.simulation][&simulation.parameter(key) - simulation.parameters.data()]; };
-            auto& core       = *solver;
-            simulation_time += 1.0 / static_cast<float>(std::get<double>(read("simulation_fps")));
-            if (plan.animated_simulation || plan.animated_rendering || core.particles.enabled || curves_pending) apply(graph, timeline_time, false, true);
-
-            // ============================================================================
-            // Refresh Frozen Simulation Output
-            // ============================================================================
-            if (std::get<bool>(read("freeze"))) {
-                previous_shapes   = shapes;
-                previous_position = values.evaluate_transform(graph, plan.simulation).position;
-                core.time         = simulation_time;
-                pyro::ScalarOutput::finalize(core.grid, core.scene, core.config.output, core.grid.state.velocity, static_cast<float>(1.0 / core.config.timestep), static_cast<float>(core.time), core.config.fast_upscaler, core.stream);
-                ++publication;
-                continue;
-            }
-
-            // ============================================================================
-            // Begin Timing and Run the Solver Step
-            // ============================================================================
-            auto timing   = std::ranges::find_if(timings, [](const auto& sample) { return sample.frame == 0; });
-            bool profiled = profile_stages && timing != timings.end();
-            if (timing != timings.end()) {
-                timing->profiled = profiled;
-                if (profiled) {
-                    if (!timing->stages) {
-                        timing->residual_ready = ::cuda::event(core.device);
-                        float2* residual{};
-                        if (auto error = cudaMallocHost(&residual, sizeof(float2)); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
-                        timing->residual.reset(residual);
-                        timing->stages.emplace(std::array{::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device), ::cuda::timed_event(core.device)});
-                    }
-                    timing->sampled_at = std::chrono::steady_clock::now();
-                }
-                timing->begin.record(core.stream);
-            }
-            if (profiled) {
-                std::array<cudaEvent_t, 7> events;
-                for (std::size_t stage = 0; stage < events.size(); ++stage) events[stage] = (*timing->stages)[stage].get();
-                core.advance<true>(events.data());
-                profile_stages = false;
-            } else core.advance();
-
-            // ============================================================================
-            // Finish the Step and Publish the Result
-            // ============================================================================
-            previous_shapes = shapes;
-            for (auto& history : particle_transforms) {
-                history.penultimate = history.previous;
-                history.previous    = history.current;
-            }
-            previous_position = values.evaluate_transform(graph, plan.simulation).position;
-
-            if (moving_shapes && !plan.animated_simulation) {
-                auto clear_motion = [](auto& operations) {
-                    for (auto& shape : operations) {
-                        shape.previous_rot   = shape.rot;
-                        shape.previous_pos   = shape.pos;
-                        shape.previous_scale = shape.scale;
-                        shape.is_moving      = 0;
-                    }
-                };
-                clear_motion(solver->scene.emission_shapes);
-                clear_motion(solver->scene.collision_shapes);
-                clear_motion(solver->scene.mask_shapes);
-                solver->scene.upload();
-                moving_shapes = false;
-            }
-            if (moving_domain && !plan.animated_simulation) {
-                auto offset                            = std::get<std::array<double, 3>>(read("advection.advection_offset"));
-                core.config.advection.advection_offset = make_float3(static_cast<float>(offset[0]), static_cast<float>(offset[1]), static_cast<float>(offset[2]));
-                moving_domain                          = false;
-            }
-
-            if (timing != timings.end()) {
-                timing->end.record(solver->stream);
-                if (profiled) {
-                    core.pressure.measure_residual(core.grid, timing->residual.get(), core.pool);
-                    timing->residual_ready.record(core.stream);
-                }
-                timing->frame = solver->frame;
-            }
-            ++publication;
-        }
-
-        collect();
-    }
-    void Runtime::collect() {
-        // ============================================================================
-        // Collect Completed GPU Timing and Residual Samples TODO: REVIEW
-        // ============================================================================
-        for (auto& timing : timings) {
-            if (!timing.frame || !(timing.profiled ? timing.residual_ready.is_done() : timing.end.is_done())) continue;
-            if (timing.frame > timed_frame) {
-                gpu_ms      = static_cast<double>((timing.end - timing.begin).count()) * 1e-6;
-                timed_frame = timing.frame;
-            }
-            if (timing.profiled && timing.frame > stage_frame) {
-                const auto& events = *timing.stages;
-                stage_step_ms      = timing.frame == timed_frame ? gpu_ms : static_cast<double>((timing.end - timing.begin).count()) * 1e-6;
-                for (std::size_t stage = 0; stage < stage_ms.size(); ++stage) stage_ms[stage] = static_cast<double>((events[stage + 1] - events[stage]).count()) * 1e-6;
-                stage_frame      = timing.frame;
-                stage_sampled_at = timing.sampled_at;
-                pressure_residual = *timing.residual;
-            }
-            timing.frame = 0;
-        }
     }
 }

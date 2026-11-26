@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-26
  */
 
 #include "../solver/math.cuh"
@@ -190,7 +190,7 @@ namespace node {
     void SceneCompiler::compile_output(pyro::OutputConfig& output, const Node& item, std::span<const Value> values, double voxel_size, bool colored_smoke) {
         auto read                  = [&](std::string_view key) -> const Value& { return values[&item.parameter(key) - item.parameters.data()]; };
         auto number                = [&](std::string_view key) { return std::get<double>(read(key)); };
-        output                     = {};
+        output                     = pyro::default_output_config;
         output.colored_smoke_mode  = colored_smoke;
         output.volume_post_process = std::get<int>(read("volume_post_process"));
         output.border_mask_ramp    = static_cast<float>(number("border_mask_ramp"));
@@ -260,13 +260,12 @@ namespace node {
             auto v = std::get<std::array<double, 4>>(read(key));
             return make_float4(static_cast<float>(v[0]), static_cast<float>(v[1]), static_cast<float>(v[2]), static_cast<float>(v[3]));
         };
-        pyro::ParticleSource result;
-        result.rate       = static_cast<float>(number("part_emission_rate") * (1.0 / shape_count));
-        result.burst_size = static_cast<float>(number("part_emission_burst_size") * (1.0 / shape_count));
-        result.active     = flag("part_emitter_active");
-        result.burst      = flag("part_emitter_burst");
-        auto& spawn       = result.spawn;
-        auto angles       = transform.rotation;
+        float rate       = static_cast<float>(number("part_emission_rate") * (1.0 / shape_count));
+        float burst_size = static_cast<float>(number("part_emission_burst_size") * (1.0 / shape_count));
+        bool active      = flag("part_emitter_active");
+        bool burst       = flag("part_emitter_burst");
+        pyro::ParticleSpawnConfig spawn;
+        auto angles = transform.rotation;
         for (auto& angle : angles) angle = ((angle * std::numbers::pi) / 180.0) * .5;
         spawn.spawn_rotation = rotation_quaternion(angles);
         spawn.spawn_position = make_float3(static_cast<float>(transform.position[0]), static_cast<float>(transform.position[1]), static_cast<float>(transform.position[2]));
@@ -337,7 +336,7 @@ namespace node {
             auto shape_angles    = shape_transform.rotation;
             for (auto& angle : shape_angles) angle = ((angle * std::numbers::pi) / 180.0) * .5;
             spawn.spawn_rotation = quaternion_product(spawn.spawn_rotation, rotation_quaternion(shape_angles));
-            if (!std::get<bool>(shape_read("shape_active"))) result.rate = result.burst_size = 0.f;
+            if (!std::get<bool>(shape_read("shape_active"))) rate = burst_size = 0.f;
         } else spawn.spawn_rotation = make_float4(0, 0, 0, 0);
         spawn.emission_style               = choice("part_emission_style");
         spawn.emission_cond                = choice("part_emission_cond");
@@ -406,7 +405,7 @@ namespace node {
         spawn.particles_friction_max               = static_cast<float>(friction[1] * .01);
         spawn.particles_occlusion                  = real("particles_occlusion");
         spawn.emitter_seed                         = static_cast<int>(number("seed"));
-        auto& physics                              = result.physics;
+        pyro::ParticleEmitter physics{};
         physics.fading_rate                        = real("particles_fading_rate") * .01f;
         physics.velocity_scale                     = real("particles_velocity_scale") * .01f;
         physics.alpha_att                          = real("particles_alpha_att") * .01f;
@@ -446,6 +445,6 @@ namespace node {
             physics.particles_filter_min = static_cast<float>(range[flag("particles_color_filter_flip") ? 1 : 0]);
             physics.particles_filter_max = static_cast<float>(range[flag("particles_color_filter_flip") ? 0 : 1]);
         }
-        return result;
+        return pyro::ParticleSource{spawn, physics, rate, burst_size, active, burst};
     }
 }

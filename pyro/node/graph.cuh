@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-09
+ * Last Update: 2026-11-26
  */
 
 #ifndef PYRO_NODE_GRAPH_CUH
@@ -24,13 +24,17 @@ namespace node {
     enum struct Payload { shape, emitter, collider, force, simulation, signal, camera, light, shading, scene, render, particles, color, gradient, skybox, ground };
     enum struct Change { simulation, rendering, reset };
     using Value = std::variant<bool, int, unsigned int, float, double, std::array<float, 2>, std::array<float, 3>, std::array<float, 4>, std::array<int, 4>, std::array<double, 3>, std::array<double, 2>, std::string, std::array<double, 4>>;
+    inline constexpr double default_parameter_exponent      = 1.0;
+    inline constexpr double default_parameter_display_scale = 1.0;
+    inline constexpr bool default_node_enabled              = true;
+
     struct Parameter {
         std::string key;
         Value value;
         std::vector<Curve> automation;
         bool exposed{};
         std::array<double, 2> bounds{};
-        double exponent{1};
+        double exponent{default_parameter_exponent};
         unsigned int choices{};
         bool modulatable{};
         std::array<std::array<double, 2>, 3> modulation_bounds{{{0, 1}, {0, 1}, {0, 1}}};
@@ -71,7 +75,7 @@ namespace node {
         std::uint64_t id{};
         Kind kind{};
         std::string name;
-        bool enabled{true};
+        bool enabled{default_node_enabled};
         std::vector<Parameter> parameters;
         std::vector<Curve> curves;
         std::vector<GradientStop> gradient;
@@ -108,21 +112,29 @@ namespace node {
         static Graph load(const std::filesystem::path& path);
     };
     struct Connection {
-        std::size_t source{};
-        std::size_t target{};
-        Port port{};
-        std::size_t parameter{};
-        bool is_parameter{};
-        std::size_t output{};
+        std::size_t source;
+        std::size_t target;
+        Port port;
+        std::size_t parameter;
+        bool is_parameter;
+        std::size_t output;
+
+    private:
+        friend Plan Graph::compile() const;
+        Connection(std::size_t source, std::size_t target, Port port, std::size_t parameter, bool is_parameter, std::size_t output);
     };
     struct Plan {
         std::vector<std::size_t> order;
         std::vector<Connection> connections;
         std::vector<bool> simulation_nodes;
-        std::size_t simulation{};
-        std::uint64_t topology_revision{};
-        bool animated_simulation{};
-        bool animated_rendering{};
+        std::size_t simulation;
+        std::uint64_t topology_revision;
+        bool animated_simulation;
+        bool animated_rendering;
+
+    private:
+        friend Plan Graph::compile() const;
+        Plan(std::vector<std::size_t>&& order, std::vector<Connection>&& connections, std::vector<bool>&& simulation_nodes, std::size_t simulation, std::uint64_t topology_revision, bool animated_simulation, bool animated_rendering);
     };
     struct SignalSample {
         std::size_t index{};
@@ -155,19 +167,20 @@ namespace node {
         std::vector<SignalSample> signals;
         std::vector<EnvelopeState> envelopes;
         std::vector<TransformState> transforms;
+        Evaluation(const Graph& graph, const Plan& plan, double time, bool advance_state);
         Transform evaluate_transform(const Graph& graph, std::size_t index) const;
         void evaluate(const Graph& graph, const Plan& plan, double time, bool advance_state = false);
         void sample_parameter(const Graph& graph, const Plan& plan, std::size_t index, std::size_t field, double time);
     };
     struct Domain {
-        std::array<unsigned int, 3> size{192, 384, 256};
-        int pressure_levels{4};
-        int upscale{1};
-        double timestep{1.0 / 60.0};
-        double voxel_size{.5};
-        std::array<double, 3> minimum{-48, -96, 0};
+        std::array<unsigned int, 3> size;
+        int pressure_levels;
+        int upscale;
+        double timestep;
+        double voxel_size;
+        std::array<double, 3> minimum;
+        explicit Domain(const Graph& graph, const Plan& plan, const Evaluation& values);
         bool operator==(const Domain& other) const { return size == other.size && pressure_levels == other.pressure_levels && upscale == other.upscale && voxel_size == other.voxel_size; }
-        static Domain from_graph(const Graph& graph, const Plan& plan, const Evaluation& values);
     };
     inline constexpr std::array<std::array<double, 8>, 4> projection_presets{{{1, 1, 24, 4, 2, 120, 170, 180}, {1, 2, 28, 8, 3, 120, 170, 180}, {1, 3, 32, 16, 4, 120, 170, 180}, {1, 4, 36, 32, 4, 120, 170, 180}}};
     inline constexpr std::array<std::string_view, 8> projection_parameters{"pressure.projection_iterations", "pressure.multigrid_cycles", "pressure.solve_iterations", "pressure.sor_iterations", "pressure.correction_iterations", "pressure.smooth_weight", "pressure.solve_weight", "pressure.sor_weight"};
@@ -177,7 +190,7 @@ namespace node {
         std::string_view group;
         std::string_view options;
         std::string_view unit;
-        double display_scale{1};
+        double display_scale{default_parameter_display_scale};
         Widget widget{Widget::number};
     };
     std::array<double, 4> components(const Value& value);

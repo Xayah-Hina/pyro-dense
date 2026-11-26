@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-26
  */
 
 #include "math.cuh"
@@ -24,30 +24,60 @@ namespace node {
     }
     ShapeParticlesConfig ShapeParticlesConfig::from_node(const Node& item, std::span<const Value> values, const Transform& transform) {
         ShapeParticlesConfig result;
-        auto read                 = [&](std::string_view key) -> const Value& { return values[&item.parameter(key) - item.parameters.data()]; };
-        result.transform          = transform;
-        result.shape_active       = std::get<bool>(read("shape_active")) && item.enabled;
-        result.emission           = std::get<bool>(read("emission"));
-        result.spawn_type         = std::get<int>(read("spawn_type"));
-        result.initial_pos_type   = std::get<int>(read("initial_pos_type"));
-        result.initial_speed_type = std::get<int>(read("initial_speed_type"));
-        result.pos_surface        = std::get<bool>(read("pos_surface"));
-        result.extreme_speed      = std::get<bool>(read("extreme_speed"));
-        constexpr std::string_view scalar_keys[]{"spawn_rate", "time_between_bursts", "burst_size", "seed", "pos_radius", "cone_spread", "emit_min", "emit_max", "speed_scale", "gravity", "advection", "tightness", "collisions_friction", "collisions_bounce", "collisions_transfer", "impact_decay", "impact_scale", "impact_life_reduction", "impact_velocity_scale_life_reduction", "impact_velocity_scale_size"};
-        double* scalars[]{&result.spawn_rate, &result.time_between_bursts, &result.burst_size, &result.seed, &result.pos_radius, &result.cone_spread, &result.emit_min, &result.emit_max, &result.speed_scale, &result.gravity, &result.advection, &result.tightness, &result.collisions_friction, &result.collisions_bounce, &result.collisions_transfer, &result.impact_decay, &result.impact_scale, &result.impact_life_reduction, &result.impact_velocity_scale_life_reduction, &result.impact_velocity_scale_size};
-        for (std::size_t i = 0; i < std::size(scalar_keys); ++i) *scalars[i] = std::get<double>(read(scalar_keys[i]));
-        constexpr std::string_view vector_keys[]{"pos_range", "min_speed", "max_speed", "cone_direction", "min_init_rotation_speed", "max_init_rotation_speed"};
-        std::array<double, 3>* vectors[]{&result.pos_range, &result.min_speed, &result.max_speed, &result.cone_direction, &result.min_init_rotation_speed, &result.max_init_rotation_speed};
-        for (std::size_t i = 0; i < std::size(vector_keys); ++i) *vectors[i] = std::get<std::array<double, 3>>(read(vector_keys[i]));
-        constexpr std::string_view range_keys[]{"size_range", "life_range", "dragging_pc_range", "chaos_range"};
-        std::array<double, 2>* ranges[]{&result.size_range, &result.life_range, &result.dragging_pc_range, &result.chaos_range};
-        for (std::size_t i = 0; i < std::size(range_keys); ++i) *ranges[i] = std::get<std::array<double, 2>>(read(range_keys[i]));
+        auto read = [&](std::string_view key) -> const Value& { return values[&item.parameter(key) - item.parameters.data()]; };
+
+        // ============================================================================
+        // Read Node Parameters
+        // ============================================================================
+        result.shape_active                         = std::get<bool>(read("shape_active")) && item.enabled;
+        result.emission                             = std::get<bool>(read("emission"));
+        result.spawn_type                           = std::get<int>(read("spawn_type"));
+        result.spawn_rate                           = std::get<double>(read("spawn_rate"));
+        result.time_between_bursts                  = std::get<double>(read("time_between_bursts"));
+        result.burst_size                           = std::get<double>(read("burst_size"));
+        result.seed                                 = std::get<double>(read("seed"));
+        result.initial_pos_type                     = std::get<int>(read("initial_pos_type"));
+        result.pos_range                            = std::get<std::array<double, 3>>(read("pos_range"));
+        result.pos_radius                           = std::get<double>(read("pos_radius"));
+        result.pos_surface                          = std::get<bool>(read("pos_surface"));
+        result.initial_speed_type                   = std::get<int>(read("initial_speed_type"));
+        result.min_speed                            = std::get<std::array<double, 3>>(read("min_speed"));
+        result.max_speed                            = std::get<std::array<double, 3>>(read("max_speed"));
+        result.extreme_speed                        = std::get<bool>(read("extreme_speed"));
+        result.cone_direction                       = std::get<std::array<double, 3>>(read("cone_direction"));
+        result.cone_spread                          = std::get<double>(read("cone_spread"));
+        result.emit_min                             = std::get<double>(read("emit_min"));
+        result.emit_max                             = std::get<double>(read("emit_max"));
+        result.speed_scale                          = std::get<double>(read("speed_scale"));
+        result.size_range                           = std::get<std::array<double, 2>>(read("size_range"));
+        result.life_range                           = std::get<std::array<double, 2>>(read("life_range"));
+        result.dragging_pc_range                    = std::get<std::array<double, 2>>(read("dragging_pc_range"));
+        result.chaos_range                          = std::get<std::array<double, 2>>(read("chaos_range"));
+        result.min_init_rotation_speed              = std::get<std::array<double, 3>>(read("min_init_rotation_speed"));
+        result.max_init_rotation_speed              = std::get<std::array<double, 3>>(read("max_init_rotation_speed"));
+        result.gravity                              = std::get<double>(read("gravity"));
+        result.advection                            = std::get<double>(read("advection"));
+        result.tightness                            = std::get<double>(read("tightness"));
+        result.collisions_friction                  = std::get<double>(read("collisions_friction"));
+        result.collisions_bounce                    = std::get<double>(read("collisions_bounce"));
+        result.collisions_transfer                  = std::get<double>(read("collisions_transfer"));
+        result.impact_decay                         = std::get<double>(read("impact_decay"));
+        result.impact_scale                         = std::get<double>(read("impact_scale"));
+        result.impact_life_reduction                = std::get<double>(read("impact_life_reduction"));
+        result.impact_velocity_scale_life_reduction = std::get<double>(read("impact_velocity_scale_life_reduction"));
+        result.impact_velocity_scale_size           = std::get<double>(read("impact_velocity_scale_size"));
+        result.transform                            = transform;
+
+        // ============================================================================
+        // Read Collision Modes and Bake Curves
+        // ============================================================================
         constexpr std::string_view collision_keys[]{"collisions_shapes", "collisions_z_minus", "collisions_z_plus", "collisions_y_minus", "collisions_y_plus", "collisions_x_minus", "collisions_x_plus"};
-        for (std::size_t i = 0; i < std::size(collision_keys); ++i) result.collision_modes[i] = std::get<int>(read(collision_keys[i]));
+        for (std::size_t i = 0; i < result.collision_modes.size(); ++i) result.collision_modes[i] = std::get<int>(read(collision_keys[i]));
         constexpr std::string_view curve_keys[]{"size", "advection", "tightness", "drag", "chaos"};
-        for (std::size_t i = 0; i < std::size(curve_keys); ++i) {
-            result.curve_enabled[i] = std::get<bool>(read(std::string(curve_keys[i]) + "_scale_by_life"));
-            result.curves[i]        = item.curves[i].bake(std::get<int>(read(std::string(curve_keys[i]) + "_scale_life_interpolation")));
+        for (std::size_t i = 0; i < result.curves.size(); ++i) {
+            auto key                = std::string(curve_keys[i]);
+            result.curve_enabled[i] = std::get<bool>(read(key + "_scale_by_life"));
+            result.curves[i]        = item.curves[i].bake(std::get<int>(read(key + "_scale_life_interpolation")));
         }
         return result;
     }
