@@ -107,6 +107,10 @@ namespace node {
             }
         }
         if (!config.shape_active) return;
+
+        // ============================================================================
+        // Spawn Particles in World Space
+        // ============================================================================
         births             = std::min(births, 1024 - this->particles.size());
         std::uint64_t seed = static_cast<std::int64_t>(time * 60.0) + static_cast<std::int64_t>(config.seed) * 0x16489ull;
         auto angles        = config.transform.rotation;
@@ -182,6 +186,10 @@ namespace node {
             this->particles.push_back(particle);
         }
         constexpr float epsilon = .0001f;
+
+        // ============================================================================
+        // Advance Particles and Apply Collision Feedback
+        // ============================================================================
         for (std::size_t index = 0; index < this->particles.size(); ++index) {
             auto& particle            = this->particles[index];
             particle.impact_intensity = std::max(0.f, particle.impact_intensity - timestep / static_cast<float>(config.impact_decay + .0001));

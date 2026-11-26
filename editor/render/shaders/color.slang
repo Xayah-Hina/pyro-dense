@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 import math;
@@ -11,22 +11,18 @@ cbuffer NativeParameters : register(b30, space0) {
     int vignette_offset : packoffset(c0.z);
     float vignette_roundness : packoffset(c0.w);
     float vignette_intensity : packoffset(c1);
-};
+}
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
 [[vk::binding(0, 0)]]
 Texture2D<float4> raytrace_sampler : register(t0, space0);
-static uint3 dispatch_index;
-struct ComputeInput {
-    uint3 dispatch_index : SV_DispatchThreadID;
-};
 uint2 image_size(RWTexture2D<float4> tex, out uint param) {
     uint2 ret;
     tex.GetDimensions(ret.x, ret.y);
     param = 0u;
     return ret;
 }
-void comp_main() {
+[numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int2 index      = int2(dispatch_index.xy);
     int2 writeindex = index;
     uint _327_dummy_parameter;
@@ -50,9 +46,4 @@ void comp_main() {
         img_color.w = 1.0f;
     }
     raytrace_image[writeindex] = float4(img_color.xyz, img_color.w);
-}
-[numthreads(16, 16, 1)]
-void main(ComputeInput stage_input) {
-    dispatch_index = stage_input.dispatch_index;
-    comp_main();
 }

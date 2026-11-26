@@ -8,9 +8,6 @@
 #include "scene.cuh"
 #include <cstdint>
 namespace pyro {
-    inline constexpr int default_particle_trail_group   = 1;
-    inline constexpr int default_particle_trail_folding = 1;
-
     // ============================================================================
     // Packed Particle and Emitter Records
     // ============================================================================
@@ -61,7 +58,7 @@ namespace pyro {
     // Particle Spawn Configuration
     // ============================================================================
     struct ParticleSpawnConfig {
-        int part_trail_group{default_particle_trail_group};
+        int part_trail_group{1};
         int num_shapes{};
         int start_shapes{};
         float3 min_bounds{};
@@ -180,8 +177,8 @@ namespace pyro {
     struct ParticleDynamicsConfig {
         float part_trail_inertia{};
         float part_trail_inverted_ramp{};
-        int part_trail_group{default_particle_trail_group};
-        int part_trail_folding{default_particle_trail_folding};
+        int part_trail_group{1};
+        int part_trail_folding{1};
         float part_trail_sphere_radius{};
         float part_trail_sphere_stretch{};
         float3 min_bounds{};

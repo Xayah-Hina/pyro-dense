@@ -19,20 +19,20 @@ namespace node {
             {{1, 1, 1, 1}, 1},
         }};
         constexpr CurveKey default_rising_curve_keys[]{
-            {{2, {}}, {2, {}}, default_curve_handle_mode, 0, 0},
-            {{2, {}}, {2, {}}, default_curve_handle_mode, 1, 1},
+            {{2, {}}, {2, {}}, 2, 0, 0},
+            {{2, {}}, {2, {}}, 2, 1, 1},
         };
         constexpr CurveKey default_flat_curve_keys[]{
-            {{2, {}}, {2, {}}, default_curve_handle_mode, 1, 0},
-            {{2, {}}, {2, {}}, default_curve_handle_mode, 1, 1},
+            {{2, {}}, {2, {}}, 2, 1, 0},
+            {{2, {}}, {2, {}}, 2, 1, 1},
         };
         constexpr CurveKey default_falling_curve_keys[]{
-            {{2, {}}, {2, {}}, default_curve_handle_mode, 1, 0},
-            {{2, {}}, {2, {}}, default_curve_handle_mode, 0, 1},
+            {{2, {}}, {2, {}}, 2, 1, 0},
+            {{2, {}}, {2, {}}, 2, 0, 1},
         };
         constexpr CurveKey default_waveform_curve_keys[]{
-            {{3, {}}, {3, {}}, default_curve_handle_mode, 0, 0},
-            {{3, {}}, {3, {}}, default_curve_handle_mode, 1, 1},
+            {{3, {}}, {3, {}}, 2, 0, 0},
+            {{3, {}}, {3, {}}, 2, 1, 1},
         };
 
         constexpr std::string_view default_shape_particle_curves[]{"size", "advection", "tightness", "drag", "chaos"};
@@ -46,8 +46,6 @@ namespace node {
             {"velocity_fade", default_falling_curve_keys},
         };
         constexpr std::string_view default_output_modulation_curves[]{"per_octave", "source", "mask"};
-        constexpr std::string_view default_oscillator_curve_name = "custom_waveform";
-        constexpr std::string_view default_burst_curve_name      = "growth";
 
     }
     std::array<double, 4> Parameter::components(const Value& value) {
@@ -103,7 +101,7 @@ namespace node {
         ++this->render_revision;
     }
     Node& Graph::add(Kind kind) {
-        this->nodes.push_back({this->next_id++, kind, std::string(Definition::for_kind(kind).name), default_node_enabled, Definition::parameters(kind).defaults});
+        this->nodes.push_back({.id = this->next_id++, .kind = kind, .name = std::string(Definition::for_kind(kind).name), .parameters = Definition::parameters(kind).defaults});
         if (kind == Kind::math)
             for (auto& p : this->nodes.back().parameters)
                 if (p.key.starts_with("ins.")) p.exposed = true;
@@ -114,8 +112,8 @@ namespace node {
             for (auto name : default_shape_particle_curves) add_curve(std::string(name), default_rising_curve_keys);
         if (kind == Kind::emitter_particles)
             for (const auto& [name, keys] : default_particle_emitter_curves) add_curve(std::string(name), keys);
-        if (kind == Kind::oscillator) add_curve(std::string(default_oscillator_curve_name), default_waveform_curve_keys);
-        if (kind == Kind::shape_burst) add_curve(std::string(default_burst_curve_name), default_rising_curve_keys);
+        if (kind == Kind::oscillator) add_curve("custom_waveform", default_waveform_curve_keys);
+        if (kind == Kind::shape_burst) add_curve("growth", default_rising_curve_keys);
         if (kind == Kind::output)
             for (int slot = 0; slot < 4; ++slot)
                 for (auto name : default_output_modulation_curves) add_curve("modulations." + std::to_string(slot) + "." + std::string(name), default_rising_curve_keys);

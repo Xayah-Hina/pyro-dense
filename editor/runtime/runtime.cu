@@ -334,7 +334,7 @@ namespace editor {
             case node::Kind::light:
                 {
                     if (!std::get<bool>(read("active"))) break;
-                    auto light                 = render::default_light_settings;
+                    render::LightSettings light{};
                     light.mode                 = 0;
                     light.azimuth              = std::get<double>(read("light_azimuth"));
                     light.elevation            = std::get<double>(read("light_elevation"));
@@ -351,7 +351,7 @@ namespace editor {
             case node::Kind::light_ambient:
                 {
                     if (!std::get<bool>(read("active"))) break;
-                    auto light            = render::default_light_settings;
+                    render::LightSettings light{};
                     light.mode            = 3;
                     light.intensity       = std::get<double>(read("ambient_light_intensity"));
                     light.color           = std::get<std::array<double, 3>>(read("ambient_color"));
@@ -364,7 +364,7 @@ namespace editor {
             case node::Kind::light_point:
                 {
                     if (!std::get<bool>(read("active"))) break;
-                    auto light      = render::default_light_settings;
+                    render::LightSettings light{};
                     light.mode      = 1;
                     light.position  = std::get<std::array<double, 3>>(read("light_position"));
                     light.intensity = std::get<double>(read("light_intensity"));
@@ -376,7 +376,7 @@ namespace editor {
             case node::Kind::light_spot:
                 {
                     if (!std::get<bool>(read("active"))) break;
-                    auto light                 = render::default_light_settings;
+                    render::LightSettings light{};
                     light.mode                 = 2;
                     light.position             = std::get<std::array<double, 3>>(read("light_position"));
                     light.target               = std::get<std::array<double, 3>>(read("light_target_position"));

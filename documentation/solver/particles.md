@@ -326,7 +326,7 @@ Controls one emitter's birth range, transform history, spawn geometry, initial a
 
 ```cpp
 struct ParticleSpawnConfig {
-    int part_trail_group{default_particle_trail_group};
+    int part_trail_group{1};
     int num_shapes{};
     int start_shapes{};
     float3 min_bounds{};
@@ -1173,8 +1173,8 @@ Supplies domain bounds, timestep, unit conversion, and trail controls for a part
 struct ParticleDynamicsConfig {
     float part_trail_inertia{};
     float part_trail_inverted_ramp{};
-    int part_trail_group{default_particle_trail_group};
-    int part_trail_folding{default_particle_trail_folding};
+    int part_trail_group{1};
+    int part_trail_folding{1};
     float part_trail_sphere_radius{};
     float part_trail_sphere_stretch{};
     float3 min_bounds{};
@@ -2233,10 +2233,10 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:58](../../solver/solver.cu#L58) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:59](../../solver/solver.cu#L59) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Particles::advance()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:89](../../solver/solver.cu#L89) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:90](../../solver/solver.cu#L90) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |

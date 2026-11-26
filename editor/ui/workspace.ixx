@@ -32,6 +32,6 @@ export namespace editor {
         std::optional<Ui> ui;
         std::string graph_error;
         bool rebuild_pending{};
-        float lens{render::default_camera_lens};
+        float lens{.325f};
     };
 }

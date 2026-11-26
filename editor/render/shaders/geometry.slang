@@ -5,96 +5,156 @@
 
 module geometry;
 import math;
-public struct DistanceOp {
-    public float4 rot;
-    public float3 pos;
-    public float scale;
-    public float4 previous_rot;
-    public float3 previous_pos;
-    public float previous_scale;
-    public int type;
-    public float params[7];
-    public int unused2[2];
-    public int particles_info;
-    public bool is_moving;
+public
+struct DistanceOp {
+public
+    float4 rot;
+public
+    float3 pos;
+public
+    float scale;
+public
+    float4 previous_rot;
+public
+    float3 previous_pos;
+public
+    float previous_scale;
+public
+    int type;
+public
+    float params[7];
+public
+    int unused2[2];
+public
+    int particles_info;
+public
+    bool is_moving;
 };
-public struct Particle_GPU {
-    public float3 position;
-    public float size;
-    public float3 velocity;
-    public float current_life;
-    public float4 rotational_speed;
-    public float3 impact_position;
-    public float impact_size;
+public
+struct Particle_GPU {
+public
+    float3 position;
+public
+    float size;
+public
+    float3 velocity;
+public
+    float current_life;
+public
+    float4 rotational_speed;
+public
+    float3 impact_position;
+public
+    float impact_size;
 };
-public struct Surface {
-    public float3 albedo;
-    public int start_shapes;
-    public float3 emissive;
-    public int num_shapes;
-    public uint flags;
+public
+struct Surface {
+public
+    float3 albedo;
+public
+    int start_shapes;
+public
+    float3 emissive;
+public
+    int num_shapes;
+public
+    uint flags;
 };
-public struct DistanceOp_1 {
-    public float4 rot;
-    public float3 pos;
-    public float scale;
-    public float4 previous_rot;
-    public float3 previous_pos;
-    public float previous_scale;
-    public int type;
-    public float params[7];
-    public int unused2[2];
-    public int particles_info;
-    public uint is_moving;
+public
+struct DistanceOp_1 {
+public
+    float4 rot;
+public
+    float3 pos;
+public
+    float scale;
+public
+    float4 previous_rot;
+public
+    float3 previous_pos;
+public
+    float previous_scale;
+public
+    int type;
+public
+    float params[7];
+public
+    int unused2[2];
+public
+    int particles_info;
+public
+    uint is_moving;
 };
-public struct ForceMask {
-    public int start_shapes;
-    public int num_shapes;
-    public uint visible;
+public
+struct ForceMask {
+public
+    int start_shapes;
+public
+    int num_shapes;
+public
+    uint visible;
 };
-[[vk::binding(31, 0)]]
-public cbuffer GeometryParameters {
-    public Surface emitter[8];
-    public Surface collider[8];
-    public int emitter_count;
-    public int collider_count;
-    public float time_in_seconds;
-    public int force_count;
-};
-[[vk::binding(64, 0)]]
-public ByteAddressBuffer emission_shapes;
-[[vk::binding(65, 0)]]
-public ByteAddressBuffer collision_shapes;
-[[vk::binding(66, 0)]]
-public ByteAddressBuffer shape_particles;
-[[vk::binding(67, 0)]]
-public StructuredBuffer<ForceMask> forces;
-public float mod(float x, float y) { return x - y * floor(x / y); }
-public float2 mod(float2 x, float2 y) { return x - y * floor(x / y); }
-public float3 mod(float3 x, float3 y) { return x - y * floor(x / y); }
-public float4 mod(float4 x, float4 y) { return x - y * floor(x / y); }
-public float4 qconj(float4 q) { return float4(-q.xyz, q.w); }
-public float3 qrot(float3 p, float4 q) { return p + (cross(q.xyz, cross(q.xyz, p) + (p * q.w)) * 2.0f); }
-public float signed_distance_sphere(float3 p, float r) { return length_native(p) - r; }
-public float signed_distance_box(float3 p, float3 b) {
+[[vk::binding(31, 0)]] public
+cbuffer GeometryParameters {
+public
+    Surface emitter[8];
+public
+    Surface collider[8];
+public
+    int emitter_count;
+public
+    int collider_count;
+public
+    float time_in_seconds;
+public
+    int force_count;
+}
+[[vk::binding(64, 0)]] public
+ByteAddressBuffer emission_shapes;
+[[vk::binding(65, 0)]] public
+ByteAddressBuffer collision_shapes;
+[[vk::binding(66, 0)]] public
+ByteAddressBuffer shape_particles;
+[[vk::binding(67, 0)]] public
+StructuredBuffer<ForceMask> forces;
+public
+float mod(float x, float y) { return x - y * floor(x / y); }
+public
+float2 mod(float2 x, float2 y) { return x - y * floor(x / y); }
+public
+float3 mod(float3 x, float3 y) { return x - y * floor(x / y); }
+public
+float4 mod(float4 x, float4 y) { return x - y * floor(x / y); }
+public
+float4 qconj(float4 q) { return float4(-q.xyz, q.w); }
+public
+float3 qrot(float3 p, float4 q) { return p + (cross(q.xyz, cross(q.xyz, p) + (p * q.w)) * 2.0f); }
+public
+float signed_distance_sphere(float3 p, float r) { return length_native(p) - r; }
+public
+float signed_distance_box(float3 p, float3 b) {
     float3 d = abs(p) - b;
     return length_native(max(d, 0.0f.xxx)) + min(max(d.x, max(d.y, d.z)), 0.0f);
 }
-public float signed_distance_capsule(float3 p, float3 a, float3 b, float r) {
+public
+float signed_distance_capsule(float3 p, float3 a, float3 b, float r) {
     float3 pa = p - a;
     float3 ba = b - a;
     float h   = clamp(dot_native(pa, ba) / dot_native(ba, ba), 0.0f, 1.0f);
     return length_native(pa - (ba * h)) - r;
 }
-public float signed_distance_torus(float3 p, float2 t) {
+public
+float signed_distance_torus(float3 p, float2 t) {
     float2 q = float2(length_native(p.xy) - t.x, p.z);
     return length_native(q) - t.y;
 }
-public float signed_distance_cylinder(float3 p, float2 h) {
+public
+float signed_distance_cylinder(float3 p, float2 h) {
     float2 d = abs(float2(length_native(p.xy), p.z)) - h;
     return min(max(d.x, d.y), 0.0f) + length_native(max(d, 0.0f.xx));
 }
-public float signed_distance_tube(float3 p, float2 h, float caps, float thickness) {
+public
+float signed_distance_tube(float3 p, float2 h, float caps, float thickness) {
     float cap1          = step(1.5f, caps);
     float cap2          = step(0.5f, mod(caps, 2.0f));
     float thickness_adj = thickness + 0.5f;
@@ -108,7 +168,8 @@ public float signed_distance_tube(float3 p, float2 h, float caps, float thicknes
     float d2            = signed_distance_cylinder(param_2, param_3);
     return max(-d2, d1);
 }
-public float signed_distance_capped_cone(float3 p, float r1, float r2, float h) {
+public
+float signed_distance_capped_cone(float3 p, float r1, float r2, float h) {
     float2 q  = float2(length_native(p.xy), p.z);
     float2 k1 = float2(r2, h);
     float2 k2 = float2(r2 - r1, 2.0f * h);
@@ -124,25 +185,24 @@ public float signed_distance_capped_cone(float3 p, float r1, float r2, float h) 
     float s = _878 ? (-1.0f) : 1.0f;
     return s * sqrt(min(dot_native(ca, ca), dot_native(cb, cb)));
 }
-public float signed_distance_rounded_cone(float3 p, float r1, float r2, float h) {
+public
+float signed_distance_rounded_cone(float3 p, float r1, float r2, float h) {
     float2 q = float2(length_native(p.xy), p.z);
     float b  = (r1 - r2) / h;
     float a  = sqrt(1.0f - (b * b));
     float k  = dot_native(q, float2(-b, a));
-    if (k < 0.0f) {
-        return length_native(q) - r1;
-    }
-    if (k > (a * h)) {
-        return length_native(q - float2(0.0f, h)) - r2;
-    }
+    if (k < 0.0f) return length_native(q) - r1;
+    if (k > (a * h)) return length_native(q - float2(0.0f, h)) - r2;
     return dot_native(q, float2(a, b)) - r1;
 }
-public float signed_distance_ellipsoid(float3 p, float3 r) {
+public
+float signed_distance_ellipsoid(float3 p, float3 r) {
     float k0 = length_native(p / r);
     float k1 = length_native(p / (r * r));
     return (k0 * (k0 - 1.0f)) / k1;
 }
-public float signed_distance_cutsphere(float3 p, float r, float h) {
+public
+float signed_distance_cutsphere(float3 p, float r, float h) {
     float w  = sqrt((r * r) - (h * h));
     float2 q = float2(length_native(p.xy), p.z);
     float s  = max((((h - r) * q.x) * q.x) + ((w * w) * ((h + r) - (2.0f * q.y))), (h * q.x) - (w * q.y));
@@ -160,7 +220,8 @@ public float signed_distance_cutsphere(float3 p, float r, float h) {
     }
     return _632;
 }
-public float signed_distance_spiral(float3 p, float radius, float revolutions, float height, float pinch) {
+public
+float signed_distance_spiral(float3 p, float radius, float revolutions, float height, float pinch) {
     float a0 = mod(1.25f - (atan2(p.y, p.x) / 6.28318024f), 1.0f);
     float d  = 1e+09f;
     for (float i = 0.0f; i <= revolutions; i += 1.0f) {
@@ -170,7 +231,8 @@ public float signed_distance_spiral(float3 p, float radius, float revolutions, f
     d -= 0.5f;
     return d;
 }
-public float signed_distance_particles_and_speed(float3 p, int part_offset, int part_count, inout float3 extra_speed) {
+public
+float signed_distance_particles_and_speed(float3 p, int part_offset, int part_count, inout float3 extra_speed) {
     float dist           = 1e+09f;
     extra_speed          = 0.0f.xxx;
     float dist_check     = 1.0f;
@@ -186,7 +248,8 @@ public float signed_distance_particles_and_speed(float3 p, int part_offset, int 
     }
     return dist;
 }
-public float signed_distance_particles(float3 p, int part_offset, int part_count) {
+public
+float signed_distance_particles(float3 p, int part_offset, int part_count) {
     float dist = 1e+09f;
     for (int i = part_offset; i < (part_offset + part_count); i++) {
         float3 part_pos = asfloat(shape_particles.Load3(i * 64 + 0));
@@ -194,7 +257,8 @@ public float signed_distance_particles(float3 p, int part_offset, int part_count
     }
     return dist;
 }
-public float signed_distance_particles_capsule_and_speed(float3 p, int part_offset, int part_count, inout float3 extra_speed, float stretching) {
+public
+float signed_distance_particles_capsule_and_speed(float3 p, int part_offset, int part_count, inout float3 extra_speed, float stretching) {
     float dist           = 1e+09f;
     extra_speed          = 0.0f.xxx;
     float dist_check     = 1.0f;
@@ -214,7 +278,8 @@ public float signed_distance_particles_capsule_and_speed(float3 p, int part_offs
     }
     return dist;
 }
-public float signed_distance_particles_capsule(float3 p, int part_offset, int part_count, float stretching) {
+public
+float signed_distance_particles_capsule(float3 p, int part_offset, int part_count, float stretching) {
     float dist = 1e+09f;
     for (int i = part_offset; i < (part_offset + part_count); i++) {
         float3 part_pos  = asfloat(shape_particles.Load3(i * 64 + 0));
@@ -227,23 +292,24 @@ public float signed_distance_particles_capsule(float3 p, int part_offset, int pa
     }
     return dist;
 }
-public float signed_distance_particles_impact(float3 p, int part_offset, int part_count) {
+public
+float signed_distance_particles_impact(float3 p, int part_offset, int part_count) {
     float dist = 1e+09f;
     for (int i = part_offset; i < (part_offset + part_count); i++) {
-        if (asfloat(shape_particles.Load(i * 64 + 60)) <= 0.0f) {
-            continue;
-        }
+        if (asfloat(shape_particles.Load(i * 64 + 60)) <= 0.0f) continue;
         float3 part_pos = asfloat(shape_particles.Load3(i * 64 + 48));
         dist            = min(dist, length_native(part_pos - p) - asfloat(shape_particles.Load(i * 64 + 60)));
     }
     return dist;
 }
-public float hash_in4_d_out1_d(inout uint4 q) {
+public
+float hash_in4_d_out1_d(inout uint4 q) {
     q *= uint4(1597334673u, 3812015801u, 2798796415u, 16807u);
     uint n = (((q.x ^ q.y) ^ q.z) ^ q.w) * 1597334673u;
     return float(n) * 2.32830644e-10f;
 }
-public float noise_in4_d_out1_d(float4 x) {
+public
+float noise_in4_d_out1_d(float4 x) {
     uint4 p        = uint4(int4(floor(x)));
     float4 f       = frac(x);
     float4 _285    = f;
@@ -290,7 +356,8 @@ public float noise_in4_d_out1_d(float4 x) {
     float n        = lerp(n1, n2, f.w);
     return (-1.0f) + (2.0f * n);
 }
-public float signed_distance_distance_op(inout float3 p, inout DistanceOp op, bool get_speed, inout float3 extra_speed, out float extra_mask_weight) {
+public
+float signed_distance_distance_op(inout float3 p, inout DistanceOp op, bool get_speed, inout float3 extra_speed, out float extra_mask_weight) {
     extra_mask_weight = 1.0f;
     extra_speed       = 0.0f.xxx;
     float4 size       = float4(op.params[0], op.params[1], op.params[2], op.params[3]);
@@ -514,7 +581,8 @@ public float signed_distance_distance_op(inout float3 p, inout DistanceOp op, bo
     }
     return dist * op.scale;
 }
-public float signed_distance_distance_op_modifier(inout float3 p, DistanceOp op, float input1, inout float3 extra_speed) {
+public
+float signed_distance_distance_op_modifier(inout float3 p, DistanceOp op, float input1, inout float3 extra_speed) {
     extra_speed = 0.0f.xxx;
     float dist  = 10000.0f;
     if (op.type == 100) {
@@ -635,7 +703,8 @@ public float signed_distance_distance_op_modifier(inout float3 p, DistanceOp op,
     }
     return dist;
 }
-public float signed_distance_distance_op_blend(DistanceOp op, float input1, float input2) {
+public
+float signed_distance_distance_op_blend(DistanceOp op, float input1, float input2) {
     float dist = 10000.0f;
     if (op.type == 200) {
         dist = min(input1, input2);
@@ -668,7 +737,8 @@ public float signed_distance_distance_op_blend(DistanceOp op, float input1, floa
     }
     return dist;
 }
-public float get_collider_mask(float3 p, int col_id, out float extra_mask_weight) {
+public
+float get_collider_mask(float3 p, int col_id, out float extra_mask_weight) {
     extra_mask_weight = 1.0f;
     Surface e;
     e              = collider[col_id];
@@ -678,7 +748,7 @@ public float get_collider_mask(float3 p, int col_id, out float extra_mask_weight
     float3 extra_speed;
     float3 param_3;
     float param_4;
-    uint stack_dist[2] = { 0u, 0u };
+    uint stack_dist[2] = {0u, 0u};
     float3 param_8;
     for (int i = e.start_shapes; i < (e.start_shapes + e.num_shapes); i++) {
         DistanceOp_1 _2805;
@@ -689,14 +759,8 @@ public float get_collider_mask(float3 p, int col_id, out float extra_mask_weight
         _2805.previous_pos   = asfloat(collision_shapes.Load3(i * 112 + 48));
         _2805.previous_scale = asfloat(collision_shapes.Load(i * 112 + 60));
         _2805.type           = int(collision_shapes.Load(i * 112 + 64));
-        [unroll]
-        for (int _12ident = 0; _12ident < 7; _12ident++) {
-            _2805.params[_12ident] = asfloat(collision_shapes.Load(_12ident * 4 + i * 112 + 68));
-        }
-        [unroll]
-        for (int _13ident = 0; _13ident < 2; _13ident++) {
-            _2805.unused2[_13ident] = int(collision_shapes.Load(_13ident * 4 + i * 112 + 96));
-        }
+        [unroll] for (int _12ident = 0; _12ident < 7; _12ident++) { _2805.params[_12ident] = asfloat(collision_shapes.Load(_12ident * 4 + i * 112 + 68)); }
+        [unroll] for (int _13ident = 0; _13ident < 2; _13ident++) { _2805.unused2[_13ident] = int(collision_shapes.Load(_13ident * 4 + i * 112 + 96)); }
         _2805.particles_info = int(collision_shapes.Load(i * 112 + 104));
         _2805.is_moving      = collision_shapes.Load(i * 112 + 108);
         op.rot               = _2805.rot;
@@ -749,12 +813,11 @@ public float get_collider_mask(float3 p, int col_id, out float extra_mask_weight
             stack_len--;
         }
     }
-    if (stack_len == 0u) {
-        return dist_all;
-    }
+    if (stack_len == 0u) return dist_all;
     return asfloat(stack_dist[0]);
 }
-public float get_emitter_mask_noramp(float3 p, int emit_id, out float extra_mask_weight) {
+public
+float get_emitter_mask_noramp(float3 p, int emit_id, out float extra_mask_weight) {
     extra_mask_weight = 1.0f;
     Surface e;
     e              = emitter[emit_id];
@@ -764,7 +827,7 @@ public float get_emitter_mask_noramp(float3 p, int emit_id, out float extra_mask
     float3 extra_speed;
     float3 param_3;
     float param_4;
-    float stack_dist[2] = { 0.0f, 0.0f };
+    float stack_dist[2] = {0.0f, 0.0f};
     float3 param_8;
     for (int i = e.start_shapes; i < (e.start_shapes + e.num_shapes); i++) {
         DistanceOp_1 _3056;
@@ -775,14 +838,8 @@ public float get_emitter_mask_noramp(float3 p, int emit_id, out float extra_mask
         _3056.previous_pos   = asfloat(emission_shapes.Load3(i * 112 + 48));
         _3056.previous_scale = asfloat(emission_shapes.Load(i * 112 + 60));
         _3056.type           = int(emission_shapes.Load(i * 112 + 64));
-        [unroll]
-        for (int _14ident = 0; _14ident < 7; _14ident++) {
-            _3056.params[_14ident] = asfloat(emission_shapes.Load(_14ident * 4 + i * 112 + 68));
-        }
-        [unroll]
-        for (int _15ident = 0; _15ident < 2; _15ident++) {
-            _3056.unused2[_15ident] = int(emission_shapes.Load(_15ident * 4 + i * 112 + 96));
-        }
+        [unroll] for (int _14ident = 0; _14ident < 7; _14ident++) { _3056.params[_14ident] = asfloat(emission_shapes.Load(_14ident * 4 + i * 112 + 68)); }
+        [unroll] for (int _15ident = 0; _15ident < 2; _15ident++) { _3056.unused2[_15ident] = int(emission_shapes.Load(_15ident * 4 + i * 112 + 96)); }
         _3056.particles_info = int(emission_shapes.Load(i * 112 + 104));
         _3056.is_moving      = emission_shapes.Load(i * 112 + 108);
         op.rot               = _3056.rot;
@@ -835,20 +892,19 @@ public float get_emitter_mask_noramp(float3 p, int emit_id, out float extra_mask
             stack_len--;
         }
     }
-    if (stack_len == 0u) {
-        return dist_all;
-    }
+    if (stack_len == 0u) return dist_all;
     dist_all = stack_dist[0];
     return dist_all;
 }
-public float get_force_mask_noramp(float3 p, int start, int num) {
+public
+float get_force_mask_noramp(float3 p, int start, int num) {
     uint stack_len = 0u;
     float dist_all = 1e+09f;
     DistanceOp op;
     float3 extra_speed;
     float3 param_3;
     float param_4;
-    float stack_dist[2] = { 0.0f, 0.0f };
+    float stack_dist[2] = {0.0f, 0.0f};
     float3 param_8;
     for (int i = 0; i < num; i++) {
         DistanceOp_1 _3213;
@@ -859,14 +915,8 @@ public float get_force_mask_noramp(float3 p, int start, int num) {
         _3213.previous_pos   = asfloat(emission_shapes.Load3((start + i) * 112 + 48));
         _3213.previous_scale = asfloat(emission_shapes.Load((start + i) * 112 + 60));
         _3213.type           = int(emission_shapes.Load((start + i) * 112 + 64));
-        [unroll]
-        for (int _16ident = 0; _16ident < 7; _16ident++) {
-            _3213.params[_16ident] = asfloat(emission_shapes.Load(_16ident * 4 + (start + i) * 112 + 68));
-        }
-        [unroll]
-        for (int _17ident = 0; _17ident < 2; _17ident++) {
-            _3213.unused2[_17ident] = int(emission_shapes.Load(_17ident * 4 + (start + i) * 112 + 96));
-        }
+        [unroll] for (int _16ident = 0; _16ident < 7; _16ident++) { _3213.params[_16ident] = asfloat(emission_shapes.Load(_16ident * 4 + (start + i) * 112 + 68)); }
+        [unroll] for (int _17ident = 0; _17ident < 2; _17ident++) { _3213.unused2[_17ident] = int(emission_shapes.Load(_17ident * 4 + (start + i) * 112 + 96)); }
         _3213.particles_info = int(emission_shapes.Load((start + i) * 112 + 104));
         _3213.is_moving      = emission_shapes.Load((start + i) * 112 + 108);
         op.rot               = _3213.rot;
@@ -919,9 +969,7 @@ public float get_force_mask_noramp(float3 p, int start, int num) {
             stack_len--;
         }
     }
-    if (stack_len == 0u) {
-        return dist_all;
-    }
+    if (stack_len == 0u) return dist_all;
     dist_all = stack_dist[0];
     return dist_all;
 }

@@ -29,7 +29,7 @@ cbuffer NativeParameters : register(b30, space0) {
     float3 volume_size : packoffset(c8);
     float2 camera_pixel_offset : packoffset(c9);
     float2 image_size : packoffset(c9.z);
-};
+}
 [[vk::binding(0, 0)]]
 Texture3D<float4> shadow_sampler : register(t0, space0);
 [[vk::binding(32, 0)]]
@@ -46,21 +46,13 @@ Texture2D<float4> accelerator_sampler : register(t2, space0);
 Texture2D<float4> render_opaque : register(t12, space0);
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
-static uint3 dispatch_index;
-struct ComputeInput {
-    uint3 dispatch_index : SV_DispatchThreadID;
-};
 static float eps;
 float3 camera_direction(float2 normalized_device_coordinate) {
-    if (use_orthographic != 0u) {
-        return cam_f;
-    }
+    if (use_orthographic != 0u) return cam_f;
     return normalize_native((cam_f + (cam_r * normalized_device_coordinate.x)) + (cam_u * normalized_device_coordinate.y));
 }
 float3 camera_position(float2 normalized_device_coordinate) {
-    if (!(use_orthographic != 0u)) {
-        return cam_pos;
-    }
+    if (use_orthographic == 0u) return cam_pos;
     return (cam_pos + ((cam_r * normalized_device_coordinate.x) * orthographic_width)) + ((cam_u * normalized_device_coordinate.y) * orthographic_width);
 }
 float bayer(uint2 x) {
@@ -70,23 +62,23 @@ float bayer(uint2 x) {
     xy       = (xy | (xy << uint2(3u, 3u))) & uint2(43690u, 43690u);
     return float((xy.y >> 1u) | xy.x) * 1.52588e-05f;
 }
-float3 get_offset_dither(float3 dir) {
+float3 get_offset_dither(uint2 dispatch_pixel, float3 dir) {
     if (raymarch_dithering != 0u) {
         float bayer_value;
         if (checkerboard_rendering != 0u) {
-            uint2 param = uint2(dispatch_index.y % 4u, (2u * (dispatch_index.x % 2u)) + (dispatch_index.y % 2u));
+            uint2 param = uint2(dispatch_pixel.y % 4u, (2u * (dispatch_pixel.x % 2u)) + (dispatch_pixel.y % 2u));
             bayer_value = bayer(param);
         } else {
-            uint2 param_1 = uint2(dispatch_index.y % 4u, dispatch_index.x % 4u);
+            uint2 param_1 = uint2(dispatch_pixel.y % 4u, dispatch_pixel.x % 4u);
             bayer_value   = bayer(param_1);
         }
         return (dir * (bayer_value - 0.5f)) * raymarch_dithering_intensity;
     }
     return 0.0f.xxx;
 }
-float3 raymarch_sdf(float3 ray_pos, float3 dir, float accelerator, out float max_distance, inout int out_collider_id, inout int out_emitter_id, inout int out_force_id) {
+float3 raymarch_sdf(uint2 dispatch_pixel, float3 ray_pos, float3 dir, float accelerator, out float max_distance, inout int out_collider_id, inout int out_emitter_id, inout int out_force_id) {
     float3 param            = dir;
-    float3 offset_dither    = get_offset_dither(param);
+    float3 offset_dither    = get_offset_dither(dispatch_pixel, param);
     float3 full_volume_size = volume_size;
     float3 delta_size       = 0.0f.xxx;
     max_distance            = 1e+09f;
@@ -108,7 +100,7 @@ float3 raymarch_sdf(float3 ray_pos, float3 dir, float accelerator, out float max
     t_front        = float3(zero_dir.x ? 999999.0f.xxx.x : t_front.x, zero_dir.y ? 999999.0f.xxx.y : t_front.y, zero_dir.z ? 999999.0f.xxx.z : t_front.z);
     float t_entry  = max(max(t_back.x, t_back.y), t_back.z);
     float t_exit   = min(min(t_front.x, t_front.y), t_front.z);
-    if (!(use_orthographic != 0u)) {
+    if (use_orthographic == 0u) {
         t_entry = max(t_entry, 0.0f);
     }
     float3 p_entry = orig + (dir * t_entry);
@@ -379,7 +371,7 @@ float4 get_lighting_colliders(float3 dir, int collider_id, float3 pos) {
     color.z                  = _4567.z;
     return max(color, 0.0f.xxxx);
 }
-void comp_main() {
+[numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     eps           = 9.99999975e-05f;
     int2 index    = int2(dispatch_index.xy);
     float2 invdim = 1.0f.xx / image_size;
@@ -440,7 +432,7 @@ void comp_main() {
             bool show_mask      = true;
             anything_to_display = anything_to_display || show_mask;
         }
-        if (!(show_shapes != 0u)) {
+        if (show_shapes == 0u) {
             anything_to_display = false;
         }
         if (anything_to_display) {
@@ -451,7 +443,7 @@ void comp_main() {
             int param_6;
             int param_7;
             int param_8;
-            float3 _4956 = raymarch_sdf(param_2, param_3, param_4, param_5, param_6, param_7, param_8);
+            float3 _4956 = raymarch_sdf(dispatch_index.xy, param_2, param_3, param_4, param_5, param_6, param_7, param_8);
             max_distance = param_5;
             collider_id  = param_6;
             emitter_id   = param_7;
@@ -489,9 +481,4 @@ void comp_main() {
         }
     }
     raytrace_image[index] = color;
-}
-[numthreads(16, 16, 1)]
-void main(ComputeInput stage_input) {
-    dispatch_index = stage_input.dispatch_index;
-    comp_main();
 }

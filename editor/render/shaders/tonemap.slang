@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 static const uint volume_and_particles = 0u;
@@ -20,7 +20,7 @@ cbuffer NativeParameters : register(b30, space0) {
     int frame_oddness : packoffset(c2.z);
     float2 camera_pixel_offset : packoffset(c3);
     float2 image_size : packoffset(c3.z);
-};
+}
 [[vk::binding(0, 0)]]
 Texture2D<float4> raytrace_sampler : register(t0, space0);
 [[vk::binding(1, 0)]]
@@ -49,10 +49,6 @@ Texture2D<float4> bloom_sampler5 : register(t6, space0);
 SamplerState _bloom_sampler5_sampler : register(s6, space0);
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
-static uint3 dispatch_index;
-struct ComputeInput {
-    uint3 dispatch_index : SV_DispatchThreadID;
-};
 uint2 texture_size(Texture2D<float4> tex, uint level, out uint param) {
     uint2 ret;
     tex.GetDimensions(level, ret.x, ret.y, param);
@@ -213,7 +209,7 @@ float4 do_tonemap(float4 color, int hdr_tonemapping_mode) {
     }
 }
 float4 apply_gamma(float4 color, float gamma) { return float4(pow(color.xyz, 1.0f.xxx / gamma.xxx), 1.0f); }
-void comp_main() {
+[numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int2 index             = int2(dispatch_index.xy);
     float4 fluid_color     = raytrace_sampler.Load(int3(index, 0));
     float original_alpha   = fluid_color.w;
@@ -221,7 +217,7 @@ void comp_main() {
     bool _801              = checkerboard_rendering != 0u;
     bool _809;
     if (_801) {
-        _809 = !(volume_and_particles != 0u);
+        _809 = (volume_and_particles == 0u);
     } else {
         _809 = _801;
     }
@@ -301,9 +297,4 @@ void comp_main() {
     }
     fluid_color.w         = original_alpha;
     raytrace_image[index] = fluid_color;
-}
-[numthreads(16, 16, 1)]
-void main(ComputeInput stage_input) {
-    dispatch_index = stage_input.dispatch_index;
-    comp_main();
 }

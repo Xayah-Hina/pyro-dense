@@ -14,14 +14,9 @@ namespace pyro {
         float4 reciprocal_total_weight;
     };
     struct DiffusionConfig {
-        float4 speed;
-        float color_speed;
-        float velocity_speed;
-    };
-    inline constexpr DiffusionConfig default_diffusion_config{
-        .speed          = {0, .77f, 0, 0},
-        .color_speed    = 0.f,
-        .velocity_speed = 0.f,
+        float4 speed{0, .77f, 0, 0};
+        float color_speed{};
+        float velocity_speed{};
     };
     struct DiffusionPass {
         int target;

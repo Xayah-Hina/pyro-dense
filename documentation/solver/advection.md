@@ -4,17 +4,17 @@
 
 Solver settings for advection sampling, backtracing, and domain motion.
 
-The default values are defined in [`default_advection_config`](../../solver/advection.cuh#L19).
+Defaults are declared on the members of [`AdvectionConfig`](../../solver/advection.cuh#L10).
 
 ```cpp
 struct AdvectionConfig {
-    float3 advection_offset;
-    bool colored_smoke_mode;
-    bool limit_voxels;
-    bool limit_velocity;
-    int velocity_interpolation;
-    int voxel_interpolation;
-    int backtrace_order;
+    float3 advection_offset{};
+    bool colored_smoke_mode{};
+    bool limit_voxels{};
+    bool limit_velocity{};
+    int velocity_interpolation{1};
+    int voxel_interpolation{1};
+    int backtrace_order{2};
 };
 ```
 
@@ -26,7 +26,7 @@ Translation velocity, in meters per second, used to shift the sampling coordinat
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/runtime.cu:143](../../editor/runtime/runtime.cu#L143) | [`Runtime::advance()`](../../editor/runtime/runtime.cu#L63) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:45](../../editor/runtime/scene_inputs.cu#L45) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:98](../../editor/graph/definitions/physics_bindings.hpp#L98) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:117](../../editor/graph/definitions/physics_bindings.hpp#L117) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:869](../../solver/advection.cu#L869) | [`advect_kernel()`](../../solver/advection.cu#L790) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [advection.cu:999](../../solver/advection.cu#L999) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
@@ -38,8 +38,8 @@ Selects the scalar channel layout. Colored smoke uses `(smoke, red, green, blue)
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:63](../../editor/runtime/scene_inputs.cu#L63) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/volume_process.cu:617](../../editor/runtime/volume_process.cu#L617) | [`VolumeProcess::configure()`](../../editor/runtime/volume_process.cu#L614) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:99](../../editor/graph/definitions/physics_bindings.hpp#L99) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:58](../../solver/solver.cu#L58) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:118](../../editor/graph/definitions/physics_bindings.hpp#L118) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:59](../../solver/solver.cu#L59) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [advection.cu:769](../../solver/advection.cu#L769) | [`advect_texture()`](../../solver/advection.cu#L746) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [advection.cu:953](../../solver/advection.cu#L953) | [`advect_kernel()`](../../solver/advection.cu#L790) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -49,7 +49,7 @@ Adds a per-channel upper bound to cubic scalar interpolation using the maximum o
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:100](../../editor/graph/definitions/physics_bindings.hpp#L100) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:119](../../editor/graph/definitions/physics_bindings.hpp#L119) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:334](../../solver/advection.cu#L334) | [`advect_resample_voxel_cubic_texture()`](../../solver/advection.cu#L216) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [advection.cu:488](../../solver/advection.cu#L488) | [`advect_resample_smoke_flames_cubic_shared()`](../../solver/advection.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [advection.cu:724](../../solver/advection.cu#L724) | [`advect_resample_voxel_cubic_shared()`](../../solver/advection.cu#L613) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -60,7 +60,7 @@ Clamps each component of the cubic velocity result to the range of that componen
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:101](../../editor/graph/definitions/physics_bindings.hpp#L101) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:120](../../editor/graph/definitions/physics_bindings.hpp#L120) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:208](../../solver/advection.cu#L208) | [`advect_resample_velocity_cubic_texture()`](../../solver/advection.cu#L90) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [advection.cu:605](../../solver/advection.cu#L605) | [`advect_resample_velocity_cubic_shared()`](../../solver/advection.cu#L495) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -70,7 +70,7 @@ Selects the sampler for the advected velocity. `0` selects trilinear interpolati
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:102](../../editor/graph/definitions/physics_bindings.hpp#L102) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:121](../../editor/graph/definitions/physics_bindings.hpp#L121) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:1022](../../solver/advection.cu#L1022) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `voxel_interpolation`
@@ -79,7 +79,7 @@ Selects the scalar sampling path. `0` uses trilinear interpolation for all chann
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:103](../../editor/graph/definitions/physics_bindings.hpp#L103) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:122](../../editor/graph/definitions/physics_bindings.hpp#L122) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:1023](../../solver/advection.cu#L1023) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `backtrace_order`
@@ -88,7 +88,7 @@ Selects the integrator used to locate the departure point. `0` selects Euler, `1
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:104](../../editor/graph/definitions/physics_bindings.hpp#L104) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:123](../../editor/graph/definitions/physics_bindings.hpp#L123) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:1015](../../solver/advection.cu#L1015) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `AdvectParameters`
@@ -360,7 +360,7 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:50](../../solver/solver.cu#L50) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:51](../../solver/solver.cu#L51) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `advect_kernel() / midpoint`
 

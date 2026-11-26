@@ -8,7 +8,7 @@ Counts cover direct field accesses and explicit initialization. Writes through a
 
 Controls viewport scalar filtering, border ramps, ordered channel modulation, and density scaling.
 
-The default values are defined in [`default_output_config`](../../editor/runtime/volume_process.cuh#L94).
+Defaults are declared on the members of [`OutputConfig`](../../editor/runtime/volume_process.cuh#L15).
 
 ```cpp
 struct OutputConfig {
@@ -20,43 +20,43 @@ struct OutputConfig {
     int start_shapes{};
     int num_shapes{};
     bool show_masking_shapes{};
-    float border_mask_ramp;
-    float x_minus_border;
-    float x_minus_width;
-    float x_plus_border;
-    float x_plus_width;
-    float y_minus_border;
-    float y_minus_width;
-    float y_plus_border;
-    float y_plus_width;
-    float z_minus_border;
-    float z_minus_width;
-    float z_plus_border;
-    float z_plus_width;
+    float border_mask_ramp{1.0f};
+    float x_minus_border{};
+    float x_minus_width{};
+    float x_plus_border{};
+    float x_plus_width{};
+    float y_minus_border{};
+    float y_minus_width{};
+    float y_plus_border{};
+    float y_plus_width{};
+    float z_minus_border{};
+    float z_minus_width{};
+    float z_plus_border{};
+    float z_plus_width{};
 
     // ============================================================================
     // Volume Filters
     // ============================================================================
-    int volume_post_process;
-    float motionblur_intensity;
-    float4 weight_box;
+    int volume_post_process{};
+    float motionblur_intensity{1.0f};
+    float4 weight_box{1.0f, 0.0f, 0.0f, 0.0f};
     float4 weight_gaussian{};
     float4 weight_max{};
     float4 weight_sharpen{};
     float4 weight_dilate{};
-    float dilate_softness;
+    float dilate_softness{5.0f};
 
     // ============================================================================
     // Density and Temperature Settings
     // ============================================================================
-    float smoke_density_scale;
-    float smoke_density_min;
-    float smoke_density_clamp;
-    float fuel_density_scale;
-    float fuel_density_min;
-    float flames_density_scale;
-    float flames_density_min;
-    float max_temperature;
+    float smoke_density_scale{1.0f};
+    float smoke_density_min{};
+    float smoke_density_clamp{1.0f};
+    float fuel_density_scale{};
+    float fuel_density_min{0.049999997f};
+    float flames_density_scale{1.0f};
+    float flames_density_min{};
+    float max_temperature{4400.0f};
 
     // ============================================================================
     // Channel Modulation
@@ -639,4 +639,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 ### `VolumeProcess::process()`
 
-The shared drawing path and the native field exporter request processed scalars for the selected state. [Frame rendering](../../editor/render/renderer.cpp#L296) · [Field export](../../editor/headless.cpp#L108)
+The shared drawing path and the native field exporter request processed scalars for the selected state. The base pass writes to `grid.next.scalars`. When upscaling is enabled, the second pass writes to `grid.upscaled_scalars[1]` and reads either the base scalars (fast upscaler) or the simulated high-resolution scalars. [Frame rendering](../../editor/render/renderer.cpp#L296) · [Field export](../../editor/headless.cpp#L108)
+
+During rendering, the volume compute shader takes its pixel coordinates from `SV_DispatchThreadID` and passes them to the ray marcher for dithering. [Volume shader entry point](../../editor/render/shaders/volume.slang#L842)

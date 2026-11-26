@@ -14,7 +14,6 @@ import editor.curve_editor;
 namespace editor {
     void Inspector::draw(Document& project, NodeEditor& nodes, const node::Evaluation* evaluated, const Rectangle& rectangle, float dpi, ImFont* heading_font, double time) {
         auto& graph          = project.graph;
-        auto& state          = *this;
         bool follow_category = std::exchange(scrolling, false);
         ImGui::SetNextWindowPos({rectangle.x, rectangle.y});
         ImGui::SetNextWindowSize({rectangle.width, rectangle.height});
@@ -60,12 +59,8 @@ namespace editor {
         } else {
             auto& item             = graph.nodes[graph.node_index(nodes.selection.front())];
             const auto& definition = node::Definition::for_kind(item.kind);
-            if (default_kind != item.kind) {
-                default_kind = item.kind;
-                default_values.clear();
-                for (const auto& parameter : node::Definition::parameters(item.kind).defaults) default_values.emplace(parameter.key, parameter.value);
-            }
-            bool node_changed = inspected_id != item.id;
+            const auto& defaults   = node::Definition::parameters(item.kind).defaults;
+            bool node_changed      = inspected_id != item.id;
             if (node_changed) {
                 inspected_id         = item.id;
                 curve_editor         = {};
@@ -112,6 +107,10 @@ namespace editor {
             ImGui::Spacing();
             ImGui::Separator();
             ImGui::Spacing();
+
+            // ============================================================================
+            // Collect Visible Parameter Groups
+            // ============================================================================
             std::vector<std::string_view> groups;
             if (item.kind == node::Kind::simulation) groups = {"Domain", "Simulation", "Time Control", "Projection", "Combustion", "Dissipation", "Diffusion", "Vorticity", "Force", "Wind", "Shredding", "Mask"};
             else if (item.kind == node::Kind::force_vorticles) groups = {"Main", "Transform", "Position", "Orientation", "Life", "Force", "Size"};
@@ -212,6 +211,10 @@ namespace editor {
             manual_scroll |= ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) && !io.WantTextInput && (ImGui::IsKeyPressed(ImGuiKey_PageUp) || ImGui::IsKeyPressed(ImGuiKey_PageDown) || ImGui::IsKeyPressed(ImGuiKey_Home) || ImGui::IsKeyPressed(ImGuiKey_End) || ImGui::IsKeyPressed(ImGuiKey_UpArrow) || ImGui::IsKeyPressed(ImGuiKey_DownArrow));
             if (manual_scroll) view.destination.clear();
             std::vector<std::pair<std::string_view, float>> anchors;
+
+            // ============================================================================
+            // Draw Parameters and Animation Curves
+            // ============================================================================
             for (auto group_name : groups) {
                 if (!anchors.empty()) {
                     ImGui::Dummy({0, 16 * dpi});
@@ -242,49 +245,49 @@ namespace editor {
                     auto mouse = ImGui::GetIO().MousePos;
                     for (std::size_t i = 0; i < item.gradient.stops.size(); ++i) {
                         float x    = origin.x + size.x * static_cast<float>(item.gradient.stops[i].position);
-                        auto color = ImGui::GetColorU32(static_cast<int>(i) == state.gradient_stop ? ImGuiCol_SliderGrabActive : ImGuiCol_TextDisabled);
+                        auto color = ImGui::GetColorU32(static_cast<int>(i) == gradient_stop ? ImGuiCol_SliderGrabActive : ImGuiCol_TextDisabled);
                         draw->AddTriangleFilled({x, origin.y + 26 * dpi}, {x - 5 * dpi, origin.y + 36 * dpi}, {x + 5 * dpi, origin.y + 36 * dpi}, color);
                         if (std::abs(mouse.x - x) < 8 * dpi && mouse.y >= origin.y && mouse.y <= origin.y + size.y) hit = static_cast<int>(i);
                     }
                     if (ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                        state.gradient_stop     = hit;
-                        state.dragging_gradient = hit >= 0;
+                        gradient_stop     = hit;
+                        dragging_gradient = hit >= 0;
                     }
                     bool add = ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && hit < 0;
-                    if (state.dragging_gradient && ImGui::IsMouseDragging(ImGuiMouseButton_Left) && ImGui::GetIO().MouseDelta.x != 0) {
+                    if (dragging_gradient && ImGui::IsMouseDragging(ImGuiMouseButton_Left) && ImGui::GetIO().MouseDelta.x != 0) {
                         project.edit(std::format("{}/gradient/position", item.id));
-                        auto index                          = static_cast<std::size_t>(state.gradient_stop);
+                        auto index                          = static_cast<std::size_t>(gradient_stop);
                         double minimum                      = index ? item.gradient.stops[index - 1].position : 0;
                         double maximum                      = index + 1 < item.gradient.stops.size() ? item.gradient.stops[index + 1].position : 1;
                         item.gradient.stops[index].position = std::clamp(static_cast<double>((mouse.x - origin.x) / size.x), minimum, maximum);
                         graph.touch(node::Change::simulation);
                     }
-                    if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) && state.dragging_gradient) {
-                        state.dragging_gradient = false;
+                    if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) && dragging_gradient) {
+                        dragging_gradient = false;
                         project.finish_edit();
                     }
                     add |= ImGui::SmallButton("Add stop");
                     ImGui::SameLine();
-                    ImGui::BeginDisabled(state.gradient_stop < 0 || item.gradient.stops.size() == 1);
+                    ImGui::BeginDisabled(gradient_stop < 0 || item.gradient.stops.size() == 1);
                     bool remove = ImGui::SmallButton("Remove stop");
                     ImGui::EndDisabled();
                     if (add) {
                         double position = ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) ? std::clamp(static_cast<double>((mouse.x - origin.x) / size.x), 0.0, 1.0) : .5;
                         auto color      = item.gradient.sample(color_space, position);
                         project.remember();
-                        auto at             = std::ranges::lower_bound(item.gradient.stops, position, {}, &node::GradientStop::position);
-                        state.gradient_stop = static_cast<int>(at - item.gradient.stops.begin());
+                        auto at       = std::ranges::lower_bound(item.gradient.stops, position, {}, &node::GradientStop::position);
+                        gradient_stop = static_cast<int>(at - item.gradient.stops.begin());
                         item.gradient.stops.insert(at, {color, position});
                         graph.touch(node::Change::simulation);
                     }
                     if (remove) {
                         project.remember();
-                        item.gradient.stops.erase(item.gradient.stops.begin() + state.gradient_stop);
-                        state.gradient_stop = -1;
+                        item.gradient.stops.erase(item.gradient.stops.begin() + gradient_stop);
+                        gradient_stop = -1;
                         graph.touch(node::Change::simulation);
                     }
-                    if (state.gradient_stop >= 0 && static_cast<std::size_t>(state.gradient_stop) < item.gradient.stops.size()) {
-                        auto index      = static_cast<std::size_t>(state.gradient_stop);
+                    if (gradient_stop >= 0 && static_cast<std::size_t>(gradient_stop) < item.gradient.stops.size()) {
+                        auto index      = static_cast<std::size_t>(gradient_stop);
                         auto& stop      = item.gradient.stops[index];
                         double position = stop.position;
                         double minimum  = index ? item.gradient.stops[index - 1].position : 0;
@@ -568,8 +571,8 @@ namespace editor {
                                 nodes.selection        = {driver->source};
                                 nodes.reveal_requested = true;
                             } else {
-                                state.automation_parameter = state.automation_parameter == parameter.key ? "" : parameter.key;
-                                state.automation_channel   = 0;
+                                automation_parameter = automation_parameter == parameter.key ? "" : parameter.key;
+                                automation_channel   = 0;
                             }
                         }
                         ImGui::PopStyleColor();
@@ -594,7 +597,7 @@ namespace editor {
                         }
                     }
                     ImGui::SetCursorScreenPos({row.x + row_width - 24 * dpi, control_origin.y});
-                    const auto& default_value = default_values.at(parameter.key);
+                    const auto& default_value = defaults[p].value;
                     bool modified             = edited != default_value;
                     if (modified) {
                         if (ImGui::InvisibleButton("Reset parameter", {24 * dpi, ImGui::GetFrameHeight()})) {
@@ -630,19 +633,19 @@ namespace editor {
                     ImGui::EndGroup();
                     if (row_hovered && pressure_locked && !reset_hovered) ImGui::SetTooltip("Controlled by Prevent Velocity Leakage.");
                     else if (row_hovered && pending && !reset_hovered) ImGui::SetTooltip("Pending change. Apply & Restart resets the simulation.");
-                    if (state.automation_parameter == parameter.key && !parameter.automation.empty()) {
+                    if (automation_parameter == parameter.key && !parameter.automation.empty()) {
                         ImGui::Spacing();
                         if (parameter.automation.size() > 1 && ImGui::BeginTabBar("Channels")) {
                             constexpr const char* axes[]{"X", "Y", "Z", "W"};
                             for (std::size_t c = 0; c < parameter.automation.size(); ++c)
                                 if (ImGui::BeginTabItem(axes[c])) {
-                                    state.automation_channel = static_cast<int>(c);
+                                    automation_channel = static_cast<int>(c);
                                     ImGui::EndTabItem();
                                 }
                             ImGui::EndTabBar();
                         }
-                        auto& curve = parameter.automation[state.automation_channel];
-                        state.curve_editor.draw(curve, project, dpi, "", false, impact, std::format("{}/{}", parameter.key, state.automation_channel), time);
+                        auto& curve = parameter.automation[automation_channel];
+                        curve_editor.draw(curve, project, dpi, "", false, impact, std::format("{}/{}", parameter.key, automation_channel), time);
                         int repeat = curve.repeat;
                         ImGui::SetNextItemWidth(180 * dpi);
                         if (ImGui::Combo("Repeat", &repeat, "None\0Repeat\0Ping pong\0")) {
@@ -656,7 +659,7 @@ namespace editor {
                 }
                 for (std::size_t i = 0; i < item.curves.size(); ++i) {
                     auto layout = node::Definition::curve_layout(item, i);
-                    if (layout.group == group_name && !layout.label.empty() && ImGui::CollapsingHeader(layout.label.data())) state.curve_editor.draw(item.curves[i], project, dpi, "", default_curve_view_normalized, item.kind == node::Kind::output ? node::Change::volume : node::Change::simulation);
+                    if (layout.group == group_name && !layout.label.empty() && ImGui::CollapsingHeader(layout.label.data())) curve_editor.draw(item.curves[i], project, dpi, "", true, item.kind == node::Kind::output ? node::Change::volume : node::Change::simulation);
                 }
                 ImGui::PopID();
             }
@@ -682,6 +685,10 @@ namespace editor {
             ImGui::PopStyleVar();
             ImGui::PopID();
         }
+
+        // ============================================================================
+        // Confirm Changes That Restart the Simulation
+        // ============================================================================
         if (!project.pending.empty()) {
             ImGui::SetCursorPosY(ImGui::GetWindowSize().y - ImGui::GetStyle().WindowPadding.y - 42 * dpi);
             ImGui::Separator();

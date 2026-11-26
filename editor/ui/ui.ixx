@@ -16,8 +16,6 @@ import editor.document;
 import editor.layout;
 import editor.inspector;
 export namespace editor {
-    inline constexpr bool default_performance_details = true;
-
     struct ViewportStatistics {
         Domain domain;
         int frame{};
@@ -42,7 +40,7 @@ export namespace editor {
         NodeEditor nodes;
         Inspector inspector;
         Layout layout;
-        bool performance_details{default_performance_details};
+        bool performance_details{true};
         bool new_requested{}, open_requested{}, save_requested{}, save_as_requested{}, reset_requested{}, step_requested{};
         Ui(render::Renderer& renderer, Presentation& viewport, void* window, float scale);
         Ui(const Ui&)            = delete;

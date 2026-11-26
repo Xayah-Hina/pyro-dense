@@ -8,17 +8,6 @@
 #include <scene.cuh>
 
 namespace node {
-    constexpr pyro::Emitter default_volume_emitter{
-        .emit_pulse_cycle    = 1.f,
-        .fuel_max            = 100000.f,
-        .smoke_max           = 100000.f,
-        .temperature_max     = 6000.f,
-        .smoke_rate          = 1.f,
-        .emit_active         = 1.f,
-        .emit_pulse_active   = 1.f,
-        .emission_smoothness = 50.f,
-    };
-
     constexpr std::pair<std::string_view, Value> default_volume_emitter_parameters[]{
         {"temperature_emission_type", 3},
         {"fuel_emission_type", 1},
@@ -114,7 +103,16 @@ namespace node {
         // ============================================================================
         static void populate(Kind kind, ParameterSet& set) {
             if (kind == Kind::emitter) {
-                auto value = default_volume_emitter;
+                pyro::Emitter value{
+                    .emit_pulse_cycle    = 1.f,
+                    .fuel_max            = 100000.f,
+                    .smoke_max           = 100000.f,
+                    .temperature_max     = 6000.f,
+                    .smoke_rate          = 1.f,
+                    .emit_active         = 1.f,
+                    .emit_pulse_active   = 1.f,
+                    .emission_smoothness = 50.f,
+                };
                 PhysicsBindings::bind_parameters(value, [&](std::string_view key, const auto& field) {
                     Value output = PhysicsBindings::native_value(field);
                     if (key.ends_with("_tightness") || key == "emit_pulse_cycle" || key == "emit_pulse_active") return;

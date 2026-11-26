@@ -83,43 +83,43 @@ Normalized age. An age of at least one schedules a respawn.
 
 Controls vortex spawning, orientation, advection, and injection.
 
-The default values are defined in [`default_vorticle_config`](../../solver/vorticles.cuh#L57).
+Defaults are declared on the members of [`VorticleConfig`](../../solver/vorticles.cuh#L22).
 
 ```cpp
 struct VorticleConfig {
-    int count;
-    int seed;
-    float min_size;
-    float max_size;
-    float ramp;
-    float min_velocity;
-    float max_velocity;
-    float min_push_velocity;
-    float max_push_velocity;
-    float min_life;
-    float max_life;
-    float advection;
-    float damping;
+    int count{50};
+    int seed{};
+    float min_size{10};
+    float max_size{15};
+    float ramp{1};
+    float min_velocity{1};
+    float max_velocity{2};
+    float min_push_velocity{};
+    float max_push_velocity{};
+    float min_life{1};
+    float max_life{2};
+    float advection{.5f};
+    float damping{.5f};
 
     // ============================================================================
     // Spawn Shape and Orientation
     // ============================================================================
-    int spawn_position_type;
+    int spawn_position_type{};
     float param0{};
     float param1{};
     float param2{};
     float param3{};
-    float3 position;
-    float4 rotation;
-    bool surface;
-    int spawn_rotation_type;
-    int spawn_rotation_axis;
-    float3 orientation_const;
-    bool invert_rotation_axis;
-    bool randomize_rotation_axis;
-    float3 randomize_position;
-    float randomize_orientation;
-    int size_spreading;
+    float3 position{};
+    float4 rotation{0, 0, 0, 1};
+    bool surface{};
+    int spawn_rotation_type{};
+    int spawn_rotation_axis{};
+    float3 orientation_const{0, 0, 1};
+    bool invert_rotation_axis{};
+    bool randomize_rotation_axis{};
+    float3 randomize_position{};
+    float randomize_orientation{};
+    int size_spreading{};
 };
 ```
 
@@ -346,7 +346,7 @@ Owns a bank of vorticle slots and its host configuration.
 ```cpp
 struct Vorticles {
     bool enabled{true};
-    VorticleConfig config{default_vorticle_config};
+    VorticleConfig config{};
     ::cuda::buffer<Vorticle, ::cuda::mr::device_accessible> values;
     Vorticles(::cuda::stream_ref stream, ::cuda::device_memory_pool& pool);
     void reset(::cuda::stream_ref stream);
@@ -360,7 +360,7 @@ struct Vorticles {
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/runtime/scene_inputs.cu:105](../../editor/runtime/scene_inputs.cu#L105) | [`SceneInputs::update()`](../../editor/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:69](../../solver/solver.cu#L69) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:70](../../solver/solver.cu#L70) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `config`
 
@@ -457,10 +457,10 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:69](../../solver/solver.cu#L69) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:70](../../solver/solver.cu#L70) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Vorticles::inject()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:72](../../solver/solver.cu#L72) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:73](../../solver/solver.cu#L73) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |

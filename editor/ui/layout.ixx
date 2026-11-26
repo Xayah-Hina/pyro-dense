@@ -6,9 +6,6 @@
 export module editor.layout;
 import std;
 export namespace editor {
-    inline constexpr float default_workspace_fraction = .38f;
-    inline constexpr float default_graph_fraction     = .60f;
-
     struct Rectangle {
         float x{}, y{}, width{}, height{};
         bool operator==(const Rectangle&) const = default;
@@ -16,8 +13,8 @@ export namespace editor {
     };
     struct Layout {
         static constexpr float drag_height = 40;
-        float workspace_fraction{default_workspace_fraction};
-        float graph_fraction{default_graph_fraction};
+        float workspace_fraction{.38f};
+        float graph_fraction{.60f};
         Rectangle drag_area, viewport, nodes, details, vertical_split, horizontal_split;
         void update(float width, float height, float dpi) {
             float hit_width    = std::round(24 * dpi);

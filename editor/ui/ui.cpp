@@ -184,7 +184,7 @@ namespace editor {
             bool hovered = ImGui::IsItemHovered(), active = ImGui::IsItemActive();
             if (hovered || active) ImGui::SetMouseCursor(axis == 0 ? ImGuiMouseCursor_ResizeEW : ImGuiMouseCursor_ResizeNS);
             auto& fraction = axis == 0 ? layout.workspace_fraction : layout.graph_fraction;
-            if (hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) fraction = axis == 0 ? default_workspace_fraction : default_graph_fraction;
+            if (hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) fraction = axis == 0 ? Layout{}.workspace_fraction : Layout{}.graph_fraction;
             if (active) fraction = std::clamp(fraction + (axis == 0 ? -io.MouseDelta.x / io.DisplaySize.x : io.MouseDelta.y / io.DisplaySize.y), axis == 0 ? .28f : .30f, axis == 0 ? .56f : .75f);
             layout.update(io.DisplaySize.x, io.DisplaySize.y, dpi);
             rectangle    = axis == 0 ? layout.vertical_split : layout.horizontal_split;

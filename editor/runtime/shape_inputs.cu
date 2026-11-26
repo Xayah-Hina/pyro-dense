@@ -38,18 +38,14 @@ namespace editor {
                 if (transform->rotation_animated) previous_parent.rotation = previous_pose.rotation;
             }
         }
-        for (const auto& edge : plan.incoming[target])
-            if (!edge.is_parameter && edge.port == node::Port::shapes) {
-                std::size_t before = destination.size();
-                append_shape(graph, runtime, phase, edge.source, parent, previous_parent, parent_animated, item.id, destination);
-                if (destination.size() == before) continue;
-                if (has_shape) {
-                    pyro::DistanceOp blend{};
-                    blend.type = 200;
-                    destination.push_back(blend);
-                }
-                has_shape = true;
-            }
+        for (const auto& edge : plan.incoming[target]) {
+            if (edge.is_parameter || edge.port != node::Port::shapes) continue;
+            const auto before = destination.size();
+            append_shape(graph, runtime, phase, edge.source, parent, previous_parent, parent_animated, item.id, destination);
+            if (destination.size() == before) continue;
+            if (has_shape) destination.push_back({.type = 200});
+            has_shape = true;
+        }
         const std::array minimum{static_cast<float>(domain.minimum[0]), static_cast<float>(domain.minimum[1]), static_cast<float>(domain.minimum[2])};
         for (std::size_t i = first; i < destination.size(); ++i) {
             auto& operation = destination[i];
@@ -85,19 +81,22 @@ namespace editor {
             previous_parent  = previous_parent.compose(local);
         }
         int operands = 0;
-        for (node::Port input : {node::Port::first, node::Port::second, node::Port::shapes})
-            for (const auto& edge : plan.incoming[index])
-                if (!edge.is_parameter && edge.port == input && (active || item.kind != node::Kind::blend || input == node::Port::first)) {
-                    auto first = destination.size();
-                    append_shape(graph, runtime, phase, edge.source, parent, previous_parent, parent_animated, instance, destination);
-                    operands += destination.size() != first;
-                    if (item.kind == node::Kind::shape_transform && operands > 1 && destination.size() != first) {
-                        pyro::DistanceOp blend{};
-                        blend.type = 200;
-                        destination.push_back(blend);
-                    }
-                }
+        for (node::Port input : {node::Port::first, node::Port::second, node::Port::shapes}) {
+            if (!active && item.kind == node::Kind::blend && input != node::Port::first) continue;
+            for (const auto& edge : plan.incoming[index]) {
+                if (edge.is_parameter || edge.port != input) continue;
+                const auto first = destination.size();
+                append_shape(graph, runtime, phase, edge.source, parent, previous_parent, parent_animated, instance, destination);
+                if (destination.size() == first) continue;
+                ++operands;
+                if (item.kind == node::Kind::shape_transform && operands > 1) destination.push_back({.type = 200});
+            }
+        }
         if (!active) return;
+
+        // ============================================================================
+        // Emit Particle and Burst Shapes
+        // ============================================================================
         if (item.kind == node::Kind::shape_particles) {
             auto state = std::ranges::find(particles, item.id, &node::ShapeParticlesState::id);
             if (state->particles.empty()) return;
@@ -141,6 +140,10 @@ namespace editor {
             burst.append(config, growth, runtime.simulation_time, fps, runtime.domain.voxel_size, parent, destination);
             return;
         }
+
+        // ============================================================================
+        // Compile Primitives and Shape Operators
+        // ============================================================================
         if (item.kind == node::Kind::shape_transform) return;
         if (item.kind == node::Kind::modifier && operands == 0) return;
         if (item.kind == node::Kind::blend && operands < 2) return;
@@ -205,22 +208,19 @@ namespace editor {
                 value.params[3] = static_cast<float>(std::get<double>(read("spiral_pinching")) * .01);
                 break;
             }
-            value.previous_rot   = value.rot;
-            value.previous_pos   = value.pos;
-            value.previous_scale = value.scale;
         } else if (item.kind == node::Kind::shape_noise) {
-            value.type = 15;
-            value.rot = value.previous_rot = make_float4(0, 0, 0, 1);
-            value.scale = value.previous_scale = number("scale");
-            auto seed                          = static_cast<std::uint32_t>(static_cast<std::int64_t>(std::get<double>(read("seed"))));
-            auto octaves                       = static_cast<std::uint32_t>(static_cast<std::int64_t>(std::get<double>(read("octaves"))));
-            value.params[0]                    = std::bit_cast<float>((octaves << 24) | ((seed * 0x60b7a437u) >> 16));
+            value.type      = 15;
+            value.rot       = make_float4(0, 0, 0, 1);
+            value.scale     = number("scale");
+            auto seed       = static_cast<std::uint32_t>(static_cast<std::int64_t>(std::get<double>(read("seed"))));
+            auto octaves    = static_cast<std::uint32_t>(static_cast<std::int64_t>(std::get<double>(read("octaves"))));
+            value.params[0] = std::bit_cast<float>((octaves << 24) | ((seed * 0x60b7a437u) >> 16));
             constexpr std::string_view keys[]{"lacunarity", "gain", "amplitude", "bias", "animation_speed"};
             for (int i = 0; i < 5; ++i) value.params[1 + i] = number(keys[i]);
         } else {
-            int type  = std::get<int>(read("type"));
-            value.rot = value.previous_rot = make_float4(0, 0, 0, 1);
-            value.scale = value.previous_scale = 1.f;
+            int type    = std::get<int>(read("type"));
+            value.rot   = make_float4(0, 0, 0, 1);
+            value.scale = 1.f;
             if (item.kind == node::Kind::modifier) {
                 value.type      = type + 100;
                 value.params[0] = number("thickness");
@@ -240,6 +240,10 @@ namespace editor {
                 value.params[3] = number(type == 7 ? "weight" : "bias");
             }
         }
+
+        // ============================================================================
+        // Apply Parent Transforms and Motion History
+        // ============================================================================
         auto previous_local_position = value.pos;
         auto previous_local_rotation = value.rot;
         auto transform               = std::ranges::find(values.transforms, item.id, &node::TransformState::id);

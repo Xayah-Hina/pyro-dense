@@ -12,18 +12,14 @@ cbuffer NativeParameters : register(b30, space0) {
     float shadowing_intensity : packoffset(c0.z);
     float shapes_emissive_intensity : packoffset(c0.w);
     float particles_contribution : packoffset(c1);
-};
+}
 [[vk::binding(0, 0)]]
 Texture3D<float4> x_sampler : register(t0, space0);
 [[vk::binding(1, 0)]]
 Texture3D<uint> particle_light : register(t1, space0);
 [[vk::binding(16, 0)]]
 RWTexture3D<float4> x_image : register(u16, space0);
-static uint3 dispatch_index;
-struct ComputeInput {
-    uint3 dispatch_index : SV_DispatchThreadID;
-};
-void comp_main() {
+[numthreads(8, 8, 8)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int3 index      = int3(dispatch_index);
     float4 value    = x_sampler.Load(int4(index, 0));
     float3 extra    = 0.0f.xxx;
@@ -107,9 +103,4 @@ void comp_main() {
     float density   = max((value.x * shadowing_intensity) * 1.0f, occlusion * shapes_shadowing_intensity);
     float3 emissive = value.yzw + extra;
     x_image[index]  = float4(density, emissive);
-}
-[numthreads(8, 8, 8)]
-void main(ComputeInput stage_input) {
-    dispatch_index = stage_input.dispatch_index;
-    comp_main();
 }

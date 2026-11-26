@@ -45,6 +45,10 @@ namespace editor {
         window.ui = &*ui;
         ShowWindow(window.handle, SW_SHOW);
         window.resize_requested = false;
+
+        // ============================================================================
+        // Frame Timing and Presentation State
+        // ============================================================================
         struct Sample {
             std::chrono::steady_clock::time_point time;
             double render_ms;
@@ -97,6 +101,10 @@ namespace editor {
                 rendered_frame.reset();
                 window.resize_requested = false;
             }
+
+            // ============================================================================
+            // Handle Document Commands
+            // ============================================================================
             auto& controls           = *ui;
             bool rebuild             = rebuild_pending || controls.reset_requested;
             controls.reset_requested = false;
@@ -187,6 +195,10 @@ namespace editor {
                 window.camera_changed = false;
             }
             if (!window.dragging && project.edit_key == "viewport/camera") project.finish_edit();
+
+            // ============================================================================
+            // Refresh or Rebuild the Simulation
+            // ============================================================================
             bool changed    = attempted_topology != project.graph.topology_revision || attempted_simulation != project.graph.simulation_revision || attempted_rendering != project.graph.render_revision;
             rebuild_pending = rebuild;
             if (rebuild || runtime->reset_revision != project.graph.reset_revision || changed) {
@@ -236,6 +248,10 @@ namespace editor {
                     window.paused = true;
                 }
             }
+
+            // ============================================================================
+            // Advance the Simulation Clock
+            // ============================================================================
             double elapsed   = std::chrono::duration<double>(begin - previous).count();
             previous         = begin;
             double timestep  = runtime->domain.timestep;
@@ -264,6 +280,10 @@ namespace editor {
                     window.paused = true;
                 }
             }
+
+            // ============================================================================
+            // Collect Frame Statistics
+            // ============================================================================
             auto now = std::chrono::steady_clock::now();
             samples.push_back({now, renderer->total_gpu_ms, renderer->completed_frames, presented_frames});
             while (samples.size() > 2 && now - samples[1].time >= std::chrono::seconds(1)) samples.pop_front();
@@ -286,8 +306,12 @@ namespace editor {
             statistics.stage_step_ms     = runtime->stage_step_ms;
             statistics.pressure_residual = {runtime->pressure_residual.x, runtime->pressure_residual.y};
             if (statistics.stage_frame) statistics.stage_age = std::chrono::duration<double>(now - runtime->stage_sampled_at).count();
-            statistics.viewport_idle      = window.paused && !window.dragging && rendered_frame && rendered_publication == runtime->publication && rendered_revision == runtime->render_revision && rendered_viewport == controls.layout.viewport;
-            window.redraw                 = false;
+            statistics.viewport_idle = window.paused && !window.dragging && rendered_frame && rendered_publication == runtime->publication && rendered_revision == runtime->render_revision && rendered_viewport == controls.layout.viewport;
+            window.redraw            = false;
+
+            // ============================================================================
+            // Draw the Editor and Present the Viewport
+            // ============================================================================
             auto utf8_name                = project.path.stem().u8string();
             std::string_view project_name = project.path.empty() ? std::string_view("Default Smoke") : std::string_view(reinterpret_cast<const char*>(utf8_name.data()), utf8_name.size());
             auto pending_count            = project.pending.size();

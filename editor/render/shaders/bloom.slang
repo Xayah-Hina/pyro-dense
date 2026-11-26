@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 module bloom;
@@ -15,8 +15,7 @@ Texture2D<float4> input;
 RWTexture2D<float4> output;
 [[vk::binding(30, 0)]]
 ConstantBuffer<BloomParameters> settings;
-[numthreads(16, 16, 1)]
-void downsample(uint3 thread: SV_DispatchThreadID) {
+[numthreads(16, 16, 1)] void downsample(uint3 thread : SV_DispatchThreadID) {
     uint width, height;
     output.GetDimensions(width, height);
     if (any(thread.xy >= uint2(width, height))) return;
@@ -42,15 +41,13 @@ float4 blur(int2 index, int2 axis) {
     color        = fma(input.Load(int3(index + axis * 2, 0)), 0.0855f.xxxx, color);
     return fma(input.Load(int3(index + axis * 3, 0)), 0.0205f.xxxx, color);
 }
-[numthreads(16, 16, 1)]
-void horizontal(uint3 thread: SV_DispatchThreadID) {
+[numthreads(16, 16, 1)] void horizontal(uint3 thread : SV_DispatchThreadID) {
     uint width, height;
     output.GetDimensions(width, height);
     if (any(thread.xy >= uint2(width, height))) return;
     output[thread.xy] = blur(int2(thread.xy), int2(1, 0));
 }
-[numthreads(16, 16, 1)]
-void vertical(uint3 thread: SV_DispatchThreadID) {
+    [numthreads(16, 16, 1)] void vertical(uint3 thread : SV_DispatchThreadID) {
     uint width, height;
     output.GetDimensions(width, height);
     if (any(thread.xy >= uint2(width, height))) return;

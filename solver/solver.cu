@@ -35,8 +35,9 @@ namespace pyro {
         // Advance the Step Clock
         // Accumulate time using the reciprocal of the rounded step frequency.
         // ============================================================================
+        const float fps = static_cast<float>(1.0 / config.timestep);
         ++frame;
-        time += 1.0 / static_cast<float>(1.0 / config.timestep);
+        time += 1.0 / fps;
         float timestep     = static_cast<float>(config.timestep);
         float current_time = static_cast<float>(time);
 
@@ -56,7 +57,7 @@ namespace pyro {
         // ============================================================================
         Forces::apply_sources(grid, scene, config.source, timestep, current_time, config.fast_upscaler, stream);
         particles.inject_volume(grid, scene, config.advection.colored_smoke_mode, config.fast_upscaler);
-        diffusion.prepare(config.diffusion, static_cast<float>(1.0 / config.timestep), config.voxel_size, config.advection.colored_smoke_mode, config.fast_upscaler ? 1 : config.upscale);
+        diffusion.prepare(config.diffusion, fps, config.voxel_size, config.advection.colored_smoke_mode, config.fast_upscaler ? 1 : config.upscale);
         diffusion.apply(grid, stream);
         if constexpr (profiling) cudaEventRecord(stages[2], stream.get());
 
@@ -76,7 +77,7 @@ namespace pyro {
         // Prepare Collisions and Project Velocity
         // Build obstacle and collider-motion fields before projecting grid.next.velocity.
         // ============================================================================
-        Collision::prepare(grid, pressure.levels, scene, static_cast<float>(1.0 / config.timestep), config.boundary_mask, current_time, stream);
+        Collision::prepare(grid, pressure.levels, scene, fps, config.boundary_mask, current_time, stream);
         if constexpr (profiling) cudaEventRecord(stages[4], stream.get());
 
         pressure.project(grid, config.boundary_mask, config.pressure);
@@ -86,7 +87,7 @@ namespace pyro {
         // Advance Particles and Finalize the Step
         // Particles consume the projected velocity before it becomes grid.state.velocity. TODO: REVIEW
         // ============================================================================
-        particles.advance(grid, scene, static_cast<float>(1.0 / config.timestep), config.voxel_size, current_time);
+        particles.advance(grid, scene, fps, config.voxel_size, current_time);
         if constexpr (profiling) cudaEventRecord(stages[6], stream.get());
 
         std::swap(grid.state.velocity, grid.next.velocity);

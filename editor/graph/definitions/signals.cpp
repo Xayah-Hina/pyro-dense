@@ -7,13 +7,6 @@
 
 namespace node {
     // ============================================================================
-    // Color Defaults
-    // ============================================================================
-    constexpr std::array<double, 4> default_constant_color{1.0, 1.0, 1.0, 1.0};
-    constexpr int default_gradient_color_space       = 1;
-    constexpr double default_color_selector_position = 0.0;
-
-    // ============================================================================
     // Modulator Defaults
     // ============================================================================
     constexpr std::pair<std::string_view, Value> default_constant_parameters[]{
@@ -45,8 +38,6 @@ namespace node {
         {"scale", 100.0},
     };
 
-    constexpr int default_oscillator_waveform = 1;
-
     constexpr std::pair<std::string_view, Value> default_oscillator_parameters[]{
         {"frequency", std::array<double, 3>{1, 1, 1}},
         {"phase", std::array<double, 3>{}},
@@ -55,15 +46,10 @@ namespace node {
         {"attenuation", 100.0},
     };
 
-    constexpr int default_cycle_mode = 1;
-
     constexpr std::pair<std::string_view, Value> default_cycle_parameters[]{
         {"frequency", std::array<double, 3>{1, 1, 1}},
         {"phase", std::array<double, 3>{}},
     };
-
-    constexpr std::array<double, 3> default_math_input{};
-    constexpr std::string_view default_math_expression = "a";
 
     constexpr OutputDefinition constant_outputs[]{
         {"Signal", Payload::signal},
@@ -180,23 +166,23 @@ namespace node {
         // ============================================================================
         static void populate(Kind kind, ParameterSet& set) {
             switch (kind) {
-            case Kind::color_constant: set.add("RGBA", default_constant_color); break;
-            case Kind::color_gradient: set.add("color_gradient.color_space", default_gradient_color_space); break;
-            case Kind::color_selector: set.add("position", default_color_selector_position); break;
+            case Kind::color_constant: set.add("RGBA", std::array<double, 4>{1.0, 1.0, 1.0, 1.0}); break;
+            case Kind::color_gradient: set.add("color_gradient.color_space", 1); break;
+            case Kind::color_selector: set.add("position", 0.0); break;
             case Kind::constant: set.append(default_constant_parameters); break;
             case Kind::oscillator:
-                for (int c = 0; c < 3; ++c) set.add("waveforms." + std::to_string(c), default_oscillator_waveform);
+                for (int c = 0; c < 3; ++c) set.add("waveforms." + std::to_string(c), 1);
                 set.append(default_oscillator_parameters);
                 break;
             case Kind::cycle:
-                for (int c = 0; c < 3; ++c) set.add("modes." + std::to_string(c), default_cycle_mode);
+                for (int c = 0; c < 3; ++c) set.add("modes." + std::to_string(c), 1);
                 set.append(default_cycle_parameters);
                 break;
             case Kind::combine: set.append(default_combine_parameters); break;
             case Kind::adsr: set.append(default_adsr_parameters); break;
             case Kind::math:
-                for (int c = 0; c < 3; ++c) set.add("ins." + std::to_string(c), default_math_input);
-                for (int c = 0; c < 3; ++c) set.add("expressions." + std::to_string(c), std::string(default_math_expression));
+                for (int c = 0; c < 3; ++c) set.add("ins." + std::to_string(c), std::array<double, 3>{});
+                for (int c = 0; c < 3; ++c) set.add("expressions." + std::to_string(c), std::string("a"));
                 break;
             case Kind::time_shift: set.append(default_time_shift_parameters); break;
             default: std::unreachable();

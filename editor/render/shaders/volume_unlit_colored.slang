@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 import math;
@@ -32,7 +32,7 @@ cbuffer NativeParameters : register(b30, space0) {
     float2 camera_pixel_offset : packoffset(c9.z);
     float2 image_size : packoffset(c10);
     float4 default_background : packoffset(c11);
-};
+}
 [[vk::binding(0, 0)]]
 Texture3D<float4> voxel_sampler : register(t0, space0);
 [[vk::binding(32, 0)]]
@@ -45,10 +45,6 @@ Texture3D<float4> shadow_sampler : register(t1, space0);
 Texture2D<float4> background_sampler : register(t8, space0);
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
-static uint3 dispatch_index;
-struct ComputeInput {
-    uint3 dispatch_index : SV_DispatchThreadID;
-};
 static float3 volume_size;
 static float3 ambient_size;
 static float3 shadow_size;
@@ -59,15 +55,11 @@ uint3 texture_size(Texture3D<float4> tex, uint level, out uint param) {
     return ret;
 }
 float3 camera_direction(float2 normalized_device_coordinate) {
-    if (use_orthographic != 0u) {
-        return cam_f;
-    }
+    if (use_orthographic != 0u) return cam_f;
     return normalize_native((cam_f + (cam_r * normalized_device_coordinate.x)) + (cam_u * normalized_device_coordinate.y));
 }
 float3 camera_position(float2 normalized_device_coordinate) {
-    if (!(use_orthographic != 0u)) {
-        return cam_pos;
-    }
+    if (use_orthographic == 0u) return cam_pos;
     return (cam_pos + ((cam_r * normalized_device_coordinate.x) * orthographic_width)) + ((cam_u * normalized_device_coordinate.y) * orthographic_width);
 }
 float bayer(uint2 x) {
@@ -77,14 +69,14 @@ float bayer(uint2 x) {
     xy       = (xy | (xy << uint2(3u, 3u))) & uint2(43690u, 43690u);
     return float((xy.y >> 1u) | xy.x) * 1.52588e-05f;
 }
-float3 get_offset_dither(float3 dir) {
+float3 get_offset_dither(uint2 dispatch_pixel, float3 dir) {
     if (raymarch_dithering != 0u) {
         float bayer_value;
         if (checkerboard_rendering != 0u) {
-            uint2 param = uint2(dispatch_index.y % 4u, (2u * (dispatch_index.x % 2u)) + (dispatch_index.y % 2u));
+            uint2 param = uint2(dispatch_pixel.y % 4u, (2u * (dispatch_pixel.x % 2u)) + (dispatch_pixel.y % 2u));
             bayer_value = bayer(param);
         } else {
-            uint2 param_1 = uint2(dispatch_index.y % 4u, dispatch_index.x % 4u);
+            uint2 param_1 = uint2(dispatch_pixel.y % 4u, dispatch_pixel.x % 4u);
             bayer_value   = bayer(param_1);
         }
         return (dir * (bayer_value - 0.5f)) * raymarch_dithering_intensity;
@@ -104,9 +96,9 @@ float4 get_color_smoke(float3 color, inout float density, float4 feature_mask, f
     return output_color;
 }
 float linearstep(float low, float high, float value) { return clamp((value - low) / (high - low), 0.0f, 1.0f); }
-float4 raymarch(float3 dir, float3 ray_pos, float2 accelerator, float max_distance) {
+float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float2 accelerator, float max_distance) {
     float3 param         = dir;
-    float3 offset_dither = get_offset_dither(param);
+    float3 offset_dither = get_offset_dither(dispatch_pixel, param);
     float3 orig          = ray_pos + ((volume_size * 0.5f) * scaling);
     float3 size          = volume_size * scaling;
     size -= 1.0f.xxx;
@@ -127,9 +119,7 @@ float4 raymarch(float3 dir, float3 ray_pos, float2 accelerator, float max_distan
     float t_exit   = min(min(t_front.x, t_front.y), t_front.z);
     float3 p_entry = orig + (dir * t_entry);
     float3 p_exit  = orig + (dir * t_exit);
-    if (t_entry > t_exit) {
-        return 0.0f.xxxx;
-    }
+    if (t_entry > t_exit) return 0.0f.xxxx;
     float3 pos                 = orig + (dir * max(t_entry, 0.0f));
     float3 pos_prev            = pos;
     float3 param_1             = pos_prev + offset_dither;
@@ -281,7 +271,7 @@ float smin(inout float a, inout float b, float k) {
     b = pow(b, k);
     return pow((a * b) / (a + b), 1.0f / k);
 }
-void comp_main() {
+[numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     uint _77_dummy_parameter;
     volume_size = float3(int3(texture_size(voxel_sampler, uint(0), _77_dummy_parameter)));
     uint _83_dummy_parameter;
@@ -325,7 +315,7 @@ void comp_main() {
         float3 param_3 = ray_position;
         float2 param_4 = 0.0f.xx;
         float param_5  = max_distance;
-        color          = raymarch(param_2, param_3, param_4, param_5);
+        color          = raymarch(dispatch_index.xy, param_2, param_3, param_4, param_5);
     }
     float smoke_alpha = color.w;
     float4 _1347      = color;
@@ -363,9 +353,4 @@ void comp_main() {
     color.y                 = _1560.y;
     color.z                 = _1560.z;
     raytrace_image[index]   = color;
-}
-[numthreads(16, 16, 1)]
-void main(ComputeInput stage_input) {
-    dispatch_index = stage_input.dispatch_index;
-    comp_main();
 }

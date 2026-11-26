@@ -7,6 +7,7 @@
 #define PYRO_EDITOR_GRAPH_DEFINITIONS_PHYSICS_BINDINGS_HPP
 #include "graph/graph.hpp"
 #include "shapes.hpp"
+#include <algorithm>
 #include <solver.cuh>
 
 namespace node {
@@ -34,6 +35,24 @@ namespace node {
                 auto v = std::get<std::array<int, 4>>(value);
                 target = make_int4(v[0], v[1], v[2], v[3]);
             } else target = std::get<T>(value);
+        }
+        static bool uses_source_percentage(std::string_view key) {
+            static constexpr std::string_view keys[]{
+                "source.buoyancy",
+                "source.combustion_flames_gain",
+                "source.combustion_fuel_loss",
+                "source.combustion_gas_release",
+                "source.combustion_prog_combustion",
+                "source.combustion_prog_extinction",
+                "source.extinction_flames_loss",
+                "source.extinction_smoke_gain",
+                "source.force_tightness",
+                "source.fuel_oif",
+                "source.fuel_weight",
+                "source.shredding_intensity",
+                "source.smoke_weight",
+            };
+            return std::ranges::find(keys, key) != std::end(keys);
         }
         template <typename F>
         static void bind_parameters(BurstConfig& value, F&& bind) {

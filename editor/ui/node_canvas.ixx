@@ -11,8 +11,6 @@ import std;
 import editor.document;
 import editor.layout;
 export namespace editor {
-    inline constexpr int default_node_zoom_level = 1;
-
     struct Arrangement {
         std::map<std::uint64_t, Rectangle> nodes;
         std::array<Rectangle, 6> sections{};
@@ -21,7 +19,7 @@ export namespace editor {
     struct NodeEditor {
         std::vector<std::uint64_t> selection;
         ImVec2 pan{};
-        int zoom_level{default_node_zoom_level};
+        int zoom_level{1};
         ImVec2 view_size{};
         float view_dpi{};
         bool focus_requested{true};

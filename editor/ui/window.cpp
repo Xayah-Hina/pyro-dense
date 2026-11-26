@@ -15,12 +15,6 @@ import editor.ui;
 extern "C++" IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM, LPARAM);
 
 namespace editor {
-    namespace {
-        constexpr float default_window_width            = 2640.f;
-        constexpr float default_window_aspect_ratio     = 2.2f;
-        constexpr float default_window_work_area_margin = 100.f;
-    }
-
     Window::Window() {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         dpi           = GetDpiForSystem() / 96.f;
@@ -29,12 +23,13 @@ namespace editor {
         RegisterClassExW(&window_class);
         RECT work{};
         SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
-        float margin       = default_window_work_area_margin * dpi;
-        float window_width = std::min({default_window_width * dpi, (work.right - work.left) - margin, ((work.bottom - work.top) - margin) * default_window_aspect_ratio});
-        width              = static_cast<unsigned int>(std::round(window_width));
-        height             = static_cast<unsigned int>(std::round(window_width / default_window_aspect_ratio));
-        handle             = CreateWindowExW(WS_EX_APPWINDOW, window_class.lpszClassName, L"Pyro | Default Smoke", WS_POPUP | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX, (work.left + work.right - width) / 2, (work.top + work.bottom - height) / 2, width, height, nullptr, nullptr, instance, this);
-        BOOL dark          = true;
+        constexpr float aspect_ratio = 2.2f;
+        float margin                 = 100.f * dpi;
+        float window_width           = std::min({2640.f * dpi, (work.right - work.left) - margin, ((work.bottom - work.top) - margin) * aspect_ratio});
+        width                        = static_cast<unsigned int>(std::round(window_width));
+        height                       = static_cast<unsigned int>(std::round(window_width / aspect_ratio));
+        handle                       = CreateWindowExW(WS_EX_APPWINDOW, window_class.lpszClassName, L"Pyro | Default Smoke", WS_POPUP | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX, (work.left + work.right - width) / 2, (work.top + work.bottom - height) / 2, width, height, nullptr, nullptr, instance, this);
+        BOOL dark                    = true;
         DwmSetWindowAttribute(handle, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
         DWM_WINDOW_CORNER_PREFERENCE corners = DWMWCP_ROUND;
         DwmSetWindowAttribute(handle, DWMWA_WINDOW_CORNER_PREFERENCE, &corners, sizeof(corners));

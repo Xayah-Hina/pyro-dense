@@ -14,32 +14,24 @@
 #include <cuda/devices>
 #include <cuda/memory_pool>
 namespace pyro {
-    // ============================================================================
-    // Solver Defaults
-    // ============================================================================
-    inline constexpr double default_simulation_fps      = 60.0;
-    inline constexpr int default_simulation_upscale     = 1;
-    inline constexpr bool default_fast_upscaler         = false;
-    inline constexpr unsigned int default_boundary_mask = 0u;
-
     struct Config {
         // ============================================================================
         // Time Step and Domain Settings
         // ============================================================================
-        double timestep{1.0 / default_simulation_fps};
-        int upscale{default_simulation_upscale};
-        bool fast_upscaler{default_fast_upscaler};
+        double timestep{1.0 / 60.0};
+        int upscale{1};
+        bool fast_upscaler{};
         float voxel_size;
-        unsigned int boundary_mask{default_boundary_mask};
+        unsigned int boundary_mask{};
 
         // ============================================================================
         // Solver Stage Settings
         // ============================================================================
-        AdvectionConfig advection{default_advection_config};
-        SourceConfig source{default_source_config};
-        DiffusionConfig diffusion{default_diffusion_config};
-        VorticityConfig vorticity{default_vorticity_config};
-        PressureConfig pressure{default_pressure_config};
+        AdvectionConfig advection{};
+        SourceConfig source{};
+        DiffusionConfig diffusion{};
+        VorticityConfig vorticity{};
+        PressureConfig pressure{};
 
         explicit constexpr Config(float voxel_size)
             : voxel_size(voxel_size) {}

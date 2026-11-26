@@ -23,10 +23,7 @@ namespace node {
     enum struct Port { shapes, first, second, forces, emitters, colliders, simulation, camera, lights, shading, scene, third, skybox, ground, smoke_color, flames_color, particles };
     enum struct Payload { shape, emitter, collider, force, simulation, signal, camera, light, shading, scene, render, particles, color, gradient, skybox, ground };
     enum struct Change { simulation, volume, rendering, reset };
-    using Value                                             = std::variant<bool, int, unsigned int, float, double, std::array<float, 2>, std::array<float, 3>, std::array<float, 4>, std::array<int, 4>, std::array<double, 3>, std::array<double, 2>, std::string, std::array<double, 4>>;
-    inline constexpr double default_parameter_exponent      = 1.0;
-    inline constexpr double default_parameter_display_scale = 1.0;
-    inline constexpr bool default_node_enabled              = true;
+    using Value = std::variant<bool, int, unsigned int, float, double, std::array<float, 2>, std::array<float, 3>, std::array<float, 4>, std::array<int, 4>, std::array<double, 3>, std::array<double, 2>, std::string, std::array<double, 4>>;
 
     struct Parameter {
         std::string key;
@@ -34,7 +31,7 @@ namespace node {
         std::vector<Curve> automation;
         bool exposed{};
         std::array<double, 2> bounds{};
-        double exponent{default_parameter_exponent};
+        double exponent{1.0};
         unsigned int choices{};
         bool modulatable{};
         std::array<std::array<double, 2>, 3> modulation_bounds{{{0, 1}, {0, 1}, {0, 1}}};
@@ -67,7 +64,7 @@ namespace node {
         std::string_view group;
         std::string_view options;
         std::string_view unit;
-        double display_scale{default_parameter_display_scale};
+        double display_scale{1.0};
         Widget widget{Widget::number};
     };
 
@@ -115,7 +112,7 @@ namespace node {
         std::uint64_t id{};
         Kind kind{};
         std::string name;
-        bool enabled{default_node_enabled};
+        bool enabled{true};
         std::vector<Parameter> parameters;
         std::vector<Curve> curves;
         Gradient gradient;

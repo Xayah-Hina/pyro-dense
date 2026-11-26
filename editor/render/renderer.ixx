@@ -11,10 +11,6 @@ export module render.renderer;
 import std;
 import vulkan;
 export import render.targets;
-namespace render {
-    inline constexpr bool default_renderer_presentation = false;
-    inline constexpr float default_parameter_upscale    = 1.f;
-}
 
 export namespace render {
     struct Renderer {
@@ -64,7 +60,7 @@ export namespace render {
         float timestamp_period{};
         std::uint64_t timestamp_mask{};
         std::array<std::uint64_t, 2> last_use{};
-        Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const editor::Domain& scene, bool particle_input, bool presentation = default_renderer_presentation);
+        Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const editor::Domain& scene, bool particle_input, bool presentation = false);
         Renderer(const Renderer&)            = delete;
         Renderer& operator=(const Renderer&) = delete;
         void set_domain(const editor::Domain& scene, bool particle_input);
@@ -84,6 +80,6 @@ export namespace render {
             Camera(const Appearance& pose, const editor::Domain& domain, const std::array<float, 4>& viewport, float& distance);
         };
 
-        static void prepare_parameters(auto& p, const FrameView& scene, const ShadingSettings& material, const Camera& camera, const std::array<float, 3>& minimum, vk::Extent3D dimensions, vk::Extent2D resolution, float voxel_size, float upscale = default_parameter_upscale);
+        static void prepare_parameters(auto& p, const FrameView& scene, const ShadingSettings& material, const Camera& camera, const std::array<float, 3>& minimum, vk::Extent3D dimensions, vk::Extent2D resolution, float voxel_size, float upscale = 1.f);
     };
 }

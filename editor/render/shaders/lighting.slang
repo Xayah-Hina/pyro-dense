@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 import math;
@@ -44,7 +44,7 @@ cbuffer NativeParameters : register(b30, space0) {
     int mopf_octaves : packoffset(c14.w);
     float mopf_phase_excentricity : packoffset(c15);
     float powder_intensity : packoffset(c15.y);
-};
+}
 [[vk::binding(16, 0)]]
 RWTexture3D<float4> shadow_image : register(u16, space0);
 [[vk::binding(6, 0)]]
@@ -71,10 +71,6 @@ Texture3D<float4> mip3_sampler : register(t4, space0);
 SamplerState _mip3_sampler_sampler : register(s4, space0);
 [[vk::binding(7, 0)]]
 Texture2D<float4> sky_palette : register(t7, space0);
-static uint3 dispatch_index;
-struct ComputeInput {
-    uint3 dispatch_index : SV_DispatchThreadID;
-};
 uint3 image_size(RWTexture3D<float4> tex, out uint param) {
     uint3 ret;
     tex.GetDimensions(ret.x, ret.y, ret.z);
@@ -101,7 +97,7 @@ float hash_in3_d_out1_d_symmetrical(inout float3 p) {
 }
 float saturate(float x) { return clamp(x, 0.0f, 1.0f); }
 float3 henyey_greenstein(float3 g, float costh) { return ((1.0f.xxx - (g * g)) / ((1.0f.xxx + (g * g)) - ((g * 2.0f) * pow(clamp(costh, 0.0f, 1.0f), 1.5f)))) * 0.785398185f; }
-void comp_main() {
+[numthreads(8, 8, 8)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int3 index = int3(dispatch_index) * quality_multiplier.xxx;
     uint _186_dummy_parameter;
     int3 size          = int3(image_size(shadow_image, _186_dummy_parameter));
@@ -153,7 +149,7 @@ void comp_main() {
     }
     float integrated_density = 0.0f;
     float4 shadow_color      = 0.0f.xxxx;
-    if (!(initial_pass != 0u)) {
+    if (initial_pass == 0u) {
         shadow_color = shadow_sampler.Load(int4(int3(dispatch_index), 0));
     } else {
         float radius = 2.0f;
@@ -214,7 +210,7 @@ void comp_main() {
         local_density += (((((density_px + density_mx) + density_py) + density_my) + density_pz) + density_mz);
         if ((local_density > 0.0f) || (force_complete_lighting != 0u)) {
             float2 values_1;
-            if (!(initial_pass != 0u)) {
+            if (initial_pass == 0u) {
                 float radius_1 = 2.0f;
                 float separate_density_1[3];
                 for (int counter_1 = 0; counter_1 < 3; counter_1++) {
@@ -269,7 +265,7 @@ void comp_main() {
                 step_dir *= accelerator_multiplier;
                 multiplier *= accelerator_multiplier;
             }
-            if (!(no_raymarch_mips != 0u)) {
+            if (no_raymarch_mips == 0u) {
                 while (stepped_distance < (min(range * 2.0f, _distance) + step_length)) {
                     values_1              = mip0_sampler.SampleLevel(_mip0_sampler_sampler, (pos + 1.0f.xxx) * inv_size, 0.0f).xy;
                     values_1.x            = min(max_density, values_1.x);
@@ -405,9 +401,4 @@ void comp_main() {
         shadow_color.z      = _1776.z;
     }
     shadow_image[int3(dispatch_index)] = shadow_color;
-}
-[numthreads(8, 8, 8)]
-void main(ComputeInput stage_input) {
-    dispatch_index = stage_input.dispatch_index;
-    comp_main();
 }

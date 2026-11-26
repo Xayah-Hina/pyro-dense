@@ -649,6 +649,10 @@ namespace render {
         thin_color[3]  = static_cast<float>(material.color_thin_smoke[3]);
         dense_color[3] = static_cast<float>(smoke[3]);
         for (int c = 0; c < 4; ++c) flame_color[c] = static_cast<float>(material.flames_ramp_color[c]);
+
+        // ============================================================================
+        // Camera and Frame Parameters
+        // ============================================================================
         if constexpr (requires { p.cam_f; }) p.cam_f = forward;
         if constexpr (requires { p.cam_r; }) p.cam_r = right;
         if constexpr (requires { p.cam_u; }) p.cam_u = up;
@@ -676,6 +680,10 @@ namespace render {
         if constexpr (requires { p.scaling; }) p.scaling = 1.f / upscale;
         if constexpr (requires { p.orthographic_width; }) p.orthographic_width = appearance.orthographic_width;
         if constexpr (requires { p.use_orthographic; }) p.use_orthographic = appearance.orthographic;
+
+        // ============================================================================
+        // Volume Materials and Lighting
+        // ============================================================================
         if constexpr (requires { p.color_thin_smoke; }) p.color_thin_smoke = thin_color;
         if constexpr (requires { p.color_dense_smoke; }) p.color_dense_smoke = dense_color;
         if constexpr (requires { p.color_fuel; }) p.color_fuel = fuel_color;
@@ -788,6 +796,10 @@ namespace render {
         if constexpr (requires { p.ground_grid_color; }) p.ground_grid_color = std::array<float, 3>{.102f, .110f, .114f};
         if constexpr (requires { p.ground_major_grid; }) p.ground_major_grid = std::array<float, 3>{.251f, .251f, .251f};
         if constexpr (requires { p.ground_minor_grid; }) p.ground_minor_grid = std::array<float, 3>{.157f, .157f, .157f};
+
+        // ============================================================================
+        // Tone Mapping and Color Grading
+        // ============================================================================
         if constexpr (requires { p.hdr_tonemapping_mode; }) p.hdr_tonemapping_mode = appearance.scene.hdr_tonemapping_mode;
         if constexpr (requires { p.exposure; }) p.exposure = static_cast<float>(appearance.scene.exposure);
         if constexpr (requires { p.real_gamma; }) p.real_gamma = static_cast<float>(appearance.scene.real_gamma);

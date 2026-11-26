@@ -11,16 +11,16 @@ import std;
 
 namespace editor {
     void CurveEditor::draw(node::Curve& curve, Document& project, float dpi, const char* label, bool normalized, node::Change impact, std::string_view identity, double cursor) {
-        auto& graph       = project.graph;
-        auto curve_id     = std::format("{}/{}", this->node_id, identity.empty() ? curve.name : identity);
-        auto default_view = default_curve_view;
-        if (!normalized && !curve.keys.empty()) default_view[2] = std::max(default_curve_view[2], curve.keys.back().position + .1);
+        auto& graph   = project.graph;
+        auto curve_id = std::format("{}/{}", this->node_id, identity.empty() ? curve.name : identity);
+        std::array<double, 4> default_view{0, -.1, 1, 1.1};
         if (!normalized && !curve.keys.empty()) {
             auto values     = std::ranges::minmax(curve.keys | std::views::transform([](const auto& key) { return key.value; }));
             double padding  = std::max(.1, (values.max - values.min) * .1);
-            default_view[0] = std::min(0.0, curve.keys.front().position);
-            default_view[1] = std::min(-.1, values.min - padding);
-            default_view[3] = std::max(1.1, values.max + padding);
+            default_view[0] = std::min(default_view[0], curve.keys.front().position);
+            default_view[1] = std::min(default_view[1], values.min - padding);
+            default_view[2] = std::max(default_view[2], curve.keys.back().position + .1);
+            default_view[3] = std::max(default_view[3], values.max + padding);
         }
         ImGui::PushID(curve_id.c_str());
         if (*label) {
@@ -28,6 +28,10 @@ namespace editor {
             ImGui::SameLine();
             ImGui::TextDisabled("%s", normalized ? "0 - 1" : "Time (s)");
         }
+
+        // ============================================================================
+        // Draw the Curve and Locate the Nearest Handle
+        // ============================================================================
         auto frame = ImGui::GetCursorScreenPos();
         ImVec2 frame_size{ImGui::GetContentRegionAvail().x, 208 * dpi};
         ImGui::InvisibleButton("Curve", frame_size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle | ImGuiButtonFlags_MouseButtonRight);
@@ -93,6 +97,10 @@ namespace editor {
             }
         }
         draw->PopClipRect();
+
+        // ============================================================================
+        // Edit Keys and Navigate the Curve
+        // ============================================================================
         bool changed = false;
         if (hovered && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right) || ImGui::IsMouseClicked(ImGuiMouseButton_Middle))) {
             this->selected_curve        = curve_id;
@@ -110,7 +118,7 @@ namespace editor {
                 this->selected_curve_key = -1;
             } else {
                 auto p = position(mouse);
-                node::CurveKey key{{node::default_curve_interpolation, {-.1, 0}}, {node::default_curve_interpolation, {.1, 0}}, node::default_curve_handle_mode, p[1], p[0]};
+                node::CurveKey key{{0, {-.1, 0}}, {0, {.1, 0}}, 2, p[1], p[0]};
                 auto at                  = std::upper_bound(curve.keys.begin(), curve.keys.end(), key.position, [](double x, const auto& point) { return x < point.position; });
                 this->selected_curve_key = static_cast<int>(at - curve.keys.begin());
                 curve.keys.insert(at, key);
@@ -184,8 +192,8 @@ namespace editor {
                 }
                 if (ImGui::MenuItem("Reset Handle")) {
                     project.remember(impact);
-                    key.handle_mode        = node::default_curve_handle_mode;
-                    key.left.interpolation = key.right.interpolation = node::default_curve_interpolation;
+                    key.handle_mode        = 2;
+                    key.left.interpolation = key.right.interpolation = 0;
                     changed                                          = true;
                 }
                 if (ImGui::MenuItem("Delete")) {

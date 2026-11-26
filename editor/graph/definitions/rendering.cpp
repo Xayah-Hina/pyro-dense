@@ -11,14 +11,14 @@ namespace node {
     // Rendering Defaults
     // ============================================================================
     constexpr std::pair<std::string_view, Value> default_camera_parameters[]{
-        {"target", render::default_camera_target},
-        {"yaw", render::default_camera_yaw},
-        {"pitch", render::default_camera_pitch},
-        {"lens", render::default_camera_lens},
-        {"distance", render::default_camera_distance},
-        {"auto_frame", render::default_camera_auto_frame},
-        {"orthographic", render::default_camera_orthographic},
-        {"orthographic_width", render::default_camera_orthographic_width},
+        {"target", render::Appearance{}.target},
+        {"yaw", render::Appearance{}.yaw},
+        {"pitch", render::Appearance{}.pitch},
+        {"lens", render::Appearance{}.lens},
+        {"distance", render::Appearance{}.distance},
+        {"auto_frame", render::Appearance{}.auto_frame},
+        {"orthographic", render::Appearance{}.orthographic},
+        {"orthographic_width", static_cast<double>(render::Appearance{}.orthographic_width)},
     };
 
     constexpr std::pair<std::string_view, Value> default_shading_parameters[]{
@@ -36,57 +36,57 @@ namespace node {
 
     constexpr std::pair<std::string_view, Value> default_light_parameters[]{
         {"active", true},
-        {"light_azimuth", render::default_light_settings.azimuth},
-        {"light_elevation", render::default_light_settings.elevation},
-        {"light_intensity", render::default_light_settings.intensity},
-        {"light_color", render::default_light_settings.color},
-        {"light_inherit_sun", render::default_light_settings.inherit_sky},
-        {"light_dir_definition", render::default_light_settings.direction_definition},
-        {"light_source_position", render::default_light_settings.position},
-        {"light_target_position", render::default_light_settings.target},
+        {"light_azimuth", render::LightSettings{}.azimuth},
+        {"light_elevation", render::LightSettings{}.elevation},
+        {"light_intensity", render::LightSettings{}.intensity},
+        {"light_color", render::LightSettings{}.color},
+        {"light_inherit_sun", render::LightSettings{}.inherit_sky},
+        {"light_dir_definition", render::LightSettings{}.direction_definition},
+        {"light_source_position", render::LightSettings{}.position},
+        {"light_target_position", render::LightSettings{}.target},
     };
 
     constexpr std::pair<std::string_view, Value> default_light_ambient_parameters[]{
         {"active", true},
         {"ambient_light_intensity", 2.2666666666666635},
         {"ambient_color", std::array<double, 3>{0.5, 0.5, 0.5}},
-        {"ambient_occlusion_color", render::default_light_settings.occlusion_color},
-        {"ambient_shadowing", render::default_light_settings.shadowing},
-        {"ambient_inherit_sky", render::default_light_settings.inherit_sky},
+        {"ambient_occlusion_color", render::LightSettings{}.occlusion_color},
+        {"ambient_shadowing", render::LightSettings{}.shadowing},
+        {"ambient_inherit_sky", render::LightSettings{}.inherit_sky},
     };
 
     constexpr std::pair<std::string_view, Value> default_light_point_parameters[]{
         {"active", true},
         {"light_position", std::array<double, 3>{0.0, 0.0, 100.0}},
-        {"light_intensity", render::default_light_settings.intensity},
-        {"light_color", render::default_light_settings.color},
-        {"light_bulb_size", render::default_light_settings.bulb_size},
+        {"light_intensity", render::LightSettings{}.intensity},
+        {"light_color", render::LightSettings{}.color},
+        {"light_bulb_size", render::LightSettings{}.bulb_size},
     };
 
     constexpr std::pair<std::string_view, Value> default_light_spot_parameters[]{
         {"active", true},
         {"light_position", std::array<double, 3>{0.0, 0.0, 100.0}},
-        {"light_target_position", render::default_light_settings.target},
-        {"light_dir_definition", render::default_light_settings.direction_definition},
+        {"light_target_position", render::LightSettings{}.target},
+        {"light_dir_definition", render::LightSettings{}.direction_definition},
         {"light_azimuth", 0.0},
         {"light_elevation", 45.0},
-        {"light_intensity", render::default_light_settings.intensity},
-        {"light_color", render::default_light_settings.color},
-        {"light_bulb_size", render::default_light_settings.bulb_size},
-        {"light_cone_angle", render::default_light_settings.opening_angle},
-        {"light_penumbra_angle", render::default_light_settings.penumbra},
-        {"light_penumbra_ramp", render::default_light_settings.cone_ramp},
+        {"light_intensity", render::LightSettings{}.intensity},
+        {"light_color", render::LightSettings{}.color},
+        {"light_bulb_size", render::LightSettings{}.bulb_size},
+        {"light_cone_angle", render::LightSettings{}.opening_angle},
+        {"light_penumbra_angle", render::LightSettings{}.penumbra},
+        {"light_penumbra_ramp", render::LightSettings{}.cone_ramp},
     };
     constexpr std::pair<std::string_view, Value> default_render_node_parameters[]{
-        {"show_shapes", render::default_render_show_shapes},
-        {"half_resolution_lighting", render::default_render_half_resolution_lighting},
-        {"checkerboard_rendering", render::default_render_checkerboard},
-        {"enable_fxaa", render::default_render_fxaa},
-        {"raymarch_step_len", render::default_render_step_length},
-        {"raymarch_dithering", render::default_render_dithering},
-        {"raymarch_dithering_intensity", render::default_render_dithering_intensity},
-        {"raymarch_tricubic", render::default_render_tricubic},
-        {"raymarch_HQgradients", render::default_render_hq_gradients},
+        {"show_shapes", render::Appearance{}.show_shapes},
+        {"half_resolution_lighting", render::Appearance{}.half_resolution_lighting},
+        {"checkerboard_rendering", render::Appearance{}.checkerboard},
+        {"enable_fxaa", render::Appearance{}.fxaa},
+        {"raymarch_step_len", static_cast<double>(render::Appearance{}.step_length)},
+        {"raymarch_dithering", render::Appearance{}.dithering},
+        {"raymarch_dithering_intensity", static_cast<double>(render::Appearance{}.dithering_intensity)},
+        {"raymarch_tricubic", render::Appearance{}.tricubic},
+        {"raymarch_HQgradients", render::Appearance{}.hq_gradients},
     };
 
     constexpr OutputDefinition camera_outputs[]{
@@ -172,7 +172,7 @@ namespace node {
             case Kind::shading:
                 set.append(default_shading_parameters);
                 {
-                    const auto& defaults = render::default_shading_settings;
+                    const render::ShadingSettings defaults{};
                     set.defaults.push_back({"adv_parameters.shadowing_intensity", defaults.advanced_shadowing_intensity, {}, false, {0, 500}, 1});
                     set.defaults.push_back({"adv_parameters.shapes_shadowing_intensity", defaults.advanced_shapes_shadowing_intensity, {}, false, {0, 500}, 1});
                     set.defaults.push_back({"adv_parameters.shadowing_scattering", defaults.advanced_shadowing_scattering, {}, false, {0, 2.5}, 1});
@@ -253,7 +253,7 @@ namespace node {
                 }
             case Kind::skybox:
                 {
-                    const auto& defaults = render::default_skybox_node_settings;
+                    const render::SkySettings defaults{};
                     set.defaults.push_back({"background_style", defaults.background_style, {}, false, {0, 0}, 1});
                     set.defaults.push_back({"background_color", defaults.background_color, {}, false, {0, 1}, 1});
                     set.defaults.push_back({"background_secondary_color", defaults.background_secondary_color, {}, false, {0, 1}, 1});
@@ -267,7 +267,7 @@ namespace node {
                 }
             case Kind::ground:
                 {
-                    const auto& defaults = render::default_ground_node_settings;
+                    const render::GroundSettings defaults{};
                     set.defaults.push_back({"ground_style", defaults.ground_style, {}, false, {0, 0}, 1});
                     set.defaults.push_back({"ground_distance", defaults.ground_distance, {}, false, {-50, 50}, 1});
                     set.defaults.push_back({"ground_lit_radius", defaults.ground_lit_radius, {}, false, {0, 50000}, 4});
@@ -279,7 +279,7 @@ namespace node {
                 }
             case Kind::scene:
                 {
-                    const auto& defaults = render::default_scene_settings;
+                    const render::SceneSettings defaults{};
                     set.defaults.push_back({"real_gamma", defaults.real_gamma, {}, false, {0.5, 4}, 1});
                     set.defaults.push_back({"exposure", defaults.exposure, {}, false, {0.1, 5}, 1});
                     set.defaults.push_back({"color_vibrance", defaults.color_vibrance, {}, false, {-1, 1}, 1});

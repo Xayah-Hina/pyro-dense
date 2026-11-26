@@ -37,13 +37,13 @@ Per-channel reciprocal of the sum over the finite kernel radius.
 
 Controls diffusion speed separately for scalars, color, and velocity.
 
-The default values are defined in [`default_diffusion_config`](../../solver/diffusion.cuh#L21).
+Defaults are declared on the members of [`DiffusionConfig`](../../solver/diffusion.cuh#L16).
 
 ```cpp
 struct DiffusionConfig {
-    float4 speed;
-    float color_speed;
-    float velocity_speed;
+    float4 speed{0, .77f, 0, 0};
+    float color_speed{};
+    float velocity_speed{};
 };
 ```
 
@@ -53,7 +53,7 @@ Per-channel diffusion speed before the mode-specific color substitution.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:161](../../editor/graph/definitions/physics_bindings.hpp#L161) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:180](../../editor/graph/definitions/physics_bindings.hpp#L180) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 | [diffusion.cu:80](../../solver/diffusion.cu#L80) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `color_speed`
@@ -62,14 +62,14 @@ Shared diffusion speed for the RGB lanes in colored-smoke mode.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:165](../../editor/graph/definitions/physics_bindings.hpp#L165) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:184](../../editor/graph/definitions/physics_bindings.hpp#L184) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [diffusion.cu:86](../../solver/diffusion.cu#L86) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `velocity_speed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:166](../../editor/graph/definitions/physics_bindings.hpp#L166) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [editor/graph/definitions/physics_bindings.hpp:185](../../editor/graph/definitions/physics_bindings.hpp#L185) | [`PhysicsBindings::bind_parameters()`](../../editor/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [diffusion.cu:86](../../solver/diffusion.cu#L86) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `DiffusionPass`
@@ -210,13 +210,13 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:59](../../solver/solver.cu#L59) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:60](../../solver/solver.cu#L60) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Diffusion::apply()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:60](../../solver/solver.cu#L60) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:61](../../solver/solver.cu#L61) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Diffusion::apply() / launch`
 

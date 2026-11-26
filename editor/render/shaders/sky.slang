@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-09
+ * Last Update: 2026-11-26
  */
 
 import math;
@@ -30,17 +30,13 @@ cbuffer NativeParameters : register(b30, space0) {
     uint use_precomputed_light_dir : packoffset(c12.w);
     int frame_oddness : packoffset(c13);
     uint initialize_palette : packoffset(c13.y);
-};
+}
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
 [[vk::binding(0, 0)]]
 Texture2D<float4> skypalette : register(t0, space0);
 [[vk::binding(17, 0)]]
 RWTexture2D<float4> skypalette_image : register(u17, space0);
-static uint3 dispatch_index;
-struct ComputeInput {
-    uint3 dispatch_index : SV_DispatchThreadID;
-};
 static float hr;
 static float hm;
 static float3 b_r;
@@ -51,15 +47,11 @@ uint2 image_size(RWTexture2D<float4> tex, out uint param) {
     return ret;
 }
 float3 camera_direction(float2 normalized_device_coordinate) {
-    if (use_orthographic != 0u) {
-        return cam_f;
-    }
+    if (use_orthographic != 0u) return cam_f;
     return normalize_native((cam_f + (cam_r * normalized_device_coordinate.x)) + (cam_u * normalized_device_coordinate.y));
 }
 float3 camera_position(float2 normalized_device_coordinate) {
-    if (!(use_orthographic != 0u)) {
-        return cam_pos;
-    }
+    if (use_orthographic == 0u) return cam_pos;
     return (cam_pos + ((cam_r * normalized_device_coordinate.x) * orthographic_width)) + ((cam_u * normalized_device_coordinate.y) * orthographic_width);
 }
 float escape(float3 p, float3 d, float r) {
@@ -67,9 +59,7 @@ float escape(float3 p, float3 d, float r) {
     float b    = dot_native(v, d);
     float c    = dot_native(v, v) - (r * r);
     float det2 = (b * b) - c;
-    if (det2 < 0.0f) {
-        return -1.0f;
-    }
+    if (det2 < 0.0f) return -1.0f;
     float det = sqrt(det2);
     float t1  = (-b) - det;
     float t2  = (-b) + det;
@@ -159,9 +149,7 @@ float3 get_atmospheric_scattering(float3 ray_direction, float3 ray_position, flo
             float3 back_color = lerp(background_color, background_secondary_color, remap.xxx) * background_intensity;
             return back_color;
         } else if (background_style == 2) {
-            if (!(has_sun != 0u)) {
-                return 0.0f.xxx;
-            }
+            if (has_sun == 0u) return 0.0f.xxx;
             float3 param         = ray_position;
             float3 param_1       = lerp(ray_direction, float3(ray_direction.xy, abs(ray_direction.z)), mirror.xxx);
             float3 param_2       = light_dir;
@@ -185,7 +173,7 @@ float4 get_background(float2 ndc, float3 ray_position, float3 ray_direction, flo
     float3 color   = get_atmospheric_scattering(param, param_1, param_2, param_3);
     return float4(color, 1.0f);
 }
-void comp_main() {
+[numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     hr         = 20000.0f * background_atm_rayleigh;
     hm         = 20000.0f * background_atm_mie;
     b_r        = background_atm_color * 3.30000003e-05f;
@@ -208,7 +196,7 @@ void comp_main() {
     float max_distance     = 1e+09f;
     float4 final_color     = color;
     float3 light_dir       = precomputed_light_dir;
-    if (!(use_precomputed_light_dir != 0u)) {
+    if (use_precomputed_light_dir == 0u) {
         float sin_az = sin(light_azimuth * 0.0174532924f);
         float cos_az = cos(light_azimuth * 0.0174532924f);
         float sin_el = sin((light_elevation * 0.99000001f) * 0.0174532924f);
@@ -271,9 +259,4 @@ void comp_main() {
         skypalette_image[int2(1, 0)] = new_ambient;
     }
     raytrace_image[index] = color;
-}
-[numthreads(16, 16, 1)]
-void main(ComputeInput stage_input) {
-    dispatch_index = stage_input.dispatch_index;
-    comp_main();
 }

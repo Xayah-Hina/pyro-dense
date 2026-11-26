@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 import math;
@@ -8,11 +8,7 @@ import math;
 Texture3D<float4> x_sampler : register(t0, space0);
 [[vk::binding(16, 0)]]
 RWTexture3D<float4> x_image : register(u16, space0);
-static uint3 dispatch_index;
-struct ComputeInput {
-    uint3 dispatch_index : SV_DispatchThreadID;
-};
-void comp_main() {
+[numthreads(8, 8, 8)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int3 index  = int3(dispatch_index);
     float4 avg  = 0.0f.xxxx;
     float count = 0.0f;
@@ -26,9 +22,4 @@ void comp_main() {
     }
     avg /= count.xxxx;
     x_image[index] = avg;
-}
-[numthreads(8, 8, 8)]
-void main(ComputeInput stage_input) {
-    dispatch_index = stage_input.dispatch_index;
-    comp_main();
 }

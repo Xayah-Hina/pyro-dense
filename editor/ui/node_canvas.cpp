@@ -67,12 +67,11 @@ namespace editor {
                 reveal_requested        = true;
             }
         }
-        bool geometry_changed = arrangement.topology_revision != graph.topology_revision || arrangement.nodes.size() != graph.nodes.size();
-        if (!geometry_changed)
-            for (const auto& item : graph.nodes) {
-                float height = node_height(item);
-                if (arrangement.nodes.at(item.id).height != height) geometry_changed = true;
-            }
+
+        // ============================================================================
+        // Update Node Layout and Canvas Navigation
+        // ============================================================================
+        const bool geometry_changed = arrangement.topology_revision != graph.topology_revision || arrangement.nodes.size() != graph.nodes.size() || std::ranges::any_of(graph.nodes, [&](const node::Node& item) { return arrangement.nodes.at(item.id).height != node_height(item); });
         if (geometry_changed) {
             std::uint64_t anchor = selection.empty() ? 0 : selection.front();
             auto previous        = arrangement.nodes.find(anchor);
@@ -261,6 +260,10 @@ namespace editor {
                 canvas->AddLine({icon.x - r, icon.y}, {icon.x + r, icon.y}, color, stroke);
             }
         };
+
+        // ============================================================================
+        // Draw Sections, Links, and Node Pins
+        // ============================================================================
         for (std::size_t i = 0; i < arrangement.sections.size(); ++i) {
             const auto& section = arrangement.sections[i];
             if (!section.width) continue;
@@ -466,6 +469,10 @@ namespace editor {
             connecting.reset();
             open_node_picker = true;
         }
+
+        // ============================================================================
+        // Build the Node Picker
+        // ============================================================================
         if (open_node_picker) {
             creation_position   = io.MousePos;
             creation_connection = std::move(connecting);
@@ -707,6 +714,10 @@ namespace editor {
         ImGui::PopFont();
         ImGui::PopStyleColor(6);
         ImGui::PopStyleVar(4);
+
+        // ============================================================================
+        // Apply Node Creation and Deletion
+        // ============================================================================
         if (requested_node) {
             try {
                 auto changed = graph;

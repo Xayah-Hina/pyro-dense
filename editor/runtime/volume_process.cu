@@ -619,7 +619,7 @@ namespace editor {
         auto& output             = config;
         auto start               = output.start_shapes;
         auto count               = output.num_shapes;
-        output                   = default_output_config;
+        output                   = {};
 
         // ============================================================================
         // Prepare Volume Curves and Output Settings
@@ -634,7 +634,7 @@ namespace editor {
             if (item.kind != node::Kind::output || !item.enabled) continue;
             auto read                  = [&](std::string_view key) -> const node::Value& { return values.parameters[index][item.parameter_index(key)]; };
             auto number                = [&](std::string_view key) { return std::get<double>(read(key)); };
-            output                     = default_output_config;
+            output                     = {};
             output.colored_smoke_mode  = colored_smoke;
             output.volume_post_process = std::get<int>(read("volume_post_process"));
             output.border_mask_ramp    = static_cast<float>(number("border_mask_ramp"));

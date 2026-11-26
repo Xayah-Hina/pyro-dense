@@ -10,27 +10,23 @@
 #include <string>
 #include <vector>
 namespace node {
-    inline constexpr int default_curve_interpolation = 0;
-    inline constexpr int default_curve_handle_mode   = 2;
-    inline constexpr int default_curve_repeat        = 0;
-
     struct CurveHandle {
-        int interpolation{default_curve_interpolation};
+        int interpolation{};
         std::array<double, 2> offset{};
     };
     struct CurveKey {
         CurveHandle left;
         CurveHandle right;
-        int handle_mode{default_curve_handle_mode};
+        int handle_mode{2};
         double value{};
         double position{};
     };
     struct Curve {
         std::string name;
         std::vector<CurveKey> keys;
-        int repeat{default_curve_repeat};
+        int repeat{};
         void update_handles();
-        double sample(double position, int repetition = default_curve_repeat) const;
+        double sample(double position, int repetition = 0) const;
         std::array<float, 256> samples() const;
         std::array<float, 256> bake(int mode) const;
     };

@@ -22,8 +22,6 @@ export namespace editor {
     struct Inspector {
         std::uint64_t inspected_id{};
         std::unordered_map<std::uint64_t, InspectorView> views;
-        std::optional<node::Kind> default_kind;
-        std::unordered_map<std::string, node::Value> default_values;
         CurveEditor curve_editor;
         int gradient_stop{-1};
         bool dragging_gradient{};

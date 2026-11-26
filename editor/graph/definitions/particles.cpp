@@ -347,7 +347,7 @@ namespace node {
         // ============================================================================
         static void populate(Kind kind, ParameterSet& set) {
             if (kind == Kind::shape_particles) {
-                set.add("shape_active", default_shape_active);
+                set.add("shape_active", true);
                 set.append(default_shape_particles_parameters);
             } else set.append(default_emitter_particles_parameters);
         }

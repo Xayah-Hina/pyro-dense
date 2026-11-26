@@ -289,43 +289,35 @@ namespace editor {
     template <typename T>
     void SceneInputs::compile_parameter(T& target, const node::Value& value, std::string_view key, double timestep, double voxel_size) {
         if constexpr (std::is_same_v<T, float3>) {
-            if (key == "advection.advection_offset") {
-                auto offset = std::get<std::array<double, 3>>(value);
-                target      = make_float3(static_cast<float>(offset[0]), static_cast<float>(offset[1]), static_cast<float>(offset[2]));
+            if (key == "advection.advection_offset" || key == "source.wind_direction" || key == "source.wind_randomization") {
+                const auto& vector = std::get<std::array<double, 3>>(value);
+                target             = make_float3(static_cast<float>(vector[0]), static_cast<float>(vector[1]), static_cast<float>(vector[2]));
                 return;
             }
-        }
-        if constexpr (std::is_same_v<T, float3>)
-            if (key == "source.wind_direction" || key == "source.wind_randomization") {
-                auto vector = std::get<std::array<double, 3>>(value);
-                target      = make_float3(static_cast<float>(vector[0]), static_cast<float>(vector[1]), static_cast<float>(vector[2]));
-                return;
-            }
-        if constexpr (std::is_same_v<T, float2>)
+        } else if constexpr (std::is_same_v<T, float2>) {
             if (key == "vorticity.vorticity_smoke_thresholds") {
                 auto range = std::get<std::array<float, 2>>(value);
                 target     = make_float2(range[0] * .01f, range[1] * .01f);
                 return;
             }
-        if constexpr (std::is_same_v<T, float>) {
-            if (std::holds_alternative<double>(value)) {
-                double number = std::get<double>(value);
+        } else if constexpr (std::is_same_v<T, float>) {
+            if (const auto* authored = std::get_if<double>(&value)) {
+                const double number = *authored;
                 if (key == "pressure.collider_removal_amplifier") target = 1.f - static_cast<float>(number / 100.0);
                 else if (key == "vorticity.vorticity_ramp") target = 1.f / static_cast<float>(number);
                 else if (key.starts_with("dissipation.")) target = std::pow(static_cast<float>(1.0 - number * .01), static_cast<float>(timestep));
                 else if (key == "source.flames_oxygen_weight") target = static_cast<float>(1.0 - number * .01);
                 else if (key == "source.extinction_smoke_temperature") target = static_cast<float>(number + .001);
-                else if (key == "source.overall_gravity") target = static_cast<float>(((number * static_cast<double>(voxel_size)) * .1) * .01);
+                else if (key == "source.overall_gravity") target = static_cast<float>(((number * voxel_size) * .1) * .01);
                 else if (key == "source.smoke_dissipation" || key == "source.fuel_dissipation" || key == "source.flames_dissipation") target = static_cast<float>(number) * static_cast<float>(timestep);
-                else if (key == "source.buoyancy" || key == "source.combustion_flames_gain" || key == "source.combustion_fuel_loss" || key == "source.combustion_gas_release" || key == "source.combustion_prog_combustion" || key == "source.combustion_prog_extinction" || key == "source.extinction_flames_loss" || key == "source.extinction_smoke_gain" || key == "source.force_tightness" || key == "source.fuel_oif" || key == "source.fuel_weight" || key == "source.shredding_intensity" || key == "source.smoke_weight") target = static_cast<float>(number * .01);
+                else if (node::PhysicsBindings::uses_source_percentage(key)) target = static_cast<float>(number * .01);
                 else if (key == "vorticity.large_vorticity") target = (static_cast<float>(number) * .01f) * .25f;
                 else if (key.starts_with("vorticity.")) target = static_cast<float>(number) * .01f;
                 else if (key.starts_with("pressure.")) target = static_cast<float>(number / 100.0);
                 else target = static_cast<float>(number);
                 return;
             }
-        }
-        if constexpr (std::is_same_v<T, double>) {
+        } else if constexpr (std::is_same_v<T, double>) {
             if (key == "simulation_fps") {
                 target = 1.0 / std::get<double>(value);
                 return;

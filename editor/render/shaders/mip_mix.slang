@@ -29,7 +29,7 @@ cbuffer NativeParameters : register(b30, space0) {
     float direct_contribution_scattering : packoffset(c5.z);
     uint gradient_flags : packoffset(c5.w);
     int convert_mode : packoffset(c6);
-};
+}
 [[vk::binding(2, 0)]]
 Texture1DArray<float4> gradients_sampler : register(t2, space0);
 [[vk::binding(34, 0)]]
@@ -40,18 +40,12 @@ Texture3D<float4> x_sampler : register(t0, space0);
 Texture3D<float4> x_shadows : register(t1, space0);
 [[vk::binding(16, 0)]]
 RWTexture3D<float4> x_image : register(u16, space0);
-static uint3 dispatch_index;
-struct ComputeInput {
-    uint3 dispatch_index : SV_DispatchThreadID;
-};
 float3 blackbody_color(float temperature) {
     float t = temperature;
     return float3(938.666687f, 3168.0f, 7509.3335f) / (exp(float3(18857.1426f, 28285.7148f, 37714.2852f) / t.xxx) - 1.0f.xxx);
 }
 float3 direct_sample_fire_color(float temperature) {
-    if ((gradient_flags & 2u) != 0u) {
-        return gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(temperature, 1.0f), 0.0f).xyz;
-    }
+    if ((gradient_flags & 2u) != 0u) return gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(temperature, 1.0f), 0.0f).xyz;
     float param = temperature;
     return blackbody_color(param);
 }
@@ -104,9 +98,7 @@ float4 get_fire_color(float previous_temperature, float temperature, bool hq_gra
     return fire_color;
 }
 float3 get_emissive(float4 data) {
-    if (simulation_mode == 1) {
-        return 0.0f.xxx;
-    }
+    if (simulation_mode == 1) return 0.0f.xxx;
     float smoke       = data.x;
     float temperature = data.y;
     float fuel        = data.z;
@@ -124,7 +116,7 @@ float math_linear(float edge0, float edge1, inout float x) {
     x = clamp((x - edge0) / (edge1 - edge0), 0.0f, 1.0f);
     return x;
 }
-void comp_main() {
+[numthreads(8, 8, 8)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int3 index                 = int3(dispatch_index);
     int3 sindex                = int3(2, 2, 2) * index;
     float4 val                 = 0.0f.xxxx;
@@ -259,9 +251,4 @@ void comp_main() {
         }
     }
     x_image[index] = val;
-}
-[numthreads(8, 8, 8)]
-void main(ComputeInput stage_input) {
-    dispatch_index = stage_input.dispatch_index;
-    comp_main();
 }

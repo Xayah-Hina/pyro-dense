@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 import math;
@@ -11,7 +11,7 @@ cbuffer NativeParameters : register(b30, space0) {
     uint force_fxaa_always : packoffset(c0.z);
     float upscale : packoffset(c0.w);
     uint sdf_raster : packoffset(c1);
-};
+}
 [[vk::binding(0, 0)]]
 Texture2D<float4> raytrace_sampler : register(t0, space0);
 [[vk::binding(32, 0)]]
@@ -22,10 +22,6 @@ Texture2D<float4> sdf_sampler : register(t1, space0);
 Texture2D<float4> sdf_raster_sampler : register(t2, space0);
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
-static uint3 dispatch_index;
-struct ComputeInput {
-    uint3 dispatch_index : SV_DispatchThreadID;
-};
 uint2 texture_size(Texture2D<float4> tex, uint level, out uint param) {
     uint2 ret;
     tex.GetDimensions(level, ret.x, ret.y, param);
@@ -90,9 +86,7 @@ float4 fxaa_pixel_shader(float2 pos, Texture2D<float4> tex, SamplerState _tex_sa
     float range_min = min(luma_m, min(min(luma_n, luma_w), min(luma_s, luma_e)));
     float range_max = max(luma_m, max(max(luma_n, luma_w), max(luma_s, luma_e)));
     float range     = range_max - range_min;
-    if (range < max(0.015625f, range_max * 0.015625f)) {
-        return rgb_m;
-    }
+    if (range < max(0.015625f, range_max * 0.015625f)) return rgb_m;
     float4 rgb_l    = (((rgb_n + rgb_w) + rgb_m) + rgb_e) + rgb_s;
     float luma_l    = (((luma_n + luma_w) + luma_e) + luma_s) * 0.25f;
     float range_l   = abs(luma_l - luma_m);
@@ -201,9 +195,7 @@ float4 fxaa_pixel_shader(float2 pos, Texture2D<float4> tex, SamplerState _tex_sa
             _612 = done_p;
         }
         done_p = _612;
-        if (done_n && done_p) {
-            break;
-        }
+        if (done_n && done_p) break;
         if (!done_n) {
             pos_n -= off_np;
         }
@@ -241,7 +233,7 @@ float4 fxaa_pixel_shader(float2 pos, Texture2D<float4> tex, SamplerState _tex_sa
     float param_42         = blend_l;
     return fxaa_lerp3(param_40, param_41, param_42);
 }
-void comp_main() {
+[numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int2 index = int2(dispatch_index.xy);
     float4 fluid_color;
     if (enable_fxaa != 0u) {
@@ -465,9 +457,4 @@ void comp_main() {
         fluid_color.w = abs(fluid_color.w);
     }
     raytrace_image[index] = fluid_color;
-}
-[numthreads(16, 16, 1)]
-void main(ComputeInput stage_input) {
-    dispatch_index = stage_input.dispatch_index;
-    comp_main();
 }

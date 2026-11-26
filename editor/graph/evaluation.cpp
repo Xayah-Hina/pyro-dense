@@ -11,7 +11,7 @@
 
 namespace node {
     void Node::evaluate_shading(std::span<Value> values) const {
-        auto read = [&](std::string_view key) -> Value& { return values[&this->parameter(key) - this->parameters.data()]; };
+        auto read = [&](std::string_view key) -> Value& { return values[parameter_index(key)]; };
         if (std::get<bool>(read("adv_mode"))) return;
         double sharpness                                   = std::max(0.0, 1.0 - std::get<double>(read("master_shadowing_sharpness")) * .01);
         double ao                                          = std::get<double>(read("master_ao")) * .01;
@@ -41,7 +41,7 @@ namespace node {
         read("adv_parameters.ao_radius")                   = 1.0;
     }
     void Node::evaluate_combustion(std::span<Value> values) const {
-        auto read = [&](std::string_view key) -> Value& { return values[&this->parameter(key) - this->parameters.data()]; };
+        auto read = [&](std::string_view key) -> Value& { return values[parameter_index(key)]; };
         if (std::get<bool>(read("adv_mode"))) return;
         double smoke                                   = std::get<double>(read("master_smoke")) * .01;
         double flame                                   = std::get<double>(read("master_flame")) * .01;
@@ -77,23 +77,23 @@ namespace node {
                 for (const auto& edge : plan.connections)
                     if (edge.is_parameter) ready[edge.target][edge.parameter] = 0;
             }
-            Value sample_parameter(const Parameter& item, double sample_time, const Value& current) {
+            Value sample_parameter(const Parameter& item, const Value& current) {
                 auto output = Parameter::components(current);
                 for (std::size_t c = 0; c < item.automation.size(); ++c) {
                     const auto& curve = item.automation[c];
                     if (curve.keys.empty()) continue;
-                    output[c] = item.from_normalized(curve.sample(sample_time, curve.repeat));
+                    output[c] = item.from_normalized(curve.sample(time, curve.repeat));
                 }
                 return Parameter::from_components(current, output);
             }
-            Value value_at(std::size_t index, std::size_t parameter_index, double) {
+            Value value_at(std::size_t index, std::size_t parameter_index) {
                 if (ready[index][parameter_index]) return result.parameters[index][parameter_index];
                 const auto& original = graph.nodes[index].parameters[parameter_index];
                 std::array<double, 3> sum{};
                 bool driven = false;
                 for (const auto& edge : plan.incoming[index])
                     if (edge.is_parameter && edge.parameter == parameter_index && graph.nodes[edge.source].enabled) {
-                        for (std::size_t p = 0; p < graph.nodes[edge.source].parameters.size(); ++p) value_at(edge.source, p, time);
+                        for (std::size_t p = 0; p < graph.nodes[edge.source].parameters.size(); ++p) value_at(edge.source, p);
                         auto payload = Definition::for_kind(graph.nodes[edge.source].kind).outputs[edge.output].payload;
                         if (payload == Payload::gradient) continue;
                         if (payload == Payload::color) {
@@ -131,7 +131,7 @@ namespace node {
                 auto edge = std::ranges::find_if(plan.connections, [&](const auto& link) { return link.target == index && !link.is_parameter && link.port == Port::first && graph.nodes[link.source].enabled; });
                 if (edge == plan.connections.end()) return {};
                 const auto& gradient = graph.nodes[edge->source];
-                for (std::size_t p = 0; p < gradient.parameters.size(); ++p) value_at(edge->source, p, time);
+                for (std::size_t p = 0; p < gradient.parameters.size(); ++p) value_at(edge->source, p);
                 int space       = std::get<int>(result.parameters[edge->source][gradient.parameter_index("color_gradient.color_space")]);
                 double position = std::get<double>(result.parameters[index][item.parameter_index("position")]) / 100.0;
                 auto sorted     = gradient.gradient;
@@ -153,129 +153,130 @@ namespace node {
                     return connected ? sum : initial;
                 };
                 std::array<double, 3> signal{};
-                if (item.enabled) switch (item.kind) {
-                    case Kind::constant:
-                        switch (std::get<int>(read("mode"))) {
-                        case 0: signal.fill(std::get<double>(read("value_single")) / 100.0); break;
-                        case 1: signal.fill(((std::get<double>(read("value_unsigned_single")) - 50.0) * 2.0) / 100.0); break;
-                        case 2:
-                            signal = std::get<std::array<double, 3>>(read("value"));
-                            for (auto& component : signal) component /= 100.0;
-                            break;
-                        case 3: signal.fill(std::get<bool>(read("value_checkbox")) ? 1.0 : -1.0); break;
+                if (!item.enabled) return signal;
+                switch (item.kind) {
+                case Kind::constant:
+                    switch (std::get<int>(read("mode"))) {
+                    case 0: signal.fill(std::get<double>(read("value_single")) / 100.0); break;
+                    case 1: signal.fill(((std::get<double>(read("value_unsigned_single")) - 50.0) * 2.0) / 100.0); break;
+                    case 2:
+                        signal = std::get<std::array<double, 3>>(read("value"));
+                        for (auto& component : signal) component /= 100.0;
+                        break;
+                    case 3: signal.fill(std::get<bool>(read("value_checkbox")) ? 1.0 : -1.0); break;
+                    }
+                    break;
+                case Kind::oscillator:
+                    {
+                        auto base = std::get<std::array<double, 3>>(read("base")), amount = std::get<std::array<double, 3>>(read("amount")), frequency = std::get<std::array<double, 3>>(read("frequency")), phase = std::get<std::array<double, 3>>(read("phase"));
+                        std::array<int, 3> waveforms;
+                        for (int c = 0; c < 3; ++c) waveforms[c] = std::get<int>(read("waveforms." + std::to_string(c)));
+                        double attenuation = std::get<double>(read("attenuation"));
+                        auto random        = [](std::uint32_t index) {
+                            index = index * 0x2000u ^ index;
+                            return static_cast<double>(((index * index * 0x3d73u + 0xc0ae5u) * index + 0x5208dd0du) & 0x7fffffffu) * -9.313225746154785e-10 + 1.0;
+                        };
+                        for (int c = 0; c < 3; ++c) {
+                            double t        = frequency[c] * sample_time, integral;
+                            double fraction = std::modf(phase[c] / 360.0 + t, &integral), value = 0.0;
+                            switch (waveforms[c]) {
+                            case 1: value = std::sin(fraction * (2.0 * std::numbers::pi)); break;
+                            case 2: value = 1.0 - ((1.0 - fraction) + (1.0 - fraction)); break;
+                            case 3: value = fraction < .5 ? -1.0 : 1.0; break;
+                            case 4:
+                                {
+                                    double whole;
+                                    double f          = std::modf(t + t, &whole);
+                                    auto random_index = static_cast<std::uint32_t>(static_cast<std::int64_t>(whole)) + static_cast<std::uint32_t>(static_cast<std::int64_t>(phase[c] * 10000.0));
+                                    double y0 = random(random_index), y1 = random(random_index + 1u), y2 = random(random_index + 2u), y3 = random(random_index + 3u);
+                                    double p     = ((y3 - y2) - y0) + y1;
+                                    double cubic = p * f, linear = (y2 - y0) * f, square = f * f;
+                                    cubic *= square;
+                                    double quadratic = ((y0 - y1) - p) * square;
+                                    quadratic += cubic;
+                                    linear += quadratic;
+                                    value = linear + y1;
+                                    break;
+                                }
+                            case 5:
+                                value = fraction * (random(static_cast<std::uint32_t>(static_cast<std::int64_t>(phase[c] * 10000.0 + integral))) + 1.0) * .5;
+                                value = value + value - 1.0;
+                                break;
+                            case 6:
+                                value = (random(static_cast<std::uint32_t>(static_cast<std::int64_t>(phase[c] * 10000.0 + integral))) + 1.0) * .5 * (fraction < .5 ? 0.0 : 1.0);
+                                value = value + value - 1.0;
+                                break;
+                            case 7: value = random(static_cast<std::uint32_t>(static_cast<std::int64_t>(phase[c] * 10000.0 + integral))); break;
+                            case 8:
+                                {
+                                    auto curve = std::ranges::find(item.curves, "custom_waveform", &Curve::name);
+                                    value      = curve == item.curves.end() ? 0.0 : curve->sample(fraction);
+                                    value      = value + value - 1.0;
+                                    break;
+                                }
+                            }
+                            value     = std::clamp(value, -1.0, 1.0);
+                            signal[c] = (attenuation / 100.0) * (amount[c] / 100.0) * value + base[c] / 100.0;
                         }
                         break;
-                    case Kind::oscillator:
-                        {
-                            auto base = std::get<std::array<double, 3>>(read("base")), amount = std::get<std::array<double, 3>>(read("amount")), frequency = std::get<std::array<double, 3>>(read("frequency")), phase = std::get<std::array<double, 3>>(read("phase"));
-                            std::array<int, 3> waveforms;
-                            for (int c = 0; c < 3; ++c) waveforms[c] = std::get<int>(read("waveforms." + std::to_string(c)));
-                            double attenuation = std::get<double>(read("attenuation"));
-                            auto random        = [](std::uint32_t index) {
-                                index = index * 0x2000u ^ index;
-                                return static_cast<double>(((index * index * 0x3d73u + 0xc0ae5u) * index + 0x5208dd0du) & 0x7fffffffu) * -9.313225746154785e-10 + 1.0;
-                            };
-                            for (int c = 0; c < 3; ++c) {
-                                double t        = frequency[c] * sample_time, integral;
-                                double fraction = std::modf(phase[c] / 360.0 + t, &integral), value = 0.0;
-                                switch (waveforms[c]) {
-                                case 1: value = std::sin(fraction * (2.0 * std::numbers::pi)); break;
-                                case 2: value = 1.0 - ((1.0 - fraction) + (1.0 - fraction)); break;
-                                case 3: value = fraction < .5 ? -1.0 : 1.0; break;
-                                case 4:
-                                    {
-                                        double whole;
-                                        double f          = std::modf(t + t, &whole);
-                                        auto random_index = static_cast<std::uint32_t>(static_cast<std::int64_t>(whole)) + static_cast<std::uint32_t>(static_cast<std::int64_t>(phase[c] * 10000.0));
-                                        double y0 = random(random_index), y1 = random(random_index + 1u), y2 = random(random_index + 2u), y3 = random(random_index + 3u);
-                                        double p     = ((y3 - y2) - y0) + y1;
-                                        double cubic = p * f, linear = (y2 - y0) * f, square = f * f;
-                                        cubic *= square;
-                                        double quadratic = ((y0 - y1) - p) * square;
-                                        quadratic += cubic;
-                                        linear += quadratic;
-                                        value = linear + y1;
-                                        break;
-                                    }
-                                case 5:
-                                    value = fraction * (random(static_cast<std::uint32_t>(static_cast<std::int64_t>(phase[c] * 10000.0 + integral))) + 1.0) * .5;
-                                    value = value + value - 1.0;
-                                    break;
-                                case 6:
-                                    value = (random(static_cast<std::uint32_t>(static_cast<std::int64_t>(phase[c] * 10000.0 + integral))) + 1.0) * .5 * (fraction < .5 ? 0.0 : 1.0);
-                                    value = value + value - 1.0;
-                                    break;
-                                case 7: value = random(static_cast<std::uint32_t>(static_cast<std::int64_t>(phase[c] * 10000.0 + integral))); break;
-                                case 8:
-                                    {
-                                        auto curve = std::ranges::find(item.curves, "custom_waveform", &Curve::name);
-                                        value      = curve == item.curves.end() ? 0.0 : curve->sample(fraction);
-                                        value      = value + value - 1.0;
-                                        break;
-                                    }
-                                }
-                                value     = std::clamp(value, -1.0, 1.0);
-                                signal[c] = (attenuation / 100.0) * (amount[c] / 100.0) * value + base[c] / 100.0;
-                            }
-                            break;
-                        }
-                    case Kind::cycle:
-                        {
-                            std::array<int, 3> modes;
-                            for (int c = 0; c < 3; ++c) modes[c] = std::get<int>(read("modes." + std::to_string(c)));
-                            auto frequency = std::get<std::array<double, 3>>(read("frequency")), phase = std::get<std::array<double, 3>>(read("phase"));
-                            for (int c = 0; c < 3; ++c) {
-                                double integral, value = phase[c] / 360.0;
-                                if (modes[c]) value = std::modf(frequency[c] * sample_time + value, &integral);
-                                if (modes[c] == 2) value = 1.0 - value;
-                                signal[c] = value + value - 1.0;
-                            }
-                            break;
-                        }
-                    case Kind::combine:
-                        {
-                            auto a = input(Port::first, {}, sample_time), b = input(Port::second, {}, sample_time);
-                            double mix = std::get<double>(read("mix")) / 100.0;
-                            int mode   = std::get<int>(read("mode"));
-                            for (int c = 0; c < 3; ++c) {
-                                a[c] *= std::min(1.0, 1.0 - mix);
-                                b[c] *= std::min(1.0, 1.0 + mix);
-                                signal[c] = mode == 0 ? a[c] + b[c] : mode == 1 ? a[c] - b[c] : a[c] * b[c];
-                            }
-                            break;
-                        }
-                    case Kind::adsr:
-                        {
-                            auto state   = std::ranges::find(result.envelopes, item.id, &EnvelopeState::id);
-                            double level = state == result.envelopes.end() ? 0.0 : state->level;
-                            auto base = std::get<std::array<double, 3>>(read("base")), amount = std::get<std::array<double, 3>>(read("amount"));
-                            for (int c = 0; c < 3; ++c) {
-                                double value = level * (amount[c] / 100.0);
-                                signal[c]    = value + value + base[c] / 100.0;
-                            }
-                            break;
-                        }
-                    case Kind::math:
-                        {
-                            auto math_input = [&](int port) {
-                                std::string key = "ins." + std::to_string(port);
-                                auto p          = item.parameter_index(key);
-                                std::array<double, 3> sum{};
-                                bool connected = false;
-                                for (const auto& edge : plan.incoming[index])
-                                    if (edge.is_parameter && edge.parameter == p) {
-                                        auto source = signal_at(edge.source, sample_time);
-                                        for (int c = 0; c < 3; ++c) sum[c] += source[c];
-                                        connected = true;
-                                    }
-                                return connected ? sum : std::get<std::array<double, 3>>(read(key));
-                            };
-                            for (int c = 0; c < 3; ++c) signal[c] = Expression(std::get<std::string>(read("expressions." + std::to_string(c))), math_input, c, sample_time, result.random).evaluate();
-                            break;
-                        }
-                    case Kind::time_shift: signal = input(Port::first, {}, sample_time * (std::get<double>(read("scale")) / 100.0) + std::get<double>(read("offset"))); break;
-                    default: break;
                     }
+                case Kind::cycle:
+                    {
+                        std::array<int, 3> modes;
+                        for (int c = 0; c < 3; ++c) modes[c] = std::get<int>(read("modes." + std::to_string(c)));
+                        auto frequency = std::get<std::array<double, 3>>(read("frequency")), phase = std::get<std::array<double, 3>>(read("phase"));
+                        for (int c = 0; c < 3; ++c) {
+                            double integral, value = phase[c] / 360.0;
+                            if (modes[c]) value = std::modf(frequency[c] * sample_time + value, &integral);
+                            if (modes[c] == 2) value = 1.0 - value;
+                            signal[c] = value + value - 1.0;
+                        }
+                        break;
+                    }
+                case Kind::combine:
+                    {
+                        auto a = input(Port::first, {}, sample_time), b = input(Port::second, {}, sample_time);
+                        double mix = std::get<double>(read("mix")) / 100.0;
+                        int mode   = std::get<int>(read("mode"));
+                        for (int c = 0; c < 3; ++c) {
+                            a[c] *= std::min(1.0, 1.0 - mix);
+                            b[c] *= std::min(1.0, 1.0 + mix);
+                            signal[c] = mode == 0 ? a[c] + b[c] : mode == 1 ? a[c] - b[c] : a[c] * b[c];
+                        }
+                        break;
+                    }
+                case Kind::adsr:
+                    {
+                        auto state   = std::ranges::find(result.envelopes, item.id, &EnvelopeState::id);
+                        double level = state == result.envelopes.end() ? 0.0 : state->level;
+                        auto base = std::get<std::array<double, 3>>(read("base")), amount = std::get<std::array<double, 3>>(read("amount"));
+                        for (int c = 0; c < 3; ++c) {
+                            double value = level * (amount[c] / 100.0);
+                            signal[c]    = value + value + base[c] / 100.0;
+                        }
+                        break;
+                    }
+                case Kind::math:
+                    {
+                        auto math_input = [&](int port) {
+                            std::string key = "ins." + std::to_string(port);
+                            auto p          = item.parameter_index(key);
+                            std::array<double, 3> sum{};
+                            bool connected = false;
+                            for (const auto& edge : plan.incoming[index])
+                                if (edge.is_parameter && edge.parameter == p) {
+                                    auto source = signal_at(edge.source, sample_time);
+                                    for (int c = 0; c < 3; ++c) sum[c] += source[c];
+                                    connected = true;
+                                }
+                            return connected ? sum : std::get<std::array<double, 3>>(read(key));
+                        };
+                        for (int c = 0; c < 3; ++c) signal[c] = Expression(std::get<std::string>(read("expressions." + std::to_string(c))), math_input, c, sample_time, result.random).evaluate();
+                        break;
+                    }
+                case Kind::time_shift: signal = input(Port::first, {}, sample_time * (std::get<double>(read("scale")) / 100.0) + std::get<double>(read("offset"))); break;
+                default: break;
+                }
                 return signal;
             }
         };
@@ -307,7 +308,7 @@ namespace node {
             std::erase_if(this->envelopes, [&](const auto& entry) { return std::ranges::find(this->node_ids, entry.id) == this->node_ids.end(); });
             std::erase_if(this->transforms, [&](const auto& entry) { return std::ranges::find(this->node_ids, entry.id) == this->node_ids.end(); });
         }
-        EvaluationContext context{graph, plan, time, (*this)};
+        EvaluationContext context{graph, plan, time, *this};
         for (std::size_t index = 0; index < graph.nodes.size(); ++index) {
             auto& values   = this->parameters[index];
             auto& authored = this->authored_parameters[index];
@@ -318,11 +319,11 @@ namespace node {
                 const auto& parameter = graph.nodes[index].parameters[p];
                 if (p >= previous || authored[p] != parameter.value) values[p] = parameter.value;
                 authored[p] = parameter.value;
-                if (!parameter.automation.empty()) values[p] = context.sample_parameter(parameter, time, values[p]);
+                if (!parameter.automation.empty()) values[p] = context.sample_parameter(parameter, values[p]);
             }
         }
         for (std::size_t index = 0; index < graph.nodes.size(); ++index)
-            for (std::size_t p = 0; p < graph.nodes[index].parameters.size(); ++p) context.value_at(index, p, time);
+            for (std::size_t p = 0; p < graph.nodes[index].parameters.size(); ++p) context.value_at(index, p);
         for (std::size_t index = 0; index < graph.nodes.size(); ++index) {
             const auto& item = graph.nodes[index];
             auto& values     = this->parameters[index];
@@ -418,10 +419,10 @@ namespace node {
         }
     }
     void Evaluation::sample_parameter(const Graph& graph, const Plan& plan, std::size_t index, std::size_t field, double time) {
-        EvaluationContext context{graph, plan, time, (*this)};
+        EvaluationContext context{graph, plan, time, *this};
         const auto& parameter = graph.nodes[index].parameters[field];
-        if (!parameter.automation.empty()) this->parameters[index][field] = context.sample_parameter(parameter, time, this->parameters[index][field]);
+        if (!parameter.automation.empty()) this->parameters[index][field] = context.sample_parameter(parameter, this->parameters[index][field]);
         context.ready[index][field] = 0;
-        context.value_at(index, field, time);
+        context.value_at(index, field);
     }
 }

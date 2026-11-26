@@ -7,29 +7,26 @@
 #include <vorticles.cuh>
 
 namespace node {
-    constexpr bool default_force_active = true;
-    constexpr int default_force_mode    = 0;
-
     // ============================================================================
     // Force Defaults
     // ============================================================================
     constexpr std::pair<std::string_view, Value> default_vorticle_parameters[]{
         {"position", std::array<double, 3>{0, 0, 0}},
         {"rotation", std::array<double, 3>{0, 0, 0}},
-        {"seed", static_cast<double>(pyro::default_vorticle_config.seed)},
-        {"count", static_cast<double>(pyro::default_vorticle_config.count)},
-        {"min_size", static_cast<double>(pyro::default_vorticle_config.min_size)},
-        {"max_size", static_cast<double>(pyro::default_vorticle_config.max_size)},
-        {"ramp", static_cast<double>(pyro::default_vorticle_config.ramp)},
-        {"min_velocity", static_cast<double>(pyro::default_vorticle_config.min_velocity)},
-        {"max_velocity", static_cast<double>(pyro::default_vorticle_config.max_velocity)},
-        {"min_push_velocity", static_cast<double>(pyro::default_vorticle_config.min_push_velocity)},
-        {"max_push_velocity", static_cast<double>(pyro::default_vorticle_config.max_push_velocity)},
-        {"min_life", static_cast<double>(pyro::default_vorticle_config.min_life)},
-        {"max_life", static_cast<double>(pyro::default_vorticle_config.max_life)},
-        {"advection", static_cast<double>(pyro::default_vorticle_config.advection) * 100.0},
-        {"damping", static_cast<double>(pyro::default_vorticle_config.damping) * 100.0},
-        {"spawn_position_type", pyro::default_vorticle_config.spawn_position_type},
+        {"seed", static_cast<double>(pyro::VorticleConfig{}.seed)},
+        {"count", static_cast<double>(pyro::VorticleConfig{}.count)},
+        {"min_size", static_cast<double>(pyro::VorticleConfig{}.min_size)},
+        {"max_size", static_cast<double>(pyro::VorticleConfig{}.max_size)},
+        {"ramp", static_cast<double>(pyro::VorticleConfig{}.ramp)},
+        {"min_velocity", static_cast<double>(pyro::VorticleConfig{}.min_velocity)},
+        {"max_velocity", static_cast<double>(pyro::VorticleConfig{}.max_velocity)},
+        {"min_push_velocity", static_cast<double>(pyro::VorticleConfig{}.min_push_velocity)},
+        {"max_push_velocity", static_cast<double>(pyro::VorticleConfig{}.max_push_velocity)},
+        {"min_life", static_cast<double>(pyro::VorticleConfig{}.min_life)},
+        {"max_life", static_cast<double>(pyro::VorticleConfig{}.max_life)},
+        {"advection", static_cast<double>(pyro::VorticleConfig{}.advection) * 100.0},
+        {"damping", static_cast<double>(pyro::VorticleConfig{}.damping) * 100.0},
+        {"spawn_position_type", pyro::VorticleConfig{}.spawn_position_type},
         {"box_size", std::array<double, 3>{5, 5, 5}},
         {"sphere_radius", 2.5},
         {"line_length", 5.0},
@@ -37,15 +34,15 @@ namespace node {
         {"spiral_revolutions", 1.0},
         {"spiral_height", 0.0},
         {"spiral_pinching", 0.0},
-        {"surface", pyro::default_vorticle_config.surface},
-        {"spawn_rotation_type", pyro::default_vorticle_config.spawn_rotation_type},
-        {"spawn_rotation_axis", pyro::default_vorticle_config.spawn_rotation_axis},
+        {"surface", pyro::VorticleConfig{}.surface},
+        {"spawn_rotation_type", pyro::VorticleConfig{}.spawn_rotation_type},
+        {"spawn_rotation_axis", pyro::VorticleConfig{}.spawn_rotation_axis},
         {"orientation_const", std::array<double, 3>{0, 0, 1}},
-        {"invert_rotation_axis", pyro::default_vorticle_config.invert_rotation_axis},
-        {"randomize_rotation_axis", pyro::default_vorticle_config.randomize_rotation_axis},
+        {"invert_rotation_axis", pyro::VorticleConfig{}.invert_rotation_axis},
+        {"randomize_rotation_axis", pyro::VorticleConfig{}.randomize_rotation_axis},
         {"randomize_position", std::array<double, 3>{0, 0, 0}},
-        {"randomize_orientation", static_cast<double>(pyro::default_vorticle_config.randomize_orientation) * 100.0},
-        {"size_spreading", pyro::default_vorticle_config.size_spreading},
+        {"randomize_orientation", static_cast<double>(pyro::VorticleConfig{}.randomize_orientation) * 100.0},
+        {"size_spreading", pyro::VorticleConfig{}.size_spreading},
     };
 
     constexpr std::pair<std::string_view, Value> default_force_mask_parameters[]{
@@ -101,10 +98,6 @@ namespace node {
         {"chaos_intensity", 0.0},
         {"chaos_seed", 0.0},
     };
-
-    constexpr std::array<double, 3> default_force_position{};
-    constexpr std::array<double, 3> default_force_rotation{};
-    constexpr double default_toroidal_force_radius = 5.0;
 
     constexpr OutputDefinition force_point_outputs[]{
         {"Force", Payload::force},
@@ -282,9 +275,9 @@ namespace node {
         // Parameter Defaults
         // ============================================================================
         static void populate(Kind kind, ParameterSet& set) {
-            set.add("force_active", default_force_active);
+            set.add("force_active", true);
             if (kind != Kind::force_vorticles) {
-                set.add("mode", default_force_mode);
+                set.add("mode", 0);
                 set.defaults.back().choices = 3;
             }
             switch (kind) {
@@ -293,8 +286,8 @@ namespace node {
             case Kind::force_line:
             case Kind::force_noise:
             case Kind::force_toroidal:
-                set.add("pos", default_force_position);
-                if (kind != Kind::force_point) set.add("rotation", default_force_rotation);
+                set.add("pos", std::array<double, 3>{});
+                if (kind != Kind::force_point) set.add("rotation", std::array<double, 3>{});
                 set.append(default_force_mask_parameters);
                 if (kind == Kind::force_noise) {
                     set.append(default_noise_force_transform_parameters);
@@ -302,7 +295,7 @@ namespace node {
                     if (kind != Kind::force_point) set.append(default_force_twist_parameters);
                     set.append(default_force_falloff_parameters);
                     if (kind == Kind::force_line) set.append(default_line_force_segment_parameters);
-                    if (kind == Kind::force_toroidal) set.add("radius", default_toroidal_force_radius);
+                    if (kind == Kind::force_toroidal) set.add("radius", 5.0);
                 }
                 if (kind == Kind::force_noise) set.append(default_noise_force_parameters);
                 else set.append(default_force_chaos_parameters);

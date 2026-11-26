@@ -35,7 +35,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         }
         editor::Headless options{.scene = PYRO_DEFAULT_PROJECT};
         bool headless = false, simulate = false;
-        unsigned int frames = editor::default_simulation_steps;
+        unsigned int frames = 1200;
         std::filesystem::path output;
         for (int i = 1; i < argc; ++i) {
             std::wstring_view option(arguments[i]);
@@ -48,6 +48,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                 continue;
             }
             if (option == L"--help") {
+                const editor::Headless defaults{};
                 std::println("pyro_editor [file.pyro | --scene file.pyro]\n"
                              "  --simulate --frames N [--output DIRECTORY] runs physics and optionally exports fields.\n"
                              "  --headless --output DIRECTORY --width {} --height {}\n"
@@ -59,7 +60,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                              "Frame-step skips output only; every simulation step is executed.\n"
                              "Output: frame_NNNNNN.png and frames.csv.\n"
                              "--hdr 1 also writes linear pre-tonemap RGBA32F, bottom row first.",
-                    editor::default_batch_width, editor::default_batch_height, editor::default_batch_start_frame, editor::default_batch_end_frame, editor::default_batch_frame_step, static_cast<unsigned int>(editor::default_batch_linear_output));
+                    defaults.width, defaults.height, defaults.start_frame, defaults.end_frame, defaults.frame_step, static_cast<unsigned int>(defaults.linear_output));
                 return 0;
             }
             if (!option.starts_with(L"--")) {

@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 import math;
@@ -51,7 +51,7 @@ cbuffer NativeParameters : register(b30, space0) {
     float ground_lit_radius : packoffset(c23.w);
     uint unlit : packoffset(c24);
     int shadow_pass : packoffset(c24.y);
-};
+}
 [[vk::binding(0, 0)]]
 Texture3D<float4> voxel_sampler : register(t0, space0);
 [[vk::binding(1, 0)]]
@@ -68,10 +68,6 @@ Texture2D<float4> sky_palette : register(t4, space0);
 RWTexture2D<float4> raytrace_image : register(u16, space0);
 [[vk::binding(3, 0)]]
 Texture2D<float4> background_sampler : register(t3, space0);
-static uint3 dispatch_index;
-struct ComputeInput {
-    uint3 dispatch_index : SV_DispatchThreadID;
-};
 static float3 volume_size;
 static float3 ambient_size;
 float mod(float x, float y) { return x - y * floor(x / y); }
@@ -90,15 +86,11 @@ uint2 image_size(RWTexture2D<float4> tex, out uint param) {
     return ret;
 }
 float3 camera_direction(float2 normalized_device_coordinate) {
-    if (use_orthographic != 0u) {
-        return cam_f;
-    }
+    if (use_orthographic != 0u) return cam_f;
     return normalize_native((cam_f + (cam_r * normalized_device_coordinate.x)) + (cam_u * normalized_device_coordinate.y));
 }
 float3 camera_position(float2 normalized_device_coordinate) {
-    if (!(use_orthographic != 0u)) {
-        return cam_pos;
-    }
+    if (use_orthographic == 0u) return cam_pos;
     return (cam_pos + ((cam_r * normalized_device_coordinate.x) * orthographic_width)) + ((cam_u * normalized_device_coordinate.y) * orthographic_width);
 }
 float2 box_intersection(float3 ro, float3 rd, float3 rad) {
@@ -122,21 +114,21 @@ float bayer(uint2 x) {
     xy       = (xy | (xy << uint2(3u, 3u))) & uint2(43690u, 43690u);
     return float((xy.y >> 1u) | xy.x) * 1.52588e-05f;
 }
-float3 get_offset_dither(float3 dir) {
+float3 get_offset_dither(uint2 dispatch_pixel, float3 dir) {
     if (raymarch_dithering != 0u) {
         float bayer_value;
         if (checkerboard_rendering != 0u) {
-            uint2 param = uint2(dispatch_index.y % 4u, (2u * (dispatch_index.x % 2u)) + (dispatch_index.y % 2u));
+            uint2 param = uint2(dispatch_pixel.y % 4u, (2u * (dispatch_pixel.x % 2u)) + (dispatch_pixel.y % 2u));
             bayer_value = bayer(param);
         } else {
-            uint2 param_1 = uint2(dispatch_index.y % 4u, dispatch_index.x % 4u);
+            uint2 param_1 = uint2(dispatch_pixel.y % 4u, dispatch_pixel.x % 4u);
             bayer_value   = bayer(param_1);
         }
         return (dir * (bayer_value - 0.5f)) * raymarch_dithering_intensity;
     }
     return 0.0f.xxx;
 }
-float get_lighting_shadow(float3 pos1, float3 dir, float max_distance) {
+float get_lighting_shadow(uint2 dispatch_pixel, float3 pos1, float3 dir, float max_distance) {
     float3 pos                 = pos1 + light_counter_offset;
     float ndot_l               = clamp(dot_native(dir, float3(0.0f, 0.0f, 1.0f)), 0.0f, 1.0f);
     int3 size                  = int3(volume_size * scaling);
@@ -167,9 +159,7 @@ float get_lighting_shadow(float3 pos1, float3 dir, float max_distance) {
     } else {
         _1159 = _1153;
     }
-    if (_1159) {
-        return 1.0f;
-    }
+    if (_1159) return 1.0f;
     float lighting = 0.0f;
     if (light_mode == 0) {
         lighting = ndot_l * distance_attenuation;
@@ -183,7 +173,7 @@ float get_lighting_shadow(float3 pos1, float3 dir, float max_distance) {
     float attenuation = 1.0f;
     if (distance_to_light > intersect.x) {
         float3 param_3      = 1.0f.xxx;
-        float3 off_dith     = get_offset_dither(param_3);
+        float3 off_dith     = get_offset_dither(dispatch_pixel, param_3);
         float3 entry_point  = pos + (dir * intersect.x);
         float scan_distance = intersect.y - intersect.x;
         entry_point += ((float3(size) + 1.0f.xxx) / 2.0f.xxx);
@@ -216,22 +206,18 @@ float get_lighting_shadow(float3 pos1, float3 dir, float max_distance) {
     }
     return attenuation;
 }
-float4 get_shadow(float2 ndc, float3 ray_position, float3 ray_direction, float2 invdim, float3 background_color, bool black) {
-    if (ray_direction.z >= 0.0f) {
-        return 0.0f.xxxx;
-    }
+float4 get_shadow(uint2 dispatch_pixel, float2 ndc, float3 ray_position, float3 ray_direction, float2 invdim, float3 background_color, bool black) {
+    if (ray_direction.z >= 0.0f) return 0.0f.xxxx;
     float ray_dist = ((((-volume_size.z) * scaling) * 0.5f) - ground_distance) - ray_position.z;
     float t        = ray_dist / ray_direction.z;
     bool _1421     = t <= 0.0f;
     bool _1428;
     if (_1421) {
-        _1428 = !(use_orthographic != 0u);
+        _1428 = (use_orthographic == 0u);
     } else {
         _1428 = _1421;
     }
-    if (_1428) {
-        return 0.0f.xxxx;
-    }
+    if (_1428) return 0.0f.xxxx;
     float3 background_color0 = background_color;
     float3 position          = ray_position + (ray_direction * t);
     float2 uv                = position.xy;
@@ -267,7 +253,7 @@ float4 get_shadow(float2 ndc, float3 ray_position, float3 ray_direction, float2 
         float3 param_4  = position;
         float3 param_5  = l_dir;
         float param_6   = 10000.0f;
-        light_intensity = get_lighting_shadow(param_4, param_5, param_6).xxx;
+        light_intensity = get_lighting_shadow(dispatch_pixel, param_4, param_5, param_6).xxx;
     } else if (light_mode == 1) {
         float3 l_dir_1 = (light_position - float3(int3((volume_size * scaling) * 0.5f))) - position;
         float len      = length_native(l_dir_1);
@@ -275,7 +261,7 @@ float4 get_shadow(float2 ndc, float3 ray_position, float3 ray_direction, float2 
         float3 param_7  = position;
         float3 param_8  = l_dir_1;
         float param_9   = len;
-        light_intensity = get_lighting_shadow(param_7, param_8, param_9).xxx;
+        light_intensity = get_lighting_shadow(dispatch_pixel, param_7, param_8, param_9).xxx;
     } else if (light_mode == 2) {
         float3 l_dir_2 = (light_position - float3(int3((volume_size * scaling) * 0.5f))) - position;
         float len_1    = length_native(l_dir_2);
@@ -283,7 +269,7 @@ float4 get_shadow(float2 ndc, float3 ray_position, float3 ray_direction, float2 
         float3 param_10 = position;
         float3 param_11 = l_dir_2;
         float param_12  = len_1;
-        light_intensity = get_lighting_shadow(param_10, param_11, param_12).xxx;
+        light_intensity = get_lighting_shadow(dispatch_pixel, param_10, param_11, param_12).xxx;
     } else {
         light_intensity = 1.0f.xxx;
     }
@@ -371,7 +357,7 @@ float3 get_emissive_background(float3 pos1) {
     float3 emissive = sample_tricubic(mip0_sampler, _mip0_sampler_sampler, param, param_1).yzw * scattering_intensity_ground;
     return emissive * dist;
 }
-float4 get_lighting_background(float3 pos1, float3 dir, float max_distance) {
+float4 get_lighting_background(uint2 dispatch_pixel, float3 pos1, float3 dir, float max_distance) {
     float3 pos                 = pos1 + light_counter_offset;
     float ndot_l               = clamp(dot_native(dir, float3(0.0f, 0.0f, 1.0f)), 0.0f, 1.0f);
     int3 size                  = int3(volume_size * scaling);
@@ -402,13 +388,11 @@ float4 get_lighting_background(float3 pos1, float3 dir, float max_distance) {
     } else {
         _854 = _848;
     }
-    if (_854) {
-        return float4(ndot_l.xxx, 0.0f) * distance_attenuation;
-    }
+    if (_854) return float4(ndot_l.xxx, 0.0f) * distance_attenuation;
     float attenuation = 1.0f;
     if (distance_to_light > intersect.x) {
         float3 param_3      = 1.0f.xxx;
-        float3 off_dith     = get_offset_dither(param_3);
+        float3 off_dith     = get_offset_dither(dispatch_pixel, param_3);
         float3 entry_point  = pos + (dir * intersect.x);
         float scan_distance = intersect.y - intersect.x;
         entry_point += ((float3(size) + 1.0f.xxx) / 2.0f.xxx);
@@ -451,22 +435,18 @@ float4 get_lighting_background(float3 pos1, float3 dir, float max_distance) {
     }
     return float4(lighting.xxx, clamp(1.0f - attenuation, 0.0f, 1.0f));
 }
-float4 get_background(float2 ndc, float3 ray_position, float3 ray_direction, float2 invdim, inout float3 background_color) {
-    if (ray_direction.z >= 0.0f) {
-        return 0.0f.xxxx;
-    }
+float4 get_background(uint2 dispatch_pixel, float2 ndc, float3 ray_position, float3 ray_direction, float2 invdim, inout float3 background_color) {
+    if (ray_direction.z >= 0.0f) return 0.0f.xxxx;
     float ray_dist = ((((-volume_size.z) * scaling) * 0.5f) - ground_distance) - ray_position.z;
     float t        = ray_dist / ray_direction.z;
     bool _1749     = t <= 0.0f;
     bool _1756;
     if (_1749) {
-        _1756 = !(use_orthographic != 0u);
+        _1756 = (use_orthographic == 0u);
     } else {
         _1756 = _1749;
     }
-    if (_1756) {
-        return 0.0f.xxxx;
-    }
+    if (_1756) return 0.0f.xxxx;
     float3 position = ray_position + (ray_direction * t);
     float2 uv       = position.xy;
     float2 p_r;
@@ -550,7 +530,7 @@ float4 get_background(float2 ndc, float3 ray_position, float3 ray_direction, flo
     }
     float3 light_intensity = 0.0f.xxx;
     if (light_mode == 99) {
-        if (!(unlit != 0u)) {
+        if (unlit == 0u) {
             float3 _2217;
             if (shadow_pass == 2) {
                 _2217 = 0.0f.xxx;
@@ -573,7 +553,7 @@ float4 get_background(float2 ndc, float3 ray_position, float3 ray_direction, flo
         float3 param_9  = position;
         float3 param_10 = l_dir;
         float param_11  = 10000.0f;
-        light_intensity = get_lighting_background(param_9, param_10, param_11).xyz * final_light_color;
+        light_intensity = get_lighting_background(dispatch_pixel, param_9, param_10, param_11).xyz * final_light_color;
     } else if (light_mode == 1) {
         float3 final_light_color_1 = max(0.0f.xxx, lerp(1.0f.xxx, sky_palette.Load(int3(int2(0, 0), 0)).xyz, light_inherit_sun.xxx)) * light_color;
         float3 l_dir_1             = (light_position - float3(int3((volume_size * scaling) * 0.5f))) - position;
@@ -582,7 +562,7 @@ float4 get_background(float2 ndc, float3 ray_position, float3 ray_direction, flo
         float3 param_12 = position;
         float3 param_13 = l_dir_1;
         float param_14  = len;
-        light_intensity = get_lighting_background(param_12, param_13, param_14).xyz * final_light_color_1;
+        light_intensity = get_lighting_background(dispatch_pixel, param_12, param_13, param_14).xyz * final_light_color_1;
     } else if (light_mode == 2) {
         float3 final_light_color_2 = max(0.0f.xxx, lerp(1.0f.xxx, sky_palette.Load(int3(int2(0, 0), 0)).xyz, light_inherit_sun.xxx)) * light_color;
         float3 l_dir_2             = (light_position - float3(int3((volume_size * scaling) * 0.5f))) - position;
@@ -591,33 +571,29 @@ float4 get_background(float2 ndc, float3 ray_position, float3 ray_direction, flo
         float3 param_15 = position;
         float3 param_16 = l_dir_2;
         float param_17  = len_1;
-        light_intensity = get_lighting_background(param_15, param_16, param_17).xyz * final_light_color_2;
+        light_intensity = get_lighting_background(dispatch_pixel, param_15, param_16, param_17).xyz * final_light_color_2;
     }
     float distance_to_center = length_native(position - float3(0.0f, 0.0f, ((-volume_size.z) * scaling) * 0.5f));
     ground_color *= smoothstep(ground_lit_radius, 0.0f, distance_to_center);
     return float4(background_color + max(0.0f.xxx, ground_color * light_intensity), 1.0f);
 }
 float3 get_emissive_background_scattering(float2 ndc, float3 ray_position, float3 ray_direction, float2 invdim) {
-    if (ray_direction.z >= 0.0f) {
-        return 0.0f.xxx;
-    }
+    if (ray_direction.z >= 0.0f) return 0.0f.xxx;
     float ray_dist = ((((-volume_size.z) * scaling) * 0.5f) - ground_distance) - ray_position.z;
     float t        = ray_dist / ray_direction.z;
     bool _1701     = t <= 0.0f;
     bool _1708;
     if (_1701) {
-        _1708 = !(use_orthographic != 0u);
+        _1708 = (use_orthographic == 0u);
     } else {
         _1708 = _1701;
     }
-    if (_1708) {
-        return 0.0f.xxx;
-    }
+    if (_1708) return 0.0f.xxx;
     float3 position = ray_position + (ray_direction * t);
     float3 param    = position;
     return get_emissive_background(param);
 }
-void comp_main() {
+[numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     uint _112_dummy_parameter;
     volume_size = float3(int3(texture_size(voxel_sampler, uint(0), _112_dummy_parameter)));
     uint _118_dummy_parameter;
@@ -644,14 +620,14 @@ void comp_main() {
         float2 param_5 = invdim;
         float3 param_6 = color.xyz;
         bool param_7   = true;
-        color          = get_shadow(param_2, param_3, param_4, param_5, param_6, param_7);
+        color          = get_shadow(dispatch_index.xy, param_2, param_3, param_4, param_5, param_6, param_7);
     } else if (shadow_pass == 2) {
         float2 param_8          = ndc;
         float3 param_9          = ray_position;
         float3 param_10         = ray_direction;
         float2 param_11         = invdim;
         float3 param_12         = color.xyz;
-        float4 _2529            = get_background(param_8, param_9, param_10, param_11, param_12);
+        float4 _2529            = get_background(dispatch_index.xy, param_8, param_9, param_10, param_11, param_12);
         float4 background_color = _2529;
         color                   = lerp(color, background_color, background_color.w.xxxx);
     } else if (shadow_pass == 3) {
@@ -668,14 +644,9 @@ void comp_main() {
         float3 param_19           = ray_direction;
         float2 param_20           = invdim;
         float3 param_21           = color.xyz;
-        float4 _2574              = get_background(param_17, param_18, param_19, param_20, param_21);
+        float4 _2574              = get_background(dispatch_index.xy, param_17, param_18, param_19, param_20, param_21);
         float4 background_color_1 = _2574;
         color                     = lerp(color, background_color_1, background_color_1.w.xxxx);
     }
     raytrace_image[index] = color;
-}
-[numthreads(16, 16, 1)]
-void main(ComputeInput stage_input) {
-    dispatch_index = stage_input.dispatch_index;
-    comp_main();
 }

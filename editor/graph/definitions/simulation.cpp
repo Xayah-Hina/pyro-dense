@@ -9,59 +9,12 @@
 #include <cmath>
 
 namespace node {
-    // ============================================================================
-    // Simulation and Volume Defaults
-    // ============================================================================
-    constexpr double default_simulation_voxel_size = .5;
-
-    constexpr std::pair<std::string_view, Value> default_simulation_parameters[]{
-        {"part_trail_size", 0},
-        {"part_trail_type", 0},
-        {"part_trail_folding", 0},
-        {"part_trail_inertia", 0.0},
-        {"part_trail_inverted_ramp", false},
-        {"part_trail_sphere_radius", 1000.0},
-        {"part_trail_sphere_stretch", 100.0},
-        {"grid_size", std::array<int, 4>{192, 384, 256, 0}},
-        {"freeze", false},
-        {"adv_mode", false},
-        {"master_smoke", 100.0},
-        {"master_flame", 40.0},
-        {"master_expansion", 20.0},
-        {"voxel_size", default_simulation_voxel_size},
-        {"bounds_position", std::array<double, 3>{0, 0, 0}},
-        {"zero_position_x", 1},
-        {"zero_position_y", 1},
-        {"zero_position_z", 0},
-        {"projection_control_mode", 0},
-    };
-
     constexpr std::pair<std::string_view, Value> default_output_parameters[]{
         {"volume_post_process", 0},
         {"motionblur_intensity", 75.0},
         {"dilate_softness", 0.0},
         {"border_mask_ramp", 1.0},
     };
-
-    constexpr int default_output_motion_blur_style         = 0;
-    constexpr double default_output_sharpen_intensity      = 100.0;
-    constexpr double default_output_dilate_amount          = 100.0;
-    constexpr double default_output_border                 = 0.0;
-    constexpr double default_output_border_width           = 0.0;
-    constexpr bool default_modulation_active               = false;
-    constexpr int default_modulation_source_combustion     = 0;
-    constexpr int default_modulation_target_combustion     = 0;
-    constexpr int default_modulation_operator_combustion   = 0;
-    constexpr int default_modulation_mask_source           = 0;
-    constexpr auto default_modulation_range                = std::array<double, 2>{0, 100};
-    constexpr auto default_modulation_noise_position       = std::array<double, 3>{0, 0, 0};
-    constexpr double default_modulation_noise_size         = 20.0;
-    constexpr double default_modulation_noise_speed        = .2;
-    constexpr double default_modulation_noise_octaves      = 3.0;
-    constexpr double default_modulation_noise_seed         = 0.0;
-    constexpr double default_modulation_noise_lacunarity   = 2.0;
-    constexpr double default_modulation_noise_gain         = .5;
-    constexpr double default_modulation_constant_amplitude = 1.0;
 
     constexpr OutputDefinition simulation_outputs[]{
         {"Volume", Payload::simulation},
@@ -282,57 +235,75 @@ namespace node {
         // ============================================================================
         static void populate(Kind kind, ParameterSet& set) {
             if (kind == Kind::simulation) {
-                set.append(default_simulation_parameters);
-                pyro::Config config{static_cast<float>(default_simulation_voxel_size)};
-                PhysicsBindings::bind_parameters(config, [&](std::string_view key, const auto& value) {
+                pyro::Config config{.5f};
+                const std::pair<std::string_view, Value> parameters[]{
+                    {"part_trail_size", 0},
+                    {"part_trail_type", 0},
+                    {"part_trail_folding", 0},
+                    {"part_trail_inertia", 0.0},
+                    {"part_trail_inverted_ramp", false},
+                    {"part_trail_sphere_radius", 1000.0},
+                    {"part_trail_sphere_stretch", 100.0},
+                    {"grid_size", std::array<int, 4>{192, 384, 256, 0}},
+                    {"freeze", false},
+                    {"adv_mode", false},
+                    {"master_smoke", 100.0},
+                    {"master_flame", 40.0},
+                    {"master_expansion", 20.0},
+                    {"voxel_size", static_cast<double>(config.voxel_size)},
+                    {"bounds_position", std::array<double, 3>{0, 0, 0}},
+                    {"zero_position_x", 1},
+                    {"zero_position_y", 1},
+                    {"zero_position_z", 0},
+                    {"projection_control_mode", 0},
+                };
+                set.append(parameters);
+                PhysicsBindings::bind_parameters(config, [&]<typename T>(std::string_view key, const T& value) {
                     Value output = PhysicsBindings::native_value(value);
-                    if constexpr (std::is_same_v<std::decay_t<decltype(value)>, float>)
-                        if (key.starts_with("dissipation.")) output = 100.0 * (1.0 - std::pow(static_cast<double>(value), 60.0));
-                    if constexpr (std::is_same_v<std::decay_t<decltype(value)>, float>) {
-                        if (key == "pressure.collider_removal_amplifier") output = (1.0 - static_cast<double>(value)) * 100.0;
-                        if (key == "vorticity.vorticity_ramp") output = 1.0 / static_cast<double>(value);
-                    }
-                    if constexpr (std::is_same_v<std::decay_t<decltype(value)>, double>)
+                    if constexpr (std::is_same_v<T, float>) {
+                        const double number = value;
+                        if (key.starts_with("dissipation.")) output = 100.0 * (1.0 - std::pow(number, 60.0));
+                        else if (key == "pressure.collider_removal_amplifier" || key == "source.flames_oxygen_weight") output = (1.0 - number) * 100.0;
+                        else if (key == "vorticity.vorticity_ramp") output = 1.0 / number;
+                        else if (key == "source.extinction_smoke_temperature") output = number - .001;
+                        else if (key == "source.overall_gravity") output = number / .0005;
+                        else if (key == "source.smoke_dissipation" || key == "source.fuel_dissipation" || key == "source.flames_dissipation") output = number * 60.0;
+                        else if (PhysicsBindings::uses_source_percentage(key) || key.starts_with("vorticity.") || key == "pressure.hourglass_filter_strength" || (key.starts_with("pressure.") && key.ends_with("_weight"))) output = number * 100.0;
+                        else output = number;
+                    } else if constexpr (std::is_same_v<T, double>) {
                         if (key == "simulation_fps") output = 1.0 / value;
-                    if constexpr (std::is_same_v<std::decay_t<decltype(value)>, float>) {
-                        double multiplier = key == "source.buoyancy" || key == "source.combustion_flames_gain" || key == "source.combustion_fuel_loss" || key == "source.combustion_gas_release" || key == "source.combustion_prog_combustion" || key == "source.combustion_prog_extinction" || key == "source.extinction_flames_loss" || key == "source.extinction_smoke_gain" || key == "source.flames_oxygen_weight" || key == "source.force_tightness" || key == "source.fuel_oif" || key == "source.fuel_weight" || key == "source.shredding_intensity" || key == "source.smoke_weight" || key.starts_with("vorticity.") && key != "vorticity.vorticity_ramp" || key == "pressure.hourglass_filter_strength" || key.ends_with("_weight") && key.starts_with("pressure.") ? 100.0 : 1.0;
-                        if (!std::holds_alternative<double>(output)) output = static_cast<double>(value) * multiplier;
-                        if (key == "source.flames_oxygen_weight") output = (1.0 - static_cast<double>(value)) * 100.0;
-                        if (key == "source.extinction_smoke_temperature") output = static_cast<double>(value) - .001;
-                        if (key == "source.overall_gravity") output = static_cast<double>(value) / .0005;
-                        if (key == "source.smoke_dissipation" || key == "source.fuel_dissipation" || key == "source.flames_dissipation") output = static_cast<double>(value) * 60.0;
-                    }
-                    if constexpr (std::is_same_v<std::decay_t<decltype(value)>, float3>)
+                    } else if constexpr (std::is_same_v<T, float3>) {
                         if (key == "source.wind_direction" || key == "source.wind_randomization" || key == "advection.advection_offset") output = std::array<double, 3>{value.x, value.y, value.z};
+                    }
                     set.add(key, std::move(output));
                 });
             } else {
                 set.append(default_output_parameters);
                 for (std::string_view channel : {"smoke", "temperature", "fuel", "flames", "colored_smoke"}) {
-                    set.add(std::string(channel) + "_mb_style", default_output_motion_blur_style);
-                    set.add("sharpen_" + std::string(channel) + "_intensity", default_output_sharpen_intensity);
-                    set.add("dilate_" + std::string(channel), default_output_dilate_amount);
+                    set.add(std::string(channel) + "_mb_style", 0);
+                    set.add("sharpen_" + std::string(channel) + "_intensity", 100.0);
+                    set.add("dilate_" + std::string(channel), 100.0);
                 }
                 for (std::string_view face : {"x_minus", "x_plus", "y_minus", "y_plus", "z_minus", "z_plus"}) {
-                    set.add(std::string(face) + "_border", default_output_border);
-                    set.add(std::string(face) + "_width", default_output_border_width);
+                    set.add(std::string(face) + "_border", 0.0);
+                    set.add(std::string(face) + "_width", 0.0);
                 }
                 for (int i = 0; i < 4; ++i) {
                     std::string prefix = "modulations." + std::to_string(i) + ".";
-                    set.add(prefix + "active", default_modulation_active);
-                    set.add(prefix + "source_combustion", default_modulation_source_combustion);
-                    set.add(prefix + "target_combustion", default_modulation_target_combustion);
-                    set.add(prefix + "operator_combustion", default_modulation_operator_combustion);
-                    set.add(prefix + "mask_source", default_modulation_mask_source);
-                    for (std::string_view range : {"source_range", "target_range", "mask_source_range", "mask_target_range"}) set.add(prefix + std::string(range), default_modulation_range);
-                    set.add(prefix + "noise_position", default_modulation_noise_position);
-                    set.add(prefix + "noise_size", default_modulation_noise_size);
-                    set.add(prefix + "noise_speed", default_modulation_noise_speed);
-                    set.add(prefix + "noise_octaves", default_modulation_noise_octaves);
-                    set.add(prefix + "noise_seed", default_modulation_noise_seed);
-                    set.add(prefix + "noise_lacunarity", default_modulation_noise_lacunarity);
-                    set.add(prefix + "noise_gain", default_modulation_noise_gain);
-                    set.add(prefix + "constant_amplitude", default_modulation_constant_amplitude);
+                    set.add(prefix + "active", false);
+                    set.add(prefix + "source_combustion", 0);
+                    set.add(prefix + "target_combustion", 0);
+                    set.add(prefix + "operator_combustion", 0);
+                    set.add(prefix + "mask_source", 0);
+                    for (std::string_view range : {"source_range", "target_range", "mask_source_range", "mask_target_range"}) set.add(prefix + std::string(range), std::array<double, 2>{0, 100});
+                    set.add(prefix + "noise_position", std::array<double, 3>{0, 0, 0});
+                    set.add(prefix + "noise_size", 20.0);
+                    set.add(prefix + "noise_speed", .2);
+                    set.add(prefix + "noise_octaves", 3.0);
+                    set.add(prefix + "noise_seed", 0.0);
+                    set.add(prefix + "noise_lacunarity", 2.0);
+                    set.add(prefix + "noise_gain", .5);
+                    set.add(prefix + "constant_amplitude", 1.0);
                 }
             }
         }

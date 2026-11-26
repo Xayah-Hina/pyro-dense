@@ -4,7 +4,6 @@
  */
 
 module;
-#include "render/scene.hpp"
 #include <Windows.h>
 export module editor.window;
 import std;
@@ -24,9 +23,9 @@ export namespace editor {
         unsigned int width{};
         unsigned int height{};
         float dpi{1};
-        float yaw{render::default_camera_yaw};
-        float pitch{render::default_camera_pitch};
-        float distance{render::default_camera_distance};
+        float yaw{.22f};
+        float pitch{.13f};
+        float distance{3.6f};
         float domain_scale{3};
         POINT mouse{};
         Window();

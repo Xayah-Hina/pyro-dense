@@ -32,7 +32,12 @@ namespace node {
             double qx = ((0.0 * cx + cy * sx) - 0.0 * 0.0) + sy * 0.0;
             double qy = ((cx * sy + sx * 0.0) + cy * 0.0) - 0.0 * 0.0;
             double qz = (cx * 0.0 - sx * sy) + 0.0 * 0.0 + cy * 0.0;
-            return make_float4(static_cast<float>(((qx * cz + 0.0 * w) - sz * qy) + 0.0 * qz), static_cast<float>((sz * qx + 0.0 * w + cz * qy) - 0.0 * qz), static_cast<float>((sz * w - 0.0 * qx) + 0.0 * qy + cz * qz), static_cast<float>(((w * cz - 0.0 * qx) - 0.0 * qy) - qz * sz));
+            return {
+                static_cast<float>(((qx * cz + 0.0 * w) - sz * qy) + 0.0 * qz),
+                static_cast<float>((sz * qx + 0.0 * w + cz * qy) - 0.0 * qz),
+                static_cast<float>((sz * w - 0.0 * qx) + 0.0 * qy + cz * qz),
+                static_cast<float>(((w * cz - 0.0 * qx) - 0.0 * qy) - qz * sz),
+            };
         }
 
         float3 apply_point(float3 point) const {
@@ -43,7 +48,14 @@ namespace node {
             return make_float3(position.x + offset.x, position.y + offset.y, position.z + offset.z);
         }
 
-        float4 apply_rotation(float4 local) const { return make_float4(((rotation.x * local.w + rotation.w * local.x) - rotation.z * local.y) + rotation.y * local.z, (rotation.y * local.w + rotation.z * local.x + rotation.w * local.y) - rotation.x * local.z, (rotation.z * local.w - rotation.y * local.x) + rotation.x * local.y + rotation.w * local.z, ((rotation.w * local.w - rotation.x * local.x) - rotation.y * local.y) - rotation.z * local.z); }
+        float4 apply_rotation(float4 local) const {
+            return {
+                ((rotation.x * local.w + rotation.w * local.x) - rotation.z * local.y) + rotation.y * local.z,
+                (rotation.y * local.w + rotation.z * local.x + rotation.w * local.y) - rotation.x * local.z,
+                (rotation.z * local.w - rotation.y * local.x) + rotation.x * local.y + rotation.w * local.z,
+                ((rotation.w * local.w - rotation.x * local.x) - rotation.y * local.y) - rotation.z * local.z,
+            };
+        }
 
         Pose compose(const Pose& local) const { return {apply_point(local.position), apply_rotation(local.rotation)}; }
     };

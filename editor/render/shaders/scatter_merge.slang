@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 import math;
@@ -22,10 +22,6 @@ SamplerState _mip2_sampler_sampler : register(s2, space0);
 Texture3D<float4> mip3_sampler : register(t3, space0);
 [[vk::binding(35, 0)]]
 SamplerState _mip3_sampler_sampler : register(s3, space0);
-static uint3 dispatch_index;
-struct ComputeInput {
-    uint3 dispatch_index : SV_DispatchThreadID;
-};
 uint3 image_size(RWTexture3D<float4> tex, out uint param) {
     uint3 ret;
     tex.GetDimensions(ret.x, ret.y, ret.z);
@@ -65,7 +61,7 @@ float4 sample_tricubic(Texture3D<float4> tex, SamplerState _tex_sampler, float3 
     tex001                    = lerp(tex101, tex001, g0.x.xxxx);
     return lerp(tex001, tex000, g0.z.xxxx);
 }
-void comp_main() {
+[numthreads(8, 8, 8)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int3 index = int3(dispatch_index);
     uint _251_dummy_parameter;
     int3 image_size  = int3(image_size(x_image, _251_dummy_parameter));
@@ -85,9 +81,4 @@ void comp_main() {
     float3 emissive3 = sample_tricubic(mip3_sampler, _mip3_sampler_sampler, param_6, param_7).yzw;
     float3 emissive  = (((emissive0 * 0.400000006f) + (emissive1 * 0.300000012f)) + (emissive2 * 0.200000003f)) + (emissive3 * 0.100000001f);
     x_image[index]   = float4(density, emissive);
-}
-[numthreads(8, 8, 8)]
-void main(ComputeInput stage_input) {
-    dispatch_index = stage_input.dispatch_index;
-    comp_main();
 }

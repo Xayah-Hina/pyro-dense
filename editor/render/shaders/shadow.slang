@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-07
+ * Last Update: 2026-11-26
  */
 
 struct ShadowParameters {
@@ -28,9 +28,5 @@ void blur(uint3 thread, int3 axis) {
     }
     output[thread] = value / total;
 }
-[numthreads(8, 8, 8)]
-void x_main(uint3 thread: SV_DispatchThreadID) { blur(thread, int3(1, 0, 0)); }
-[numthreads(8, 8, 8)]
-void y_main(uint3 thread: SV_DispatchThreadID) { blur(thread, int3(0, 1, 0)); }
-[numthreads(8, 8, 8)]
-void z_main(uint3 thread: SV_DispatchThreadID) { blur(thread, int3(0, 0, 1)); }
+[numthreads(8, 8, 8)] void x_main(uint3 thread : SV_DispatchThreadID) { blur(thread, int3(1, 0, 0)); }[numthreads(8, 8, 8)] void y_main(uint3 thread : SV_DispatchThreadID) { blur(thread, int3(0, 1, 0)); }
+[numthreads(8, 8, 8)] void z_main(uint3 thread : SV_DispatchThreadID) { blur(thread, int3(0, 0, 1)); }
