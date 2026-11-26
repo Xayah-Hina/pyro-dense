@@ -28,7 +28,7 @@ find_package(CUDAToolkit REQUIRED)
 # ============================================================================
 # Pyro
 # ============================================================================
-set(solver_sources
+add_library(pyro_solver STATIC
         solver/grid.cu
         solver/scene.cu
         solver/particles.cu
@@ -40,9 +40,7 @@ set(solver_sources
         solver/pressure.cu
         solver/solver.cu
 )
-set_source_files_properties(${solver_sources} PROPERTIES COMPILE_OPTIONS --use_fast_math)
-
-add_library(pyro_solver STATIC ${solver_sources})
+target_compile_options(pyro_solver PRIVATE "$<$<COMPILE_LANGUAGE:CUDA>:--use_fast_math>")
 target_include_directories(pyro_solver PUBLIC solver)
 target_link_libraries(pyro_solver PUBLIC CUDA::cudart)
 
@@ -64,8 +62,6 @@ if (WIN32)
         # ============================================================================
         # Compile Render Shaders
         # ============================================================================
-        set(shader_source_dir "${CMAKE_CURRENT_SOURCE_DIR}/headless/render/shaders")
-        set(shader_output_dir "${CMAKE_CURRENT_BINARY_DIR}/headless/render/shaders")
         set(render_shaders "")
         foreach (shader IN ITEMS
                 shadow-x shadow-y shadow-z
@@ -90,17 +86,15 @@ if (WIN32)
                 set(source shadow)
                 set(entry "${CMAKE_MATCH_1}_main")
             endif ()
-            set(shader_source "${shader_source_dir}/${source}.slang")
-            set(shader_output "${shader_output_dir}/${shader}.spv")
-            set(shader_depfile "${shader_output}.d")
+            set(shader_output "${CMAKE_CURRENT_BINARY_DIR}/headless/render/shaders/${shader}.spv")
             add_custom_command(OUTPUT "${shader_output}"
-                    COMMAND "${CMAKE_COMMAND}" -E make_directory "${shader_output_dir}"
-                    COMMAND Slang::Compiler "${shader_source}"
+                    COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/headless/render/shaders"
+                    COMMAND Slang::Compiler "${CMAKE_CURRENT_SOURCE_DIR}/headless/render/shaders/${source}.slang"
                             -target spirv -profile spirv_1_6 -entry "${entry}" -stage "${stage}"
                             -matrix-layout-column-major -fp-mode fast -O3
-                            -o "${shader_output}" -depfile "${shader_depfile}"
-                    DEPENDS "${shader_source}" Slang::Compiler
-                    DEPFILE "${shader_depfile}"
+                            -o "${shader_output}" -depfile "${shader_output}.d"
+                    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/headless/render/shaders/${source}.slang" Slang::Compiler
+                    DEPFILE "${shader_output}.d"
                     DEPENDS_EXPLICIT_ONLY
                     VERBATIM
             )
@@ -113,10 +107,7 @@ if (WIN32)
         # ============================================================================
         set(CMAKE_CXX_SCAN_FOR_MODULES ON)
         set_source_files_properties(headless/runtime/volume_process.cu PROPERTIES COMPILE_OPTIONS --use_fast_math)
-        set(default_project "${PROJECT_BINARY_DIR}/scenes/default_smoke.pyro")
-        configure_file("${PROJECT_SOURCE_DIR}/scenes/default_smoke.pyro" "${default_project}" COPYONLY)
-        set(cudart_dll "cudart64_${CUDAToolkit_VERSION_MAJOR}.dll")
-        configure_file("${CUDAToolkit_BIN_DIR}/x64/${cudart_dll}" "${PROJECT_BINARY_DIR}/${cudart_dll}" COPYONLY)
+        configure_file("${CUDAToolkit_BIN_DIR}/x64/cudart64_${CUDAToolkit_VERSION_MAJOR}.dll" "${PROJECT_BINARY_DIR}" COPYONLY)
         add_library(pyro_headless_core STATIC
                 headless/graph/curve.cpp
                 headless/graph/definitions/catalog.cpp
@@ -161,7 +152,7 @@ if (WIN32)
                 "$<$<COMPILE_LANGUAGE:CXX>:/W4;/permissive-;/Zc:preprocessor>"
                 "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=/Zc:preprocessor>"
         )
-        target_compile_definitions(pyro_headless_core PRIVATE PYRO_RENDER_SHADER_DIR="${shader_output_dir}")
+        target_compile_definitions(pyro_headless_core PRIVATE PYRO_RENDER_SHADER_DIR="${CMAKE_CURRENT_BINARY_DIR}/headless/render/shaders")
         target_link_libraries(pyro_headless_core PUBLIC pyro_solver vulkan PRIVATE nlohmann_json::nlohmann_json windowscodecs ole32 uuid)
     endif ()
 
@@ -170,7 +161,6 @@ if (WIN32)
     # ============================================================================
     if (PYRO_BUILD_HEADLESS)
         add_executable(pyro_headless headless/main.cpp)
-        target_compile_definitions(pyro_headless PRIVATE PYRO_DEFAULT_PROJECT="${default_project}")
         target_link_libraries(pyro_headless PRIVATE pyro_headless_core ole32)
     endif ()
 
@@ -202,7 +192,6 @@ if (WIN32)
                 editor/window.ixx
                 editor/workspace.ixx
         )
-        target_compile_definitions(pyro_editor PRIVATE PYRO_DEFAULT_PROJECT="${default_project}")
         target_link_libraries(pyro_editor PRIVATE pyro_headless_core imgui user32 gdi32 dwmapi ole32 uuid shell32)
     endif ()
 endif ()

@@ -28,9 +28,12 @@ namespace editor {
         viewport.reset();
     }
     void Workspace::run(const std::filesystem::path& scene) {
-        project.graph = node::SceneFile::load(scene);
-        if (scene != std::filesystem::path(PYRO_DEFAULT_PROJECT)) project.path = scene;
-        if (!project.path.empty()) SetWindowTextW(window.handle, (L"Pyro | " + project.path.filename().wstring()).c_str());
+        if (scene.empty()) project.create();
+        else {
+            project.graph = node::SceneFile::load(scene);
+            project.path  = scene;
+            SetWindowTextW(window.handle, (L"Pyro | " + scene.filename().wstring()).c_str());
+        }
         session.emplace(project.graph, vk::Extent2D{window.width, window.height}, true);
         auto& runtime  = session->runtime;
         auto& renderer = *session->renderer;
@@ -103,17 +106,11 @@ namespace editor {
             bool rebuild             = rebuild_pending || controls.reset_requested;
             controls.reset_requested = false;
             if (controls.new_requested) {
-                project.graph = node::SceneFile::load(PYRO_DEFAULT_PROJECT);
-                project.path.clear();
-                SetWindowTextW(window.handle, L"Pyro | Default Smoke");
+                project.create();
+                window.paused = false;
+                SetWindowTextW(window.handle, L"Pyro | Untitled");
                 controls.nodes     = {};
                 controls.inspector = {};
-                project.undo.clear();
-                project.redo.clear();
-                project.pending.clear();
-                project.finish_edit();
-                project.modified = false;
-                controls.nodes.error.clear();
                 controls.new_requested = false;
                 rebuild                = true;
             }
@@ -166,7 +163,7 @@ namespace editor {
                     }
                     dialog->Release();
                 }
-                auto title = L"Pyro | " + (project.path.empty() ? std::wstring(L"Node Workspace") : project.path.filename().wstring());
+                auto title = L"Pyro | " + (project.path.empty() ? std::wstring(L"Untitled") : project.path.filename().wstring());
                 SetWindowTextW(window.handle, title.c_str());
                 begin      = std::chrono::steady_clock::now();
                 previous   = begin;
@@ -281,7 +278,7 @@ namespace editor {
             // Draw the Editor and Present the Viewport
             // ============================================================================
             auto utf8_name                = project.path.stem().u8string();
-            std::string_view project_name = project.path.empty() ? std::string_view("Default Smoke") : std::string_view(reinterpret_cast<const char*>(utf8_name.data()), utf8_name.size());
+            std::string_view project_name = project.path.empty() ? std::string_view("Untitled") : std::string_view(reinterpret_cast<const char*>(utf8_name.data()), utf8_name.size());
             auto pending_count            = project.pending.size();
             auto previous_cursor          = ImGui::GetMouseCursor();
             ui->draw(project, graph_error.empty() ? &runtime->values : nullptr, window.dpi, window.paused, statistics, runtime->timeline_time, graph_error, project_name);

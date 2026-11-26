@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 module;
@@ -29,6 +29,7 @@ export namespace editor {
         std::vector<node::Link> clipboard_links;
         std::string edit_key;
         bool modified{};
+        void create();
         void remember(std::optional<node::Change> impact = node::Change::simulation, bool topology = false);
         void edit(std::string_view key, std::optional<node::Change> impact = node::Change::simulation);
         void finish_edit();

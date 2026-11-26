@@ -9,6 +9,69 @@ module editor.document;
 import std;
 import headless.scene_file;
 namespace editor {
+    void Document::create() {
+        graph = {};
+        auto add_node = [&](node::Kind kind, std::initializer_list<std::pair<std::string_view, node::Value>> parameters) {
+            auto& item = graph.add(kind);
+            for (const auto& [key, value] : parameters) item.parameter(key).value = value;
+            return item.id;
+        };
+
+        // ============================================================================
+        // Smoke Source and Simulation
+        // The sphere is centered on the bottom face of the domain. Smoke is added
+        // continuously and temperature is maintained inside the source.
+        // ============================================================================
+        const auto sphere = add_node(node::Kind::shape, {{"sphere_radius", 2.0}});
+        const auto emitter = add_node(node::Kind::emitter, {
+            {"smoke_rate", 745.0},
+            {"temperature_strength", 4100.0},
+            {"fuel_emission_type", 0},
+            {"emission_smoothness", 2.0},
+            {"flags", 0u},
+        });
+        const auto simulation = add_node(node::Kind::simulation, {
+            {"grid_size", std::array{128, 128, 192, 0}},
+            {"voxel_size", 0.25},
+            {"vorticity.vorticity", 12.0},
+        });
+        graph.connect({.source = sphere, .target = emitter, .port = node::Port::shapes});
+        graph.connect({.source = emitter, .target = simulation, .port = node::Port::emitters});
+
+        // ============================================================================
+        // Lighting and Camera
+        // ============================================================================
+        const auto light = add_node(node::Kind::light, {
+            {"light_azimuth", -75.0},
+            {"light_elevation", 45.0},
+            {"light_intensity", 3.0},
+        });
+        const auto shading = add_node(node::Kind::shading, {
+            {"element_flames_level", false},
+            {"color_single_smoke", std::array{0.72, 0.72, 0.72, 1.0}},
+            {"adv_parameters.extinction_color", std::array{0.5, 0.5, 0.5}},
+            {"adv_parameters.shadowing_scattering", 0.5},
+        });
+        const auto sky = add_node(node::Kind::skybox, {
+            {"background_style", 1},
+            {"background_color", std::array{0.06, 0.06, 0.06}},
+        });
+        const auto camera = add_node(node::Kind::camera, {{"target", std::array{0.f, 0.f, 20.f}}});
+        const auto scene  = graph.add(node::Kind::scene).id;
+        graph.output      = graph.add(node::Kind::render).id;
+        graph.connect({.source = light, .target = shading, .port = node::Port::lights});
+        graph.connect({.source = shading, .target = scene, .port = node::Port::shading});
+        graph.connect({.source = sky, .target = scene, .port = node::Port::skybox});
+        graph.connect({.source = simulation, .target = scene, .port = node::Port::simulation});
+        graph.connect({.source = scene, .target = graph.output, .port = node::Port::scene});
+        graph.connect({.source = camera, .target = graph.output, .port = node::Port::camera});
+        path.clear();
+        undo.clear();
+        redo.clear();
+        pending.clear();
+        finish_edit();
+        modified = false;
+    }
     void Document::remember(std::optional<node::Change> impact, bool topology) {
         undo.push_back({graph, pending, impact, topology});
         if (undo.size() > 32) undo.erase(undo.begin());

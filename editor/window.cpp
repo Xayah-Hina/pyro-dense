@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 module;
@@ -28,7 +28,7 @@ namespace editor {
         float window_width           = std::min({2640.f * dpi, (work.right - work.left) - margin, ((work.bottom - work.top) - margin) * aspect_ratio});
         width                        = static_cast<unsigned int>(std::round(window_width));
         height                       = static_cast<unsigned int>(std::round(window_width / aspect_ratio));
-        handle                       = CreateWindowExW(WS_EX_APPWINDOW, window_class.lpszClassName, L"Pyro | Default Smoke", WS_POPUP | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX, (work.left + work.right - width) / 2, (work.top + work.bottom - height) / 2, width, height, nullptr, nullptr, instance, this);
+        handle                       = CreateWindowExW(WS_EX_APPWINDOW, window_class.lpszClassName, L"Pyro | Untitled", WS_POPUP | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX, (work.left + work.right - width) / 2, (work.top + work.bottom - height) / 2, width, height, nullptr, nullptr, instance, this);
         BOOL dark                    = true;
         DwmSetWindowAttribute(handle, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
         DWM_WINDOW_CORNER_PREFERENCE corners = DWMWCP_ROUND;

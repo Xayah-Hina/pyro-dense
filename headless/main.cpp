@@ -107,9 +107,10 @@ int wmain(int argc, wchar_t** argv) {
     int result          = 0;
     try {
         if (argc < 2 || std::wstring_view(argv[1]) == L"--help") {
-            std::println("pyro_headless render [scene.pyro] [--output DIRECTORY] [--width N] [--height N]\n"
+            std::println("pyro_headless render <scene.pyro> [--output DIRECTORY] [--width N] [--height N]\n"
                          "  [--start-frame N] [--end-frame N] [--frame-step N] [--camera NAME] [--hdr 0|1]\n"
-                         "pyro_headless simulate [scene.pyro] [--frames N] [--output DIRECTORY]\n"
+                         "pyro_headless simulate <scene.pyro> [--frames N] [--output DIRECTORY]\n"
+                         "The scene path can also be supplied with --scene.\n"
                          "Frame 0 is the initial state. Frame-step skips output only.\n"
                          "Render writes PNG and frames.csv; --hdr 1 also writes linear RGBA32F.");
             return argc < 2 ? 1 : 0;
@@ -119,7 +120,7 @@ int wmain(int argc, wchar_t** argv) {
         if (!rendering && command != L"simulate") throw std::runtime_error("Expected render or simulate");
         RenderCommand render;
         SimulateCommand simulate;
-        std::filesystem::path scene  = PYRO_DEFAULT_PROJECT;
+        std::filesystem::path scene;
         std::filesystem::path output = rendering ? "frames" : "";
         for (int i = 2; i < argc; ++i) {
             std::wstring_view option(argv[i]);
@@ -143,6 +144,7 @@ int wmain(int argc, wchar_t** argv) {
                 render.camera.assign(utf8.begin(), utf8.end());
             } else throw std::runtime_error("Unknown option: " + std::filesystem::path(option).string());
         }
+        if (scene.empty()) throw std::runtime_error("Specify a scene file with <scene.pyro> or --scene <scene.pyro>.");
         if (rendering) {
             initialized = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
             if (FAILED(initialized)) throw std::runtime_error("Cannot initialize COM");
