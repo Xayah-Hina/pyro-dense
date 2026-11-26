@@ -21,6 +21,7 @@ namespace headless {
         double voxel_size;
         std::array<double, 3> minimum;
         static Domain from_graph(const node::Graph& graph, const node::Plan& plan, const node::Evaluation& values);
+        void update_minimum(const node::Graph& graph, const node::Plan& plan, const node::Evaluation& values, std::array<double, 3> position);
         bool same_allocation(const Domain& other) const { return size == other.size && pressure_levels == other.pressure_levels && upscale == other.upscale && voxel_size == other.voxel_size; }
     };
 }

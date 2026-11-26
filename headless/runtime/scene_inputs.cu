@@ -36,7 +36,6 @@ namespace headless {
         // ============================================================================
         core.config            = solver_config(graph.nodes[plan.simulation], values.parameters[plan.simulation], domain.voxel_size);
         domain.timestep        = core.config.timestep;
-        auto minimum           = Domain::from_graph(graph, plan, values).minimum;
         const auto& simulation = graph.nodes[plan.simulation];
         auto position          = values.evaluate_transform(graph, plan.simulation).position;
         float3 movement        = make_float3(static_cast<float>(position[0] - previous_position[0]), static_cast<float>(position[1] - previous_position[1]), static_cast<float>(position[2] - previous_position[2]));
@@ -45,7 +44,8 @@ namespace headless {
         core.config.advection.advection_offset.x += fps * movement.x;
         core.config.advection.advection_offset.y += fps * movement.y;
         core.config.advection.advection_offset.z += fps * movement.z;
-        domain.minimum                     = minimum;
+        domain.update_minimum(graph, plan, values, position);
+        const auto& minimum                = domain.minimum;
         float voxel_size                   = static_cast<float>(domain.voxel_size);
         core.config.source.pressure_offset = make_float3((0.f - static_cast<float>(minimum[0])) / voxel_size, (0.f - static_cast<float>(minimum[1])) / voxel_size, (0.f - static_cast<float>(minimum[2])) / voxel_size);
         {
@@ -79,12 +79,14 @@ namespace headless {
             float timestep = static_cast<float>(domain.timestep);
             float3 minimum = make_float3(static_cast<float>(domain.minimum[0]), static_cast<float>(domain.minimum[1]), static_cast<float>(domain.minimum[2]));
             float3 maximum = make_float3(minimum.x + core.grid.size.x * voxel_size, minimum.y + core.grid.size.y * voxel_size, minimum.z + core.grid.size.z * voxel_size);
-            if (phase == InputPhase::advance) {
-                std::swap(config.curves, state->curves);
-                state->advance(config, core.time + domain.timestep, timestep, minimum, maximum, core.frame == 0);
-                std::swap(config.curves, state->curves);
+            if (phase == InputPhase::advance) state->advance(config, core.time + domain.timestep, timestep, minimum, maximum, core.frame == 0);
+            if (plan.simulation_nodes[index]) {
+                for (std::size_t i = 0; i < config.curve_modes.size(); ++i) {
+                    if (!topology_changed && simulation_revision == graph.simulation_revision && state->curve_modes[i] == config.curve_modes[i]) continue;
+                    state->curves[i]      = item.curves[i].bake(config.curve_modes[i]);
+                    state->curve_modes[i] = config.curve_modes[i];
+                }
             }
-            if (plan.simulation_nodes[index]) state->curves = config.curves;
             state->append(config, voxel_size, make_float3(-minimum.x, -minimum.y, -minimum.z), scene.particles);
         }
 
@@ -102,14 +104,25 @@ namespace headless {
         force_nodes.clear();
         scene.forces.clear();
         scene.particle_forces.clear();
-        for (auto& force : core.vorticles) force.enabled = false;
-        for (auto index : plan.order) {
+        std::size_t slot = 0;
+        for (const auto& edge : plan.incoming[plan.simulation]) {
+            const auto index = edge.source;
             const auto& item = graph.nodes[index];
-            if (!item.enabled || item.kind != node::Kind::force_vorticles) continue;
-            if (!std::get<bool>(values.parameters[index][item.parameter_index("force_active")])) continue;
-            if (core.vorticles.empty()) core.vorticles.emplace_back(core.stream, core.pool);
-            auto& force   = core.vorticles.front();
-            force.enabled = true;
+            if (edge.is_parameter || edge.port != node::Port::forces || item.kind != node::Kind::force_vorticles) continue;
+            auto found           = std::ranges::find(vorticle_ids, item.id);
+            std::size_t previous = found - vorticle_ids.begin();
+            if (previous < slot) continue;
+            if (found == vorticle_ids.end()) {
+                core.vorticles.emplace_back(core.stream, core.pool);
+                vorticle_ids.push_back(item.id);
+            }
+            if (previous != slot) {
+                std::swap(core.vorticles[previous], core.vorticles[slot]);
+                std::swap(vorticle_ids[previous], vorticle_ids[slot]);
+            }
+            auto& force   = core.vorticles[slot++];
+            force.enabled = item.enabled && std::get<bool>(values.parameters[index][item.parameter_index("force_active")]);
+            if (!force.enabled) continue;
             auto& config  = force.config;
             auto read     = [&](std::string_view key) -> const node::Value& { return values.parameters[index][item.parameter_index(key)]; };
             config.count  = static_cast<int>(std::min(512.0, std::get<double>(read("count"))));
@@ -149,11 +162,12 @@ namespace headless {
                 config.param2 = static_cast<float>(std::get<double>(read("spiral_height")) / domain.voxel_size);
                 config.param3 = static_cast<float>(std::get<double>(read("spiral_pinching")) * .01);
             }
-            break;
         }
+        core.vorticles.erase(core.vorticles.begin() + slot, core.vorticles.end());
+        vorticle_ids.resize(slot);
         core.config.source.start_forces = 0;
-        for (const auto& edge : plan.connections)
-            if (edge.target == plan.simulation && !edge.is_parameter && edge.port == node::Port::forces) append_force(graph, runtime, phase, edge.source, plan.simulation);
+        for (const auto& edge : plan.incoming[plan.simulation])
+            if (!edge.is_parameter && edge.port == node::Port::forces) append_force(graph, runtime, phase, edge.source, plan.simulation);
         core.config.source.num_forces = static_cast<int>(scene.forces.size());
 
         // ============================================================================

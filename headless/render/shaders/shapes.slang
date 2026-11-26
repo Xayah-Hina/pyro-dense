@@ -1,34 +1,30 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 import math;
 import geometry;
 [[vk::binding(30, 0)]]
 cbuffer NativeParameters : register(b30, space0) {
-    float render_scattering : packoffset(c0);
-    float render_emissive : packoffset(c0.y);
-    uint use_accelerator : packoffset(c0.z);
-    uint mix_geometry : packoffset(c0.w);
-    float3 cam_f : packoffset(c1);
-    float3 cam_r : packoffset(c2);
-    float3 cam_u : packoffset(c3);
-    float3 cam_pos : packoffset(c4);
-    uint checkerboard_rendering : packoffset(c4.w);
-    float scattering_intensity_shapes : packoffset(c5);
-    float scaling : packoffset(c5.y);
-    uint raymarch_tricubic_shadows : packoffset(c5.z);
-    uint raymarch_dithering : packoffset(c5.w);
-    float raymarch_dithering_intensity : packoffset(c6);
-    uint use_orthographic : packoffset(c6.y);
-    float orthographic_width : packoffset(c6.z);
-    uint show_shapes : packoffset(c6.w);
-    int frame_oddness : packoffset(c7);
-    int lighting_quality_multiplier : packoffset(c7.y);
-    float3 volume_size : packoffset(c8);
-    float2 camera_pixel_offset : packoffset(c9);
-    float2 image_size : packoffset(c9.z);
+    float3 cam_f : packoffset(c0);
+    float3 cam_r : packoffset(c1);
+    float3 cam_u : packoffset(c2);
+    float3 cam_pos : packoffset(c3);
+    uint checkerboard_rendering : packoffset(c3.w);
+    float scattering_intensity_shapes : packoffset(c4);
+    float scaling : packoffset(c4.y);
+    uint raymarch_tricubic_shadows : packoffset(c4.z);
+    uint raymarch_dithering : packoffset(c4.w);
+    float raymarch_dithering_intensity : packoffset(c5);
+    uint use_orthographic : packoffset(c5.y);
+    float orthographic_width : packoffset(c5.z);
+    uint show_shapes : packoffset(c5.w);
+    int frame_oddness : packoffset(c6);
+    int lighting_quality_multiplier : packoffset(c6.y);
+    float3 volume_size : packoffset(c7);
+    float2 camera_pixel_offset : packoffset(c8);
+    float2 image_size : packoffset(c8.z);
 }
 [[vk::binding(0, 0)]]
 Texture3D<float4> shadow_sampler : register(t0, space0);
@@ -47,47 +43,16 @@ Texture2D<float4> render_opaque : register(t12, space0);
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
 static float eps;
-float3 camera_direction(float2 normalized_device_coordinate) {
-    if (use_orthographic != 0u) return cam_f;
-    return normalize_native((cam_f + (cam_r * normalized_device_coordinate.x)) + (cam_u * normalized_device_coordinate.y));
-}
-float3 camera_position(float2 normalized_device_coordinate) {
-    if (use_orthographic == 0u) return cam_pos;
-    return (cam_pos + ((cam_r * normalized_device_coordinate.x) * orthographic_width)) + ((cam_u * normalized_device_coordinate.y) * orthographic_width);
-}
-float bayer(uint2 x) {
-    uint2 xy = uint2(x.x ^ x.y, x.y);
-    xy       = (xy | (xy << uint2(12u, 12u))) & uint2(61680u, 61680u);
-    xy       = (xy | (xy >> uint2(6u, 6u))) & uint2(13107u, 13107u);
-    xy       = (xy | (xy << uint2(3u, 3u))) & uint2(43690u, 43690u);
-    return float((xy.y >> 1u) | xy.x) * 1.52588e-05f;
-}
-float3 get_offset_dither(uint2 dispatch_pixel, float3 dir) {
-    if (raymarch_dithering != 0u) {
-        float bayer_value;
-        if (checkerboard_rendering != 0u) {
-            uint2 param = uint2(dispatch_pixel.y % 4u, (2u * (dispatch_pixel.x % 2u)) + (dispatch_pixel.y % 2u));
-            bayer_value = bayer(param);
-        } else {
-            uint2 param_1 = uint2(dispatch_pixel.y % 4u, dispatch_pixel.x % 4u);
-            bayer_value   = bayer(param_1);
-        }
-        return (dir * (bayer_value - 0.5f)) * raymarch_dithering_intensity;
-    }
-    return 0.0f.xxx;
-}
 float3 raymarch_sdf(uint2 dispatch_pixel, float3 ray_pos, float3 dir, float accelerator, out float max_distance, inout int out_collider_id, inout int out_emitter_id, inout int out_force_id) {
     float3 param            = dir;
-    float3 offset_dither    = get_offset_dither(dispatch_pixel, param);
+    float3 offset_dither    = get_offset_dither(dispatch_pixel, param, raymarch_dithering, checkerboard_rendering, raymarch_dithering_intensity);
     float3 full_volume_size = volume_size;
-    float3 delta_size       = 0.0f.xxx;
     max_distance            = 1e+09f;
     float3 orig             = ray_pos + ((volume_size * 0.5f) * scaling);
     float3 size             = full_volume_size * scaling;
     size -= 1.0f.xxx;
     orig -= 0.5f.xxx;
     float3 _sign     = float3(bool3(dir.x >= 0.0f.xxx.x, dir.y >= 0.0f.xxx.y, dir.z >= 0.0f.xxx.z));
-    float3 localstep = (_sign * 2.0f) - 1.0f.xxx;
     float3 p_back    = size * (1.0f.xxx - _sign);
     float3 p_front   = size * _sign;
     float3 t_back    = (p_back - orig) / dir;
@@ -103,7 +68,6 @@ float3 raymarch_sdf(uint2 dispatch_pixel, float3 ray_pos, float3 dir, float acce
     if (use_orthographic == 0u) {
         t_entry = max(t_entry, 0.0f);
     }
-    float3 p_entry = orig + (dir * t_entry);
     float3 p_exit  = orig + (dir * t_exit);
     if (t_entry > t_exit) {
         out_collider_id = -1;
@@ -115,9 +79,7 @@ float3 raymarch_sdf(uint2 dispatch_pixel, float3 ray_pos, float3 dir, float acce
     float3 pos_prev     = pos;
     float3 original_pos = pos;
     pos += (dir * (accelerator - 3.0f));
-    float4 color    = 0.0f.xxxx;
     float step_size = 1.0f;
-    bool hit        = false;
     float max_dist  = length_native(p_exit - original_pos);
     Surface e;
     float data;
@@ -135,7 +97,6 @@ float3 raymarch_sdf(uint2 dispatch_pixel, float3 ray_pos, float3 dir, float acce
         pos_prev = pos;
         pos += (dir * max(0.5f * step_size, 0.100000001f));
         float3 mid     = ((pos_prev + pos) * 0.5f) + offset_dither;
-        float dt       = length_native(pos - pos_prev);
         float min_data = 1e+09f;
         for (int collider_id = 0; collider_id < collider_count; collider_id++) {
             e                = collider[collider_id];
@@ -231,39 +192,6 @@ float3 sdf_normal_emitters(float3 p, int emit_id) {
     local_mask  = param_11;
     return normalize_native((((float3(1.0f, -1.0f, -1.0f) * _3693) + (float3(-1.0f, -1.0f, 1.0f) * _3702)) + (float3(-1.0f, 1.0f, -1.0f) * _3712)) + (1.0f.xxx * _3722));
 }
-float4 sample_tricubic(Texture3D<float4> tex, SamplerState _tex_sampler, float3 tex_coord, float3 texture_resolution) {
-    float3 inv_pic_size       = 1.0f.xxx / texture_resolution;
-    float3 extended_tex_coord = tex_coord * texture_resolution;
-    float3 coord_grid         = extended_tex_coord - 0.5f.xxx;
-    float3 index              = floor(coord_grid);
-    float3 fraction           = coord_grid - index;
-    float3 one_frac           = 1.0f.xxx - fraction;
-    float3 one_frac2          = one_frac * one_frac;
-    float3 fraction2          = fraction * fraction;
-    float3 w0                 = (one_frac2 * 0.166666672f) * one_frac;
-    float3 w1                 = 0.666666687f.xxx - ((fraction2 * 0.5f) * (2.0f.xxx - fraction));
-    float3 w2                 = 0.666666687f.xxx - ((one_frac2 * 0.5f) * (2.0f.xxx - one_frac));
-    float3 w3                 = (fraction2 * 0.166666672f) * fraction;
-    float3 g0                 = w0 + w1;
-    float3 g1                 = w2 + w3;
-    float3 h0                 = ((w1 / g0) - 0.5f.xxx) + index;
-    float3 h1                 = ((w3 / g1) + 1.5f.xxx) + index;
-    float4 tex000             = tex.SampleLevel(_tex_sampler, h0 * inv_pic_size, 0.0f);
-    float4 tex111             = tex.SampleLevel(_tex_sampler, h1 * inv_pic_size, 0.0f);
-    float4 tex100             = tex.SampleLevel(_tex_sampler, ((h1 * float3(1.0f, 0.0f, 0.0f)) + (h0 * float3(0.0f, 1.0f, 1.0f))) * inv_pic_size, 0.0f);
-    float4 tex011             = tex.SampleLevel(_tex_sampler, ((h0 * float3(1.0f, 0.0f, 0.0f)) + (h1 * float3(0.0f, 1.0f, 1.0f))) * inv_pic_size, 0.0f);
-    float4 tex010             = tex.SampleLevel(_tex_sampler, ((h0 * float3(1.0f, 0.0f, 1.0f)) + (h1 * float3(0.0f, 1.0f, 0.0f))) * inv_pic_size, 0.0f);
-    float4 tex101             = tex.SampleLevel(_tex_sampler, ((h1 * float3(1.0f, 0.0f, 1.0f)) + (h0 * float3(0.0f, 1.0f, 0.0f))) * inv_pic_size, 0.0f);
-    float4 tex110             = tex.SampleLevel(_tex_sampler, ((h1 * float3(1.0f, 1.0f, 0.0f)) + (h0 * float3(0.0f, 0.0f, 1.0f))) * inv_pic_size, 0.0f);
-    float4 tex001             = tex.SampleLevel(_tex_sampler, ((h0 * float3(1.0f, 1.0f, 0.0f)) + (h1 * float3(0.0f, 0.0f, 1.0f))) * inv_pic_size, 0.0f);
-    tex000                    = lerp(tex010, tex000, g0.y.xxxx);
-    tex100                    = lerp(tex110, tex100, g0.y.xxxx);
-    tex001                    = lerp(tex011, tex001, g0.y.xxxx);
-    tex101                    = lerp(tex111, tex101, g0.y.xxxx);
-    tex000                    = lerp(tex100, tex000, g0.x.xxxx);
-    tex001                    = lerp(tex101, tex001, g0.x.xxxx);
-    return lerp(tex001, tex000, g0.z.xxxx);
-}
 float4 get_shadow_tricubic(float3 tex_coord, float3 texture_resolution) {
     float3 param   = tex_coord;
     float3 param_1 = texture_resolution;
@@ -291,7 +219,7 @@ float4 sample_voxel_shadow(float3 p, float3 size) {
         return lerp(1.0f.xxxx, shadow_sampler.SampleLevel(_shadow_sampler_sampler, coord, 0.0f), weight.xxxx);
     }
 }
-float4 get_lighting_emitters(float3 dir, int emitter_id, float3 pos) {
+float4 get_lighting_emitters(int emitter_id, float3 pos) {
     float4 color  = 1.0f.xxxx;
     float3 param  = pos;
     int param_1   = emitter_id;
@@ -313,7 +241,7 @@ float4 get_lighting_emitters(float3 dir, int emitter_id, float3 pos) {
     color.z                  = _4426.z;
     float4 full_scatter_data = mip0_sampler.SampleLevel(_mip0_sampler_sampler, (pos + (normal * 0.200000003f)) / size, 0.0f);
     float4 _4455             = color;
-    float3 _4457             = _4455.xyz + (((full_scatter_data.yzw * e.albedo) * scattering_intensity_shapes) * render_scattering);
+    float3 _4457             = _4455.xyz + (((full_scatter_data.yzw * e.albedo) * scattering_intensity_shapes));
     color.x                  = _4457.x;
     color.y                  = _4457.y;
     color.z                  = _4457.z;
@@ -343,7 +271,7 @@ float3 sdf_normal_colliders(float3 p, int collider_id) {
     local_mask  = param_11;
     return normalize_native((((float3(1.0f, -1.0f, -1.0f) * _3644) + (float3(-1.0f, -1.0f, 1.0f) * _3655)) + (float3(-1.0f, 1.0f, -1.0f) * _3667)) + (1.0f.xxx * _3679));
 }
-float4 get_lighting_colliders(float3 dir, int collider_id, float3 pos) {
+float4 get_lighting_colliders(int collider_id, float3 pos) {
     float4 color  = 1.0f.xxxx;
     float3 param  = pos;
     int param_1   = collider_id;
@@ -359,13 +287,13 @@ float4 get_lighting_colliders(float3 dir, int collider_id, float3 pos) {
     float3 param_2           = pos + (normal * 0.200000003f);
     float3 param_3           = size;
     float4 shadow_sample     = sample_voxel_shadow(param_2, param_3);
-    float3 _4538             = (shadow_sample.xyz * e.albedo) + (e.emissive * render_emissive);
+    float3 _4538             = (shadow_sample.xyz * e.albedo) + (e.emissive);
     color.x                  = _4538.x;
     color.y                  = _4538.y;
     color.z                  = _4538.z;
     float4 full_scatter_data = mip0_sampler.SampleLevel(_mip0_sampler_sampler, (pos + (normal * 0.200000003f)) / size, 0.0f);
     float4 _4565             = color;
-    float3 _4567             = _4565.xyz + (((full_scatter_data.yzw * e.albedo) * scattering_intensity_shapes) * render_scattering);
+    float3 _4567             = _4565.xyz + (((full_scatter_data.yzw * e.albedo) * scattering_intensity_shapes));
     color.x                  = _4567.x;
     color.y                  = _4567.y;
     color.z                  = _4567.z;
@@ -374,33 +302,28 @@ float4 get_lighting_colliders(float3 dir, int collider_id, float3 pos) {
 [numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     eps           = 9.99999975e-05f;
     int2 index    = int2(dispatch_index.xy);
-    float2 invdim = 1.0f.xx / image_size;
     if (checkerboard_rendering != 0u) {
         int checker = int((dispatch_index.y + uint(frame_oddness)) % 2u);
         index.x     = (2 * index.x) + checker;
     }
     float4 color = background_sampler.Load(int3(index, 0));
     float acc    = 0.0f;
-    if (use_accelerator != 0u) {
-        acc = accelerator_sampler.Load(int3((index + int2(0, 0)) / int2(4, 4), 0)).x;
-        acc = min(acc, accelerator_sampler.Load(int3((index + int2(-4, -4)) / int2(4, 4), 0)).x);
-        acc = min(acc, accelerator_sampler.Load(int3((index + int2(-4, 4)) / int2(4, 4), 0)).x);
-        acc = min(acc, accelerator_sampler.Load(int3((index + int2(4, -4)) / int2(4, 4), 0)).x);
-        acc = min(acc, accelerator_sampler.Load(int3((index + int2(4, 4)) / int2(4, 4), 0)).x);
-    }
+    acc = accelerator_sampler.Load(int3((index + int2(0, 0)) / int2(4, 4), 0)).x;
+    acc = min(acc, accelerator_sampler.Load(int3((index + int2(-4, -4)) / int2(4, 4), 0)).x);
+    acc = min(acc, accelerator_sampler.Load(int3((index + int2(-4, 4)) / int2(4, 4), 0)).x);
+    acc = min(acc, accelerator_sampler.Load(int3((index + int2(4, -4)) / int2(4, 4), 0)).x);
+    acc = min(acc, accelerator_sampler.Load(int3((index + int2(4, 4)) / int2(4, 4), 0)).x);
     float2 uv                = (float2(index) + camera_pixel_offset) / image_size;
     float2 ndc               = (uv * 2.0f) - 1.0f.xx;
     float2 param             = ndc;
-    float3 ray_direction     = camera_direction(param);
+    float3 ray_direction     = camera_direction(param, use_orthographic, cam_f, cam_r, cam_u);
     float2 param_1           = ndc;
-    float3 ray_position      = camera_position(param_1);
-    float4 color_colliders   = 0.0f.xxxx;
+    float3 ray_position      = camera_position(param_1, use_orthographic, cam_pos, cam_r, cam_u, orthographic_width);
     float max_distance       = 1e+09f;
     int collider_id          = -1;
     int emitter_id           = -1;
     int force_id             = -1;
     float3 collision         = 0.0f.xxx;
-    float intensity          = 0.0f;
     bool anything_to_display = false;
     if (acc > 100000000.0f) {
         color.w = 1e+09f;
@@ -451,15 +374,13 @@ float4 get_lighting_colliders(float3 dir, int collider_id, float3 pos) {
             collision    = _4956;
             if (max_distance <= 100000000.0f) {
                 if (emitter_id >= 0) {
-                    float3 param_9  = ray_direction;
                     int param_10    = emitter_id;
                     float3 param_11 = collision;
-                    color           = get_lighting_emitters(param_9, param_10, param_11);
+                    color           = get_lighting_emitters(param_10, param_11);
                 } else if (collider_id >= 0) {
-                    float3 param_12 = ray_direction;
                     int param_13    = collider_id;
                     float3 param_14 = collision;
-                    color           = get_lighting_colliders(param_12, param_13, param_14);
+                    color           = get_lighting_colliders(param_13, param_14);
                 } else if (force_id >= 0) {
                     color = float4(0.0f, 1.0f, 0.0f, 1.0f);
                 }
@@ -471,14 +392,12 @@ float4 get_lighting_colliders(float3 dir, int collider_id, float3 pos) {
             color.w = max_distance;
         }
     }
-    if (mix_geometry != 0u) {
-        float4 opaque_rendering = render_opaque.Load(int3(index, 0));
-        if (opaque_rendering.w == 0.0f) {
-            opaque_rendering.w = 1e+09f;
-        }
-        if (opaque_rendering.w < color.w) {
-            color = opaque_rendering;
-        }
+    float4 opaque_rendering = render_opaque.Load(int3(index, 0));
+    if (opaque_rendering.w == 0.0f) {
+        opaque_rendering.w = 1e+09f;
+    }
+    if (opaque_rendering.w < color.w) {
+        color = opaque_rendering;
     }
     raytrace_image[index] = color;
 }

@@ -4369,19 +4369,7 @@
           "exposed": false
         },
         {
-          "key": "part_emitter_burst_reset",
-          "value": false,
-          "automation": [],
-          "exposed": false
-        },
-        {
           "key": "part_type",
-          "value": 1,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "part_blend_type",
           "value": 1,
           "automation": [],
           "exposed": false
@@ -4413,18 +4401,6 @@
         {
           "key": "part_style_clumped_size",
           "value": 4621819117588971520,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "part_emission_density",
-          "value": 4632233691727265792,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "part_emission_cluster_size",
-          "value": 4599075939470750515,
           "automation": [],
           "exposed": false
         },
@@ -4462,12 +4438,6 @@
           "exposed": false
         },
         {
-          "key": "part_display_scale",
-          "value": 4636737291354636288,
-          "automation": [],
-          "exposed": false
-        },
-        {
           "key": "particles_lifetime_limits",
           "value": [
             3.0,
@@ -4485,45 +4455,6 @@
         {
           "key": "particles_initial_temperature_type",
           "value": 0,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "particles_color_filter_type",
-          "value": 0,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "particles_color_filter_flip",
-          "value": false,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "particles_filter_life_limits",
-          "value": [
-            0.0,
-            1.0
-          ],
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "particles_filter_size_limits",
-          "value": [
-            0.001,
-            0.015
-          ],
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "particles_filter_speed_limits",
-          "value": [
-            0.0,
-            10.0
-          ],
           "automation": [],
           "exposed": false
         },
@@ -4566,12 +4497,6 @@
           "exposed": false
         },
         {
-          "key": "particles_alpha_att",
-          "value": 4636737291354636288,
-          "automation": [],
-          "exposed": false
-        },
-        {
           "key": "particles_color_att",
           "value": 0,
           "automation": [],
@@ -4608,36 +4533,6 @@
           "exposed": false
         },
         {
-          "key": "particles_fading_rate",
-          "value": 4636737291354636288,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "part_smoke_fading_rate",
-          "value": 0,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "part_flames_fading_rate",
-          "value": 0,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "part_temperature_fading_rate",
-          "value": 0,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "part_fuel_fading_rate",
-          "value": 0,
-          "automation": [],
-          "exposed": false
-        },
-        {
           "key": "part_bounce_randomization",
           "value": 0,
           "automation": [],
@@ -4650,49 +4545,7 @@
           "exposed": false
         },
         {
-          "key": "part_velocity_fading_rate",
-          "value": 0,
-          "automation": [],
-          "exposed": false
-        },
-        {
           "key": "particles_fading_probability",
-          "value": 0,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "particles_velocity_scale",
-          "value": 4636737291354636288,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "particles_render_type",
-          "value": 0,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "particles_blur_type",
-          "value": 0,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "particles_velocity_limit",
-          "value": 4627730092099895296,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "particles_sharpness",
-          "value": 0,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "particles_roundness",
           "value": 0,
           "automation": [],
           "exposed": false
@@ -4912,19 +4765,7 @@
           "exposed": false
         },
         {
-          "key": "part_render",
-          "value": true,
-          "automation": [],
-          "exposed": false
-        },
-        {
           "key": "part_inject_light",
-          "value": true,
-          "automation": [],
-          "exposed": false
-        },
-        {
-          "key": "part_inject_occlusion",
           "value": true,
           "automation": [],
           "exposed": false

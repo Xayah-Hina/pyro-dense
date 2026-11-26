@@ -13,8 +13,9 @@
 #include <stdexcept>
 #include <utility>
 namespace headless {
-    Runtime::Runtime(const node::Graph& graph)
-        : plan(graph.compile()),
+    Runtime::Runtime(const node::Graph& graph, node::Plan compiled, bool prepare_appearance)
+        : prepare_appearance(prepare_appearance),
+          plan(std::move(compiled)),
           values(graph, plan, 0.0, true),
           simulation_id(graph.nodes[plan.simulation].id),
           reset_revision(graph.reset_revision),
@@ -38,16 +39,16 @@ namespace headless {
         // Prepare Frame Zero
         // ============================================================================
         inputs.update(graph, *this, false, InputPhase::initialize);
-        volume.configure(graph, *this, false);
-        update_appearance(graph);
+        volume.configure(graph, *this, true);
+        if (prepare_appearance) update_appearance(graph);
         render_revision        = graph.render_revision;
         inputs.shapes.previous = inputs.shapes.current;
     }
     Runtime::~Runtime() { solver.synchronize(); }
-    void Runtime::refresh(const node::Graph& graph) {
-        bool topology_changed = plan.topology_revision != graph.topology_revision;
+    void Runtime::refresh(const node::Graph& graph, std::optional<node::Plan> compiled) {
+        bool topology_changed = compiled.has_value();
         if (!topology_changed && render_revision == graph.render_revision) return;
-        if (topology_changed) plan = graph.compile();
+        if (compiled) plan = std::move(*compiled);
         if (graph.nodes[plan.simulation].id != simulation_id || graph.reset_revision != reset_revision) throw std::runtime_error("Recreate Runtime after changing the Simulation or its domain");
         values.evaluate(graph, plan, timeline_time);
         bool simulation_changed = topology_changed || inputs.simulation_revision != graph.simulation_revision;
@@ -58,7 +59,7 @@ namespace headless {
             volume.dirty = true;
             ++publication;
         }
-        update_appearance(graph);
+        if (prepare_appearance) update_appearance(graph);
         render_revision = graph.render_revision;
     }
     void Runtime::advance(const node::Graph& graph, unsigned int steps, bool profile_stages) {
@@ -75,7 +76,7 @@ namespace headless {
                 bool bake_curves = inputs.particle_sources.curves_pending;
                 if (plan.animated_simulation || inputs.particle_sources.curves_pending) inputs.update(graph, *this, false, InputPhase::advance);
                 volume.configure(graph, *this, bake_curves);
-                update_appearance(graph);
+                if (prepare_appearance) update_appearance(graph);
             }
 
             // ============================================================================
@@ -223,6 +224,20 @@ namespace headless {
         // Evaluate Camera, Lighting, and Shading
         // ============================================================================
         render::Appearance result;
+        struct LightTargets {
+            bool shading{};
+            bool sky{};
+        };
+        std::vector<LightTargets> lights(graph.nodes.size());
+        for (auto index : plan.order) {
+            const auto& item = graph.nodes[index];
+            if (!item.enabled || (item.kind != node::Kind::shading && item.kind != node::Kind::skybox)) continue;
+            for (const auto& edge : plan.incoming[index]) {
+                if (edge.is_parameter || edge.port != node::Port::lights) continue;
+                if (item.kind == node::Kind::skybox) lights[edge.source].sky = true;
+                else lights[edge.source].shading = true;
+            }
+        }
         const auto& simulation = graph.nodes[plan.simulation];
         result.colored_smoke   = std::get<bool>(values.parameters[plan.simulation][simulation.parameter_index("advection.colored_smoke_mode")]);
         for (auto index : plan.order) {
@@ -231,6 +246,16 @@ namespace headless {
             auto read = [&](std::string_view key) -> const node::Value& { return values.parameters[index][item.parameter_index(key)]; };
             switch (item.kind) {
             case node::Kind::shading:
+                for (const auto& edge : plan.incoming[index]) {
+                    if (edge.is_parameter || graph.nodes[edge.source].kind != node::Kind::color_gradient || !graph.nodes[edge.source].enabled) continue;
+                    int row = edge.port == node::Port::smoke_color ? 0 : edge.port == node::Port::flames_color ? 1 : -1;
+                    if (row < 0) continue;
+                    const auto& gradient = graph.nodes[edge.source];
+                    int mode             = std::get<int>(values.parameters[edge.source][gradient.parameter_index("color_gradient.color_space")]);
+                    auto data            = gradient.gradient.bake(mode);
+                    std::copy(data.begin(), data.end(), result.gradients.begin() + row * 256);
+                    result.gradient_flags |= 1u << row;
+                }
                 result.has_shading                                      = true;
                 result.shading.advanced_shadowing_intensity             = std::get<double>(read("adv_parameters.shadowing_intensity"));
                 result.shading.advanced_shapes_shadowing_intensity      = std::get<double>(read("adv_parameters.shapes_shadowing_intensity"));
@@ -256,18 +281,11 @@ namespace headless {
                 result.shading.advanced_ao_max_attenuation_dl           = std::get<double>(read("adv_parameters.ao_max_attenuation_dl"));
                 result.shading.advanced_ao_radius                       = std::get<double>(read("adv_parameters.ao_radius"));
                 result.shading.advanced_ao_extinction                   = std::get<std::array<double, 3>>(read("adv_parameters.ao_extinction"));
-                result.shading.adv_mode                                 = std::get<bool>(read("adv_mode"));
                 result.shading.direct_scattering_contribution           = std::get<double>(read("direct_scattering_contribution"));
                 result.shading.flames_scattering_contribution_intensity = std::get<double>(read("flames_scattering_contribution_intensity"));
                 result.shading.scattering_radius                        = std::get<double>(read("scattering_radius"));
                 result.shading.particles_scattering_contribution        = std::get<double>(read("particles_scattering_contribution"));
                 result.shading.scattering_occlusion                     = std::get<double>(read("scattering_occlusion"));
-                result.shading.master_extinction_color                  = std::get<std::array<double, 3>>(read("master_extinction_color"));
-                result.shading.master_shadowing_intensity               = std::get<double>(read("master_shadowing_intensity"));
-                result.shading.master_shadowing_sharpness               = std::get<double>(read("master_shadowing_sharpness"));
-                result.shading.master_smoke_thickness                   = std::get<double>(read("master_smoke_thickness"));
-                result.shading.master_lighting_anisotropy               = std::get<double>(read("master_lighting_anisotropy"));
-                result.shading.master_ao                                = std::get<double>(read("master_ao"));
                 result.shading.raymarch_sharpening                      = std::get<bool>(read("raymarch_sharpening"));
                 result.shading.raymarch_sharpening_intensity_s          = std::get<double>(read("raymarch_sharpening_intensityS"));
                 result.shading.raymarch_sharpening_intensity_f          = std::get<double>(read("raymarch_sharpening_intensityF"));
@@ -296,8 +314,6 @@ namespace headless {
                 result.shading.flames_translucency_width                = std::get<double>(read("flames_translucency_width"));
                 result.shading.blackbody_scale                          = std::get<double>(read("blackbody_scale"));
                 result.shading.flames_scattering_contribution           = std::get<bool>(read("flames_scattering_contribution"));
-                result.shading.flames_density_scale                     = std::get<double>(read("flames_density_scale"));
-                result.shading.flames_density_min                       = std::get<double>(read("flames_density_min"));
                 result.shading.flames_alpha                             = std::get<double>(read("flames_alpha"));
                 result.shading.element_smoke_level                      = std::get<bool>(read("element_smoke_level"));
                 result.shading.color_single_smoke                       = std::get<std::array<double, 4>>(read("color_single_smoke"));
@@ -306,9 +322,6 @@ namespace headless {
                 result.shading.smoke_r_ramp                             = std::get<double>(read("smoke_R_ramp"));
                 result.shading.smoke_g_ramp                             = std::get<double>(read("smoke_G_ramp"));
                 result.shading.smoke_b_ramp                             = std::get<double>(read("smoke_B_ramp"));
-                result.shading.smoke_density_scale                      = std::get<double>(read("smoke_density_scale"));
-                result.shading.smoke_density_min                        = std::get<double>(read("smoke_density_min"));
-                result.shading.smoke_density_clamp                      = std::get<double>(read("smoke_density_clamp"));
                 result.shading.smoke_coloring_source                    = std::get<int>(read("smoke_coloring_source"));
                 result.shading.smoke_remap_range                        = std::get<std::array<double, 2>>(read("smoke_remap_range"));
                 result.shading.smoke_remap_range_temp                   = std::get<std::array<double, 2>>(read("smoke_remap_range_temp"));
@@ -316,8 +329,6 @@ namespace headless {
                 result.shading.smoke_remap_by_temp                      = std::get<bool>(read("smoke_remap_by_temp"));
                 result.shading.element_fuel_level                       = std::get<bool>(read("element_fuel_level"));
                 result.shading.color_fuel                               = std::get<std::array<double, 3>>(read("color_fuel"));
-                result.shading.fuel_density_scale                       = std::get<double>(read("fuel_density_scale"));
-                result.shading.fuel_density_min                         = std::get<double>(read("fuel_density_min"));
                 break;
             case node::Kind::skybox:
                 result.has_skybox                     = true;
@@ -341,6 +352,7 @@ namespace headless {
                 result.ground.ground_secondary  = std::get<std::array<double, 3>>(read("ground_secondary"));
                 break;
             case node::Kind::scene:
+                result.has_particle_input         = std::ranges::any_of(plan.incoming[index], [&](const auto& edge) { return !edge.is_parameter && edge.port == node::Port::particles && edge.source == plan.simulation; });
                 result.scene.real_gamma           = std::get<double>(read("real_gamma"));
                 result.scene.exposure             = std::get<double>(read("exposure"));
                 result.scene.color_vibrance       = std::get<double>(read("color_vibrance"));
@@ -380,8 +392,8 @@ namespace headless {
                     light.direction_definition = std::get<int>(read("light_dir_definition"));
                     light.position             = std::get<std::array<double, 3>>(read("light_source_position"));
                     light.target               = std::get<std::array<double, 3>>(read("light_target_position"));
-                    if (std::ranges::any_of(plan.connections, [&](const auto& edge) { return edge.source == index && !edge.is_parameter && edge.port == node::Port::lights && graph.nodes[edge.target].kind == node::Kind::skybox; })) result.sun = light;
-                    if (std::ranges::any_of(plan.connections, [&](const auto& edge) { return edge.source == index && !edge.is_parameter && edge.port == node::Port::lights && graph.nodes[edge.target].kind == node::Kind::shading; })) result.lights.push_back(light);
+                    if (lights[index].sky) result.sun = light;
+                    if (lights[index].shading) result.lights.push_back(light);
                     break;
                 }
             case node::Kind::light_ambient:
@@ -394,7 +406,7 @@ namespace headless {
                     light.occlusion_color = std::get<std::array<double, 3>>(read("ambient_occlusion_color"));
                     light.shadowing       = std::get<double>(read("ambient_shadowing"));
                     light.inherit_sky     = std::get<double>(read("ambient_inherit_sky"));
-                    if (std::ranges::any_of(plan.connections, [&](const auto& edge) { return edge.source == index && !edge.is_parameter && edge.port == node::Port::lights && graph.nodes[edge.target].kind == node::Kind::shading; })) result.lights.push_back(light);
+                    if (lights[index].shading) result.lights.push_back(light);
                     break;
                 }
             case node::Kind::light_point:
@@ -406,7 +418,7 @@ namespace headless {
                     light.intensity = std::get<double>(read("light_intensity"));
                     light.color     = std::get<std::array<double, 3>>(read("light_color"));
                     light.bulb_size = std::get<double>(read("light_bulb_size"));
-                    if (std::ranges::any_of(plan.connections, [&](const auto& edge) { return edge.source == index && !edge.is_parameter && edge.port == node::Port::lights && graph.nodes[edge.target].kind == node::Kind::shading; })) result.lights.push_back(light);
+                    if (lights[index].shading) result.lights.push_back(light);
                     break;
                 }
             case node::Kind::light_spot:
@@ -425,7 +437,7 @@ namespace headless {
                     light.opening_angle        = std::get<double>(read("light_cone_angle"));
                     light.penumbra             = std::get<double>(read("light_penumbra_angle"));
                     light.cone_ramp            = std::get<double>(read("light_penumbra_ramp"));
-                    if (std::ranges::any_of(plan.connections, [&](const auto& edge) { return edge.source == index && !edge.is_parameter && edge.port == node::Port::lights && graph.nodes[edge.target].kind == node::Kind::shading; })) result.lights.push_back(light);
+                    if (lights[index].shading) result.lights.push_back(light);
                     break;
                 }
             case node::Kind::render:
@@ -441,17 +453,6 @@ namespace headless {
                 break;
             default: break;
             }
-        }
-        for (const auto& edge : plan.connections) {
-            if (!edge.is_parameter && edge.port == node::Port::particles && edge.source == plan.simulation && graph.nodes[edge.target].kind == node::Kind::scene && graph.nodes[edge.target].enabled) result.has_particle_input = true;
-            if (edge.is_parameter || graph.nodes[edge.target].kind != node::Kind::shading || graph.nodes[edge.source].kind != node::Kind::color_gradient || !graph.nodes[edge.source].enabled) continue;
-            int row = edge.port == node::Port::smoke_color ? 0 : edge.port == node::Port::flames_color ? 1 : -1;
-            if (row < 0) continue;
-            const auto& gradient = graph.nodes[edge.source];
-            int mode             = std::get<int>(values.parameters[edge.source][gradient.parameter_index("color_gradient.color_space")]);
-            auto data            = gradient.gradient.bake(mode);
-            std::copy(data.begin(), data.end(), result.gradients.begin() + row * 256);
-            result.gradient_flags |= 1u << row;
         }
         appearance = std::move(result);
 
@@ -481,7 +482,6 @@ namespace headless {
                 surfaces[slot].flags        = group == 0 ? std::get<unsigned int>(read("flags")) : static_cast<unsigned int>(std::get<bool>(read("show_collider"))) | (static_cast<unsigned int>(std::get<bool>(read("shadow_caster"))) << 1) | (static_cast<unsigned int>(enabled) << 2);
             }
         }
-        appearance.force_masks.clear();
         for (std::size_t i = 0; i < inputs.force_nodes.size(); ++i) {
             auto index       = inputs.force_nodes[i];
             const auto& item = graph.nodes[index];
@@ -492,8 +492,6 @@ namespace headless {
         // ============================================================================
         // Compile Particle Light Sources
         // ============================================================================
-        appearance.particle_lights.clear();
-        appearance.has_particle_light = false;
         if (!appearance.has_particle_input || !solver.particles.capacity) return;
         for (auto index : inputs.particle_sources.nodes) {
             const auto& item = graph.nodes[index];

@@ -121,7 +121,6 @@ namespace editor {
                 if (save && !save_as && !project.path.empty()) {
                     try {
                         project.save(project.path);
-                        project.modified = false;
                         controls.nodes.error.clear();
                     } catch (const std::exception& error) {
                         controls.nodes.error = error.what();
@@ -152,10 +151,10 @@ namespace editor {
                                 project.redo.clear();
                                 project.pending.clear();
                                 project.finish_edit();
+                                project.path     = path;
+                                project.modified = false;
                                 rebuild = true;
                             }
-                            project.path     = path;
-                            project.modified = false;
                             controls.nodes.error.clear();
                         } catch (const std::exception& error) {
                             controls.nodes.error = error.what();

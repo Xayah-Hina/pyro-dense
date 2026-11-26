@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "collision.cuh"
@@ -48,120 +48,6 @@ namespace pyro {
         float fudge;
     };
 
-    static __device__ const Matrix3 workgroup_collision_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
-    static __device__ __forceinline__ float workgroup_collision_signed_distance_distance_op(const WorkgroupCollisionParameters& params, float3 p, DistanceOp op, float3& extra_speed) {
-        // ============================================================================
-        // Evaluate Coarse Shape Distance
-        // Transform analytic shapes to local space and scale the distance back to grid units.
-        // Particle-derived shapes already use grid coordinates.
-        // ============================================================================
-        extra_speed = to_float3(0.0f);
-        float4 size = make_float4(op.params[0], op.params[1], op.params[2], op.params[3]);
-        if ((op.type != 13) && (op.type != 14) && (op.type != 17)) {
-            p -= op.pos;
-            p /= op.scale;
-            p = qrot(p, qconj(op.rot));
-        }
-        float dist = 10000.0f;
-        if (op.type == 0) {
-            dist = signed_distance_sphere(p, size.x);
-        } else if (op.type == 1) {
-            dist = signed_distance_box(p, 0.5f * to_float3(size));
-        } else if (op.type == 2) {
-            dist = signed_distance_box(p, 0.5f * (to_float3(size) - size.w * 1.4142135623731f)) - size.w;
-        } else if (op.type == 3) {
-            dist = signed_distance_capsule(p, make_float3(0, 0, -0.5f * size.x), make_float3(0, 0, 0.5f * size.x), size.y);
-        } else if (op.type == 4) {
-            dist = signed_distance_torus(p, to_float2(size));
-        } else if (op.type == 5) {
-            dist = signed_distance_cylinder(p, to_float2(size));
-        } else if (op.type == 6) {
-            dist = signed_distance_cylinder(p, to_float2(size) - size.w) - size.w;
-        } else if (op.type == 7) {
-            dist = signed_distance_tube(p, to_float2(size), size.z, size.w);
-        } else if (op.type == 8) {
-            dist = signed_distance_capped_cone(p, size.x, size.y, size.z);
-        } else if (op.type == 9) {
-            dist = signed_distance_rounded_cone(p, size.x, size.y, size.z);
-        } else if (op.type == 10) {
-            dist = signed_distance_ellipsoid(p, to_float3(size));
-        } else if (op.type == 11) {
-            dist = signed_distance_cutsphere(p, size.x, 0.0f);
-        } else if (op.type == 12) {
-            dist = signed_distance_spiral(p, size.x, max(0.01f, size.y), size.z, size.w);
-        } else if (op.type == 13) {
-            dist = distance_particles_with_velocity(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed);
-            extra_speed *= op.params[5];
-        } else if (op.type == 14) {
-            dist = distance_particle_capsules_with_velocity(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed, op.params[6]);
-            extra_speed *= op.params[5];
-        } else if (op.type == 17) {
-            dist = distance_particle_impacts(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
-            extra_speed *= op.params[5];
-        } else if (op.type == 22) {
-            float dist1 = signed_distance_cylinder(p, to_float2(size));
-            float dist2 = signed_distance_cylinder(p, make_float2(size.x - size.z, size.y + 5.0f));
-            dist        = max(-dist2, dist1);
-            if (dist < 0.0f) {
-                extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        } else if (op.type == 23) {
-            float dist1_2 = signed_distance_sphere(p, size.x);
-            float dist2_2 = signed_distance_sphere(p, size.x - size.z);
-            dist          = max(-dist2_2, dist1_2);
-            if (dist < 0.0f) {
-                extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        }
-        if (op.type == 20) {
-            dist = signed_distance_sphere(p, size.x);
-            if (dist < 0.0f) {
-                extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        } else if (op.type == 21) {
-            dist = signed_distance_cylinder(p, to_float2(size));
-            if (dist < 0.0f) {
-                extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        } else if (op.type == 24) {
-            dist = signed_distance_rounded_cone(p - make_float3(0.0f, 0.0f, size.x * 0.05f), size.y, 0.0f, size.x * 0.95f);
-            if (dist < 0.0f) {
-                extra_speed = make_float3(0.0f, 0.0f, 1.0f) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        } else if (op.type == 15) {
-            // ============================================================================
-            // Accumulate Coarse Distance Noise
-            // Sum centered noise across octaves, multiplying frequency by lacunarity and amplitude by gain.
-            // Each octave rotates the point and shifts the animation phase.
-            // ============================================================================
-            unsigned int packed_float = __float_as_uint(op.params[0]);
-            unsigned int seed         = packed_float & 0xFFFF;
-            unsigned int octaves      = (packed_float >> 24);
-            float lacunarity          = op.params[1];
-            float gain                = op.params[2];
-            float amplitude           = op.params[3];
-            float bias                = op.params[4];
-            float frequency           = 1.0f;
-            dist                      = 0.0f;
-            float anim_time           = params.time_in_seconds * op.params[5];
-            float phase               = 1.0f;
-            for (unsigned int i = 0; i < octaves; i++) {
-                p       = workgroup_collision_random_helper_rotation * p;
-                float n = noise_in4_d_out1_d(to_float4(frequency * p, float(seed) + anim_time * phase), false);
-                dist    = __fadd_rn(dist, __fmaf_rn(__fmul_rn(n, amplitude), 2.f, -amplitude));
-                frequency *= lacunarity;
-                amplitude *= gain;
-                phase -= 0.01f;
-            }
-            dist += bias;
-        }
-        return dist * op.scale;
-    }
     static __device__ __forceinline__ float workgroup_collision_get_collider_mask(const WorkgroupCollisionParameters& params, float3 p, int col_id) {
         // ============================================================================
         // Reduce the Coarse Collider Shape Stack
@@ -176,7 +62,7 @@ namespace pyro {
         for (int i = e.start_shapes; i < e.start_shapes + e.num_shapes; i++) {
             DistanceOp op = params.ops_collide[i];
             if (op.type < 99) {
-                float dist            = workgroup_collision_signed_distance_distance_op(params, p, op, extra_speed);
+                float dist            = evaluate_shape_distance(params.part, params.time_in_seconds, false, p, op, extra_speed);
                 dist                  = __fadd_rn(__fmaf_rn(-1.0f, 1000.0f, dist), 1000.0f);
                 stack_dist[stack_len] = __float_as_uint(dist);
                 stack_len++;
@@ -235,119 +121,6 @@ namespace pyro {
         }
     }
 
-    static __device__ const Matrix3 prepare_collision_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
-    static __device__ __forceinline__ float prepare_collision_signed_distance_distance_op(const PrepareCollisionParameters& params, float3 p, DistanceOp op, float3& extra_speed) {
-        // ============================================================================
-        // Evaluate Fine Shape Distance and Motion
-        // Evaluate analytic shapes in local space. Particle-derived shapes stay in grid space.
-        // Selected shapes also return procedural or particle motion.
-        // ============================================================================
-        extra_speed = to_float3(0.0f);
-        float4 size = make_float4(op.params[0], op.params[1], op.params[2], op.params[3]);
-        if ((op.type != 13) && (op.type != 14) && (op.type != 17)) {
-            p -= op.pos;
-            p /= op.scale;
-            p = qrot(p, qconj(op.rot));
-        }
-        float dist = 10000.0f;
-        if (op.type == 0) {
-            dist = signed_distance_sphere(p, size.x);
-        } else if (op.type == 1) {
-            dist = signed_distance_box(p, 0.5f * to_float3(size));
-        } else if (op.type == 2) {
-            dist = signed_distance_box(p, 0.5f * (to_float3(size) - size.w * 1.4142135623731f)) - size.w;
-        } else if (op.type == 3) {
-            dist = signed_distance_capsule(p, make_float3(0, 0, -0.5f * size.x), make_float3(0, 0, 0.5f * size.x), size.y);
-        } else if (op.type == 4) {
-            dist = signed_distance_torus(p, to_float2(size));
-        } else if (op.type == 5) {
-            dist = signed_distance_cylinder(p, to_float2(size));
-        } else if (op.type == 6) {
-            dist = signed_distance_cylinder(p, to_float2(size) - size.w) - size.w;
-        } else if (op.type == 7) {
-            dist = signed_distance_tube(p, to_float2(size), size.z, size.w);
-        } else if (op.type == 8) {
-            dist = signed_distance_capped_cone(p, size.x, size.y, size.z);
-        } else if (op.type == 9) {
-            dist = signed_distance_rounded_cone(p, size.x, size.y, size.z);
-        } else if (op.type == 10) {
-            dist = signed_distance_ellipsoid(p, to_float3(size));
-        } else if (op.type == 11) {
-            dist = signed_distance_cutsphere(p, size.x, 0.0f);
-        } else if (op.type == 12) {
-            dist = signed_distance_spiral(p, size.x, max(0.01f, size.y), size.z, size.w);
-        } else if (op.type == 13) {
-            dist = distance_particles_with_velocity(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed);
-            extra_speed *= op.params[5];
-        } else if (op.type == 14) {
-            dist = distance_particle_capsules_with_velocity(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed, op.params[6]);
-            extra_speed *= op.params[5];
-        } else if (op.type == 17) {
-            dist = distance_particle_impacts(params.part, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
-            extra_speed *= op.params[5];
-        } else if (op.type == 22) {
-            float dist1 = signed_distance_cylinder(p, to_float2(size));
-            float dist2 = signed_distance_cylinder(p, make_float2(size.x - size.z, size.y + 5.0f));
-            dist        = max(-dist2, dist1);
-            if (dist < 0.0f) {
-                extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        } else if (op.type == 23) {
-            float dist1_2 = signed_distance_sphere(p, size.x);
-            float dist2_2 = signed_distance_sphere(p, size.x - size.z);
-            dist          = max(-dist2_2, dist1_2);
-            if (dist < 0.0f) {
-                extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        }
-        if (op.type == 20) {
-            dist = signed_distance_sphere(p, size.x);
-            if (dist < 0.0f) {
-                extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        } else if (op.type == 21) {
-            dist = signed_distance_cylinder(p, to_float2(size));
-            if (dist < 0.0f) {
-                extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        } else if (op.type == 24) {
-            dist = signed_distance_rounded_cone(p - make_float3(0.0f, 0.0f, size.x * 0.05f), size.y, 0.0f, size.x * 0.95f);
-            if (dist < 0.0f) {
-                extra_speed = make_float3(0.0f, 0.0f, 1.0f) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        } else if (op.type == 15) {
-            // ============================================================================
-            // Accumulate Fine Distance Noise
-            // Octave amplitude and frequency follow gain and lacunarity. Bias offsets the signed distance.
-            // ============================================================================
-            unsigned int packed_float = __float_as_uint(op.params[0]);
-            unsigned int seed         = packed_float & 0xFFFF;
-            unsigned int octaves      = (packed_float >> 24);
-            float lacunarity          = op.params[1];
-            float gain                = op.params[2];
-            float amplitude           = op.params[3];
-            float bias                = op.params[4];
-            float frequency           = 1.0f;
-            dist                      = 0.0f;
-            float anim_time           = params.time_in_seconds * op.params[5];
-            float phase               = 1.0f;
-            for (unsigned int i = 0; i < octaves; i++) {
-                p       = prepare_collision_random_helper_rotation * p;
-                float n = noise_in4_d_out1_d(to_float4(frequency * p, float(seed) + anim_time * phase), false);
-                dist    = __fadd_rn(dist, __fmaf_rn(__fmul_rn(n, amplitude), 2.f, -amplitude));
-                frequency *= lacunarity;
-                amplitude *= gain;
-                phase -= 0.01f;
-            }
-            dist += bias;
-        }
-        return dist * op.scale;
-    }
     static __device__ __forceinline__ float prepare_collision_get_collider_mask_closest(const PrepareCollisionParameters& params, float3 p, int col_id, int& closest, float3& extra_speed, unsigned int (&shared_stack_dist)[512][8]) {
         // ============================================================================
         // Track Distance and Shape Identity
@@ -364,7 +137,7 @@ namespace pyro {
             DistanceOp op = params.ops_collide[i];
             if (op.type < 99) {
                 float3 local_extra_speed = to_float3(0.0f);
-                float dist               = prepare_collision_signed_distance_distance_op(params, p, op, local_extra_speed);
+                float dist               = evaluate_shape_distance(params.part, params.time_in_seconds, false, p, op, local_extra_speed);
                 dist                     = __fadd_rn(__fmaf_rn(-1.0f, 1000.0f, dist), 1000.0f);
                 extra_speed += local_extra_speed;
                 shared_stack_dist[liid][stack_len] = pack_half(make_float2(dist, float(i)));
@@ -393,7 +166,7 @@ namespace pyro {
         closest        = int(dist_id.y);
         return dist_all;
     }
-    static __device__ __forceinline__ float3 prepare_collision_get_collider_velocity(const PrepareCollisionParameters& params, float3 p, int emit_id, int shape_id) {
+    static __device__ __forceinline__ float3 prepare_collision_get_collider_velocity(const PrepareCollisionParameters& params, float3 p, int shape_id) {
         // ============================================================================
         // Recover Collider Displacement
         // Undo the current pose and apply the previous pose to the same local point.
@@ -401,7 +174,6 @@ namespace pyro {
         // ============================================================================
         DistanceOp op = params.ops_collide[shape_id];
         if (!op.is_moving) return to_float3(0.0f);
-        float3 spd        = to_float3(0.0f);
         float3 original_p = p;
         p -= op.pos;
         p /= op.scale;
@@ -427,7 +199,7 @@ namespace pyro {
             float3 extra_speed;
             float dist = prepare_collision_get_collider_mask_closest(params, p, collider_id, closest, extra_speed, shared_stack_dist);
             if (dist < 0.5f) {
-                v += e.velocity_transfer_volume * (e.velocity_transfer_volume * prepare_collision_get_collider_velocity(params, p, collider_id, closest) + extra_speed);
+                v += e.velocity_transfer_volume * (e.velocity_transfer_volume * prepare_collision_get_collider_velocity(params, p, closest) + extra_speed);
                 num_colliding++;
             }
         }

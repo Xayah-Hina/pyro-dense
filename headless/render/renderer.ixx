@@ -38,6 +38,7 @@ export namespace render {
         Texture occupancy;
         Texture scattering_density;
         Texture gradients;
+        std::optional<decltype(Appearance::gradients)> uploaded_gradients;
         Texture palette;
         Texture opaque;
         vk::Extent3D volume_size;

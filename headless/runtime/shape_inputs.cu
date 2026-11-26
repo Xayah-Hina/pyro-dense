@@ -41,7 +41,7 @@ namespace headless {
         for (const auto& edge : plan.incoming[target]) {
             if (edge.is_parameter || edge.port != node::Port::shapes) continue;
             const auto before = destination.size();
-            append_shape(graph, runtime, phase, edge.source, parent, previous_parent, parent_animated, item.id, destination);
+            append_shape(graph, runtime, phase, edge.source, edge.output, parent, previous_parent, parent_animated, item.id, destination);
             if (destination.size() == before) continue;
             if (has_shape) destination.push_back({.type = 200});
             has_shape = true;
@@ -56,14 +56,14 @@ namespace headless {
                 if (operation.type == 13 || operation.type == 14 || operation.type == 15 || operation.type == 17) continue;
                 if (operation.type == 7 && channel == 2) continue;
                 if (operation.type == 12 && (channel == 1 || channel == 3)) continue;
-                if (operation.type == 16 && channel == 3) continue;
+                if (operation.type == 0 && channel == 1) continue;
                 operation.params[channel] /= voxel_size;
             }
         }
         return {static_cast<int>(first), static_cast<int>(destination.size() - first)};
     }
 
-    void ShapeInputs::append_shape(const node::Graph& graph, Runtime& runtime, InputPhase phase, std::size_t index, node::Pose parent, node::Pose previous_parent, bool parent_animated, std::uint64_t instance, std::vector<pyro::DistanceOp>& destination) {
+    void ShapeInputs::append_shape(const node::Graph& graph, Runtime& runtime, InputPhase phase, std::size_t index, std::size_t output, node::Pose parent, node::Pose previous_parent, bool parent_animated, std::uint64_t instance, std::vector<pyro::DistanceOp>& destination) {
         const auto& plan   = runtime.plan;
         const auto& values = runtime.values;
         const float fps    = static_cast<float>(1.0 / runtime.solver.config.timestep);
@@ -86,7 +86,7 @@ namespace headless {
             for (const auto& edge : plan.incoming[index]) {
                 if (edge.is_parameter || edge.port != input) continue;
                 const auto first = destination.size();
-                append_shape(graph, runtime, phase, edge.source, parent, previous_parent, parent_animated, instance, destination);
+                append_shape(graph, runtime, phase, edge.source, edge.output, parent, previous_parent, parent_animated, instance, destination);
                 if (destination.size() == first) continue;
                 ++operands;
                 if (item.kind == node::Kind::shape_transform && operands > 1) destination.push_back({.type = 200});
@@ -114,8 +114,7 @@ namespace headless {
                 operation.previous_rot = before->value.rot;
             }
             if (std::ranges::find(current, instance, &ShapeState::id) == current.end()) current.push_back({instance, operation, 0});
-            bool main_connected      = std::ranges::any_of(plan.connections, [&](const auto& edge) { return edge.source == index && edge.output == 0; });
-            operation.type           = main_connected ? std::get<bool>(read("capsules")) ? 14 : 13 : 17;
+            operation.type           = output == 0 ? std::get<bool>(read("capsules")) ? 14 : 13 : 17;
             operation.params[0]      = fps;
             operation.params[5]      = static_cast<float>(std::get<double>(read("force_pc")) * .01);
             operation.params[6]      = static_cast<float>(std::get<double>(read("capsules_stretching")) * .01);
@@ -168,8 +167,8 @@ namespace headless {
                     break;
                 }
             case 3:
-                value.params[0] = number("capsule_radius");
-                value.params[1] = number("capsule_length");
+                value.params[0] = number("capsule_length");
+                value.params[1] = number("capsule_radius");
                 break;
             case 4:
                 value.params[0] = number("torus_outer_radius");

@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 import math;
@@ -26,7 +26,7 @@ RWTexture3D<float4> x_image : register(u16, space0);
         total_weight += weight;
         float4 sample_value = x_sampler.Load(int4(index + int3(0, i, 0), 0));
         accumulated         = (accumulated * distance_attenuation) + sample_value.x;
-        emissive += ((sample_value.yzw * weight) * exp(occlusion * (-accumulated)));
+        emissive += ((sample_value.yzw * weight) * exp(local_occlusion * (-accumulated)));
     }
     accumulated = 0.0f;
     for (int i = 1; i <= sample_radius; i++) {
@@ -34,7 +34,7 @@ RWTexture3D<float4> x_image : register(u16, space0);
         total_weight += weight;
         float4 sample_value = x_sampler.Load(int4(index + int3(0, -i, 0), 0));
         accumulated         = (accumulated * distance_attenuation) + sample_value.x;
-        emissive += ((sample_value.yzw * weight) * exp(occlusion * (-accumulated)));
+        emissive += ((sample_value.yzw * weight) * exp(local_occlusion * (-accumulated)));
     }
     emissive /= total_weight.xxx;
     float density  = x_sampler.Load(int4(index, 0)).x;

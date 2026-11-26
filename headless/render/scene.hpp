@@ -37,18 +37,11 @@ namespace render {
         double advanced_ao_max_attenuation_dl{35.0};
         double advanced_ao_radius{1.0};
         std::array<double, 3> advanced_ao_extinction{0.5354760502169074, 0.535451335937667, 0.5354225026118857};
-        bool adv_mode{true};
         double direct_scattering_contribution{5.0};
         double flames_scattering_contribution_intensity{46.6666666666667};
         double scattering_radius{20.0};
         double particles_scattering_contribution{100.0};
         double scattering_occlusion{5.633333333333331};
-        std::array<double, 3> master_extinction_color{0.5354760502169074, 0.535451335937667, 0.5354225026118857};
-        double master_shadowing_intensity{81.66666666666684};
-        double master_shadowing_sharpness{100.0};
-        double master_smoke_thickness{100.0};
-        double master_lighting_anisotropy{50.0};
-        double master_ao{};
         bool raymarch_sharpening{true};
         double raymarch_sharpening_intensity_s{250.0};
         double raymarch_sharpening_intensity_f{100.0};
@@ -77,8 +70,6 @@ namespace render {
         double flames_translucency_width{400.0};
         double blackbody_scale{100.0};
         bool flames_scattering_contribution{true};
-        double flames_density_scale{100.0};
-        double flames_density_min{};
         double flames_alpha{};
         bool element_smoke_level{true};
         std::array<double, 4> color_single_smoke{0.23703424180886062, 0.23701053838467975, 0.23701053838467975, 1.0};
@@ -87,9 +78,6 @@ namespace render {
         double smoke_r_ramp{1.0};
         double smoke_g_ramp{1.0};
         double smoke_b_ramp{1.0};
-        double smoke_density_scale{100.0};
-        double smoke_density_min{};
-        double smoke_density_clamp{100.0};
         int smoke_coloring_source{};
         std::array<double, 2> smoke_remap_range{0.0, 1.0};
         std::array<double, 2> smoke_remap_range_temp{0.0, 4500.0};
@@ -97,8 +85,6 @@ namespace render {
         bool smoke_remap_by_temp{};
         bool element_fuel_level{};
         std::array<double, 3> color_fuel{0.12000000000000001, 0.12000000000000001, 1.0};
-        double fuel_density_scale{100.0};
-        double fuel_density_min{5.0};
     };
     struct SkySettings {
         int background_style{2};

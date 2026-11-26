@@ -16,7 +16,6 @@ struct Vorticle {
     float rotation_velocity;
     float lifetime;
     float current_lifetime;
-    float advection_intensity;
     float push_velocity;
 };
 ```
@@ -65,12 +64,6 @@ Normalized age. An age of at least one schedules a respawn.
 | [vorticles.cu:43](../../solver/vorticles.cu#L43) | [`initialize_vorticles()`](../../solver/vorticles.cu#L40) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:49](../../solver/vorticles.cu#L49) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [vorticles.cu:299](../../solver/vorticles.cu#L299) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `advection_intensity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [vorticles.cu:232](../../solver/vorticles.cu#L232) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `push_velocity`
 

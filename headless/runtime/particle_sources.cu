@@ -102,7 +102,7 @@ namespace headless {
                         spawn.emission_box_bevel = shape_real("rounded_box_bevel") * .5f;
                         break;
                     }
-                case 3: spawn.emission_box_size = make_float3(shape_real("capsule_radius"), shape_real("capsule_length"), 0); break;
+                case 3: spawn.emission_box_size = make_float3(shape_real("capsule_length"), shape_real("capsule_radius"), 0); break;
                 case 4:
                     spawn.emission_torus_minor_radius = shape_real("torus_inner_radius");
                     spawn.emission_torus_major_radius = shape_real("torus_outer_radius");
@@ -276,26 +276,25 @@ namespace headless {
             if (height) core.scene.curves.upload(make_int2(256, height), samples, core.stream);
             curves_pending = false;
         }
-        std::vector<int> modes(nodes.size(), -1);
-        for (std::size_t i = 0; i < nodes.size() && i < 5; ++i) {
-            auto link = std::ranges::find_if(plan.connections, [&](const auto& edge) { return edge.target == nodes[i] && edge.is_parameter && graph.nodes[edge.target].parameters[edge.parameter].key == "particles_initial_color" && graph.nodes[edge.source].kind == node::Kind::color_gradient && graph.nodes[edge.source].enabled; });
-            if (link == plan.connections.end()) continue;
-            const auto& item = graph.nodes[link->source];
-            modes[i]         = std::get<int>(values.parameters[link->source][item.parameter_index("color_gradient.color_space")]);
-        }
-        if (changed || modes != gradient_modes) {
-            core.particles.gradient_flags = 0;
-            std::vector<float4> gradients;
-            for (std::size_t i = 0; i < modes.size(); ++i) {
-                if (modes[i] < 0) continue;
-                if (gradients.empty()) gradients.resize(256 * 64);
-                auto link = std::ranges::find_if(plan.connections, [&](const auto& edge) { return edge.target == nodes[i] && edge.is_parameter && graph.nodes[edge.target].parameters[edge.parameter].key == "particles_initial_color" && graph.nodes[edge.source].kind == node::Kind::color_gradient && graph.nodes[edge.source].enabled; });
-                auto row  = graph.nodes[link->source].gradient.bake(modes[i]);
-                for (std::size_t x = 0; x < row.size(); ++x) gradients[(7 + i) * 256 + x] = make_float4(row[x][0], row[x][1], row[x][2], row[x][3]);
-                core.particles.gradient_flags |= 1u << (7 + i);
+        std::vector<std::pair<std::size_t, int>> gradients;
+        for (std::size_t i = 0; i < nodes.size(); ++i) {
+            for (const auto& edge : plan.incoming[nodes[i]]) {
+                const auto& source = graph.nodes[edge.source];
+                if (!edge.is_parameter || graph.nodes[nodes[i]].parameters[edge.parameter].key != "particles_initial_color" || source.kind != node::Kind::color_gradient || !source.enabled) continue;
+                core.particles.sources[i].spawn.gradient_row = static_cast<int>(gradients.size());
+                gradients.emplace_back(edge.source, std::get<int>(values.parameters[edge.source][source.parameter_index("color_gradient.color_space")]));
+                break;
             }
-            if (!gradients.empty()) core.particles.upload_gradients(make_int2(256, 64), gradients);
-            gradient_modes = std::move(modes);
+        }
+        if (changed || gradients != gradient_sources) {
+            std::vector<float4> samples(gradients.size() * 256);
+            for (std::size_t i = 0; i < gradients.size(); ++i) {
+                const auto [source, mode] = gradients[i];
+                const auto row = graph.nodes[source].gradient.bake(mode);
+                for (std::size_t x = 0; x < row.size(); ++x) samples[i * 256 + x] = make_float4(row[x][0], row[x][1], row[x][2], row[x][3]);
+            }
+            if (!gradients.empty()) core.particles.upload_gradients(make_int2(256, static_cast<int>(gradients.size())), samples);
+            gradient_sources = std::move(gradients);
         }
     }
 

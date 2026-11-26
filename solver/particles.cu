@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "particles.cuh"
@@ -186,15 +186,13 @@ namespace pyro {
         float ratio_bevel = 1.0f - clamp((params.config.emission_box_bevel - max_dim) / (max_dim * 3), 0, 1);
         spawn_pos         = spawn_pos * (params.config.emission_box_size * 2 * ratio_bevel);
         float sd          = signed_distance_rounded_box(params, spawn_pos);
-        if (sd <= 0.0f) return true;
-        return false;
+        return sd <= 0.0f;
     }
     static __device__ __forceinline__ bool get_spawned_pos_capsule(const ParticleSpawnParameters& params, float3& spawn_pos, float3 rand3) {
         spawn_pos = (rand3 - to_float3(0.5f)) * 2.0f;
-        spawn_pos = spawn_pos * (to_float3(swizzle<0, 0>(params.config.emission_box_size) * 1.5f, (params.config.emission_box_size.x + params.config.emission_box_size.y) * 1.5f));
+        spawn_pos = spawn_pos * make_float3(params.config.emission_box_size.y, params.config.emission_box_size.y, .5f * params.config.emission_box_size.x + params.config.emission_box_size.y);
         float sd  = signed_distance_capsule(spawn_pos, make_float3(0, 0, -0.5f * params.config.emission_box_size.x), make_float3(0, 0, 0.5f * params.config.emission_box_size.x), params.config.emission_box_size.y);
-        if (sd <= 0.0f) return true;
-        return false;
+        return sd <= 0.0f;
     }
     static __device__ __forceinline__ bool get_spawned_pos_rounded_cylinder(const ParticleSpawnParameters& params, float3& spawn_pos, float3 rand3) {
         spawn_pos         = (rand3 - to_float3(0.5f)) * 2.0f;
@@ -202,16 +200,14 @@ namespace pyro {
         float ratio_bevel = 1.0f - clamp((params.config.emission_box_size.z - max_dim) / (max_dim * 2), 0, 1);
         spawn_pos         = spawn_pos * (to_float3(swizzle<0, 0>(params.config.emission_box_size), (params.config.emission_box_size.x + params.config.emission_box_size.y)) * ratio_bevel);
         float sd          = signed_distance_rounded_cylinder(params, spawn_pos);
-        if (sd <= 0.0f) return true;
-        return false;
+        return sd <= 0.0f;
     }
     static __device__ __forceinline__ bool get_spawned_pos_cone(const ParticleSpawnParameters& params, float3& spawn_pos, float3 rand3) {
         spawn_pos    = (rand3 - to_float3(0.5f)) * 2.0f;
         float radius = max(params.config.emission_box_size.x, params.config.emission_box_size.y);
         spawn_pos    = spawn_pos * (to_float3(to_float2(radius), (params.config.emission_box_size.z)));
         float sd     = signed_distance_cone(params, spawn_pos);
-        if (sd <= 0.0f) return true;
-        return false;
+        return sd <= 0.0f;
     }
     static __device__ __forceinline__ bool get_spawned_pos_cone_rounded(const ParticleSpawnParameters& params, float3& spawn_pos, float3 rand3) {
         spawn_pos     = (rand3 - to_float3(0.5f)) * 2.0f;
@@ -219,8 +215,7 @@ namespace pyro {
         float max_dim = max(radius, params.config.emission_box_size.z);
         spawn_pos     = spawn_pos * (to_float3(to_float2(radius), (params.config.emission_box_size.z)) + to_float3(max_dim));
         float sd      = signed_distance_cone_rounded(params, spawn_pos);
-        if (sd <= 0.0f) return true;
-        return false;
+        return sd <= 0.0f;
     }
 
     // ============================================================================
@@ -314,56 +309,13 @@ namespace pyro {
     // For each control point q, try n / entangled_count + 777 * i + q until a sample passes the shape test.
     // Return the accepted random coordinates so the caller can interpolate them before mapping into the shape.
     // ============================================================================
-    static __device__ __forceinline__ void get_spawned_pos_rounded_box_entangled(const ParticleSpawnParameters& params, float3& spawn_pos, int q, int n, bool& keepit) {
+    template <auto sample>
+    static __device__ __forceinline__ void sample_entangled(const ParticleSpawnParameters& params, float3& spawn_pos, int q, int n, bool& keepit) {
         for (int i = 0; i < (1000); i++) {
             unsigned int base = n / params.config.entangled_count + 777 * i + q;
             spawn_pos         = particle_hash(base);
             float3 spawn_pos_internal;
-            if (get_spawned_pos_rounded_box(params, spawn_pos_internal, spawn_pos)) {
-                keepit = true;
-                break;
-            }
-        }
-    }
-    static __device__ __forceinline__ void get_spawned_pos_capsule_entangled(const ParticleSpawnParameters& params, float3& spawn_pos, int q, int n, bool& keepit) {
-        for (int i = 0; i < (1000); i++) {
-            unsigned int base = n / params.config.entangled_count + 777 * i + q;
-            spawn_pos         = particle_hash(base);
-            float3 spawn_pos_internal;
-            if (get_spawned_pos_capsule(params, spawn_pos_internal, spawn_pos)) {
-                keepit = true;
-                break;
-            }
-        }
-    }
-    static __device__ __forceinline__ void get_spawned_pos_rounded_cylinder_entangled(const ParticleSpawnParameters& params, float3& spawn_pos, int q, int n, bool& keepit) {
-        for (int i = 0; i < (1000); i++) {
-            unsigned int base = n / params.config.entangled_count + 777 * i + q;
-            spawn_pos         = particle_hash(base);
-            float3 spawn_pos_internal;
-            if (get_spawned_pos_rounded_cylinder(params, spawn_pos_internal, spawn_pos)) {
-                keepit = true;
-                break;
-            }
-        }
-    }
-    static __device__ __forceinline__ void get_spawned_pos_cone_entangled(const ParticleSpawnParameters& params, float3& spawn_pos, int q, int n, bool& keepit) {
-        for (int i = 0; i < (1000); i++) {
-            unsigned int base = n / params.config.entangled_count + 777 * i + q;
-            spawn_pos         = particle_hash(base);
-            float3 spawn_pos_internal;
-            if (get_spawned_pos_cone(params, spawn_pos_internal, spawn_pos)) {
-                keepit = true;
-                break;
-            }
-        }
-    }
-    static __device__ __forceinline__ void get_spawned_pos_cone_rounded_entangled(const ParticleSpawnParameters& params, float3& spawn_pos, int q, int n, bool& keepit) {
-        for (int i = 0; i < (1000); i++) {
-            unsigned int base = n / params.config.entangled_count + 777 * i + q;
-            spawn_pos         = particle_hash(base);
-            float3 spawn_pos_internal;
-            if (get_spawned_pos_cone_rounded(params, spawn_pos_internal, spawn_pos)) {
+            if (sample(params, spawn_pos_internal, spawn_pos)) {
                 keepit = true;
                 break;
             }
@@ -438,6 +390,56 @@ namespace pyro {
         // Generate a local point from the selected distribution, then apply the two interpolated poses.
         // ============================================================================
         {
+            // ============================================================================
+            // Choose a Rejection-Based Spawn Sample
+            // Rounded box, capsule, rounded cylinder, cone, and rounded cone use the same pattern.
+            // Random mode rejects outside points, entangled mode splines accepted seeds, and clumped mode offsets an accepted center.
+            // For surface emission, project the sampled point onto the zero-distance surface.
+            // ============================================================================
+            auto spawn_shape = [&]<auto sample, auto project>() {
+                switch (params.config.emission_style) {
+                case 0:
+                    keepit = false;
+                    for (int i = 0; i < 1000; ++i) {
+                        int seed        = ((index_rand * 7129 + time_offset) * 7151 + i) * 7159 + 20000;
+                        clumped_random1 = particle_hash(seed);
+                        if (sample(params, spawn_pos, clumped_random1)) {
+                            keepit = true;
+                            break;
+                        }
+                    }
+                    break;
+                case 1:
+                    {
+                        float3 control[4];
+                        int n  = index_rand + 20000 + time_offset;
+                        keepit = false;
+                        for (int q = 0; q < 4; ++q) sample_entangled<sample>(params, control[q], q, n, keepit);
+                        float t         = float(n % params.config.entangled_count) / float(params.config.entangled_count);
+                        clumped_random1 = catmull_rom_spline(t, control[0], control[1], control[2], control[3]);
+                        sample(params, spawn_pos, clumped_random1);
+                        break;
+                    }
+                case 2:
+                    {
+                        keepit = false;
+                        for (int i = 0; i < 1000; ++i) {
+                            float3 center = particle_hash(index_rand / params.config.clumped_count + 20000 + time_offset * 9979 + i * 7787);
+                            if (sample(params, spawn_pos, center)) {
+                                keepit = true;
+                                break;
+                            }
+                        }
+                        float3 offset = particle_hash(index_rand % params.config.clumped_count + 30000 + time_offset * 9979);
+                        spawn_pos += particle_normalize(offset - to_float3(0.5f)) * params.config.clumped_size * 2;
+                        break;
+                    }
+                }
+                if (params.config.emission_surface) project(params, spawn_pos);
+                lspawn_pos     = qrot(spawn_pos, spawn_rotation_adj);
+                prev_spawn_pos = qrot(spawn_pos, spawn_previous_rotation_adj) + spawn_previous_position_adj;
+                spawn_pos      = lspawn_pos + spawn_position_adj;
+            };
             switch (params.config.emission_type) {
             case (9):
             case (0):
@@ -584,283 +586,11 @@ namespace pyro {
                     spawn_pos           = lspawn_pos + spawn_position_adj;
                 }
                 break;
-            case (10):
-
-                // ============================================================================
-                // Choose a Rejection-Based Spawn Sample
-                // Rounded box, capsule, rounded cylinder, cone, and rounded cone use the same pattern.
-                // Random mode rejects outside points, entangled mode splines accepted seeds, and clumped mode offsets an accepted center.
-                // For surface emission, project the sampled point onto the zero-distance surface.
-                // ============================================================================
-                do {
-                    switch (params.config.emission_style) {
-                    case (0):
-                        do {
-                            keepit = false;
-                            for (int i = 0; i < (1000); i++) {
-                                int rnd_seed    = ((index_rand * 7129 + time_offset) * 7151 + i) * 7159 + 20000;
-                                clumped_random1 = particle_hash(rnd_seed);
-                                if (get_spawned_pos_rounded_box(params, spawn_pos, clumped_random1)) {
-                                    keepit = true;
-                                    break;
-                                }
-                            }
-                        } while (false);
-                        break;
-                    case (1):
-                        do {
-                            float3 spawn_posa, spawn_posb, spawn_posc, spawn_posd;
-                            int n  = index_rand + 20000 + time_offset;
-                            keepit = false;
-                            get_spawned_pos_rounded_box_entangled(params, spawn_posa, 0, n, keepit);
-                            get_spawned_pos_rounded_box_entangled(params, spawn_posb, 1, n, keepit);
-                            get_spawned_pos_rounded_box_entangled(params, spawn_posc, 2, n, keepit);
-                            get_spawned_pos_rounded_box_entangled(params, spawn_posd, 3, n, keepit);
-                            float sub_pos   = float(n % params.config.entangled_count) / float(params.config.entangled_count);
-                            clumped_random1 = catmull_rom_spline(sub_pos, spawn_posa, spawn_posb, spawn_posc, spawn_posd);
-                            get_spawned_pos_rounded_box(params, spawn_pos, clumped_random1);
-                        } while (false);
-                        break;
-                    case (2):
-                        do {
-                            keepit = false;
-                            for (int i = 0; i < (1000); i++) {
-                                float3 rand_base = particle_hash(index_rand / params.config.entangled_count + 20000 + time_offset * 9979 + i * 7787);
-                                if (get_spawned_pos_rounded_box(params, spawn_pos, rand_base)) {
-                                    keepit = true;
-                                    break;
-                                }
-                            }
-                        } while (false);
-                        float3 sub_offset = particle_hash((index_rand % params.config.entangled_count) + 30000 + time_offset * 9979);
-                        sub_offset        = particle_normalize(sub_offset - to_float3(0.5f)) * params.config.clumped_size * 2;
-                        spawn_pos += sub_offset;
-                        break;
-                    }
-                    if (params.config.emission_surface) {
-                        spawn_on_surface_rounded_box(params, spawn_pos);
-                    }
-                    lspawn_pos     = qrot(spawn_pos, spawn_rotation_adj);
-                    prev_spawn_pos = qrot(spawn_pos, spawn_previous_rotation_adj) + spawn_previous_position_adj;
-                    spawn_pos      = lspawn_pos + spawn_position_adj;
-                } while (false);
-                break;
-            case (12):
-                do {
-                    switch (params.config.emission_style) {
-                    case (0):
-                        do {
-                            keepit = false;
-                            for (int i = 0; i < (1000); i++) {
-                                int rnd_seed    = ((index_rand * 7129 + time_offset) * 7151 + i) * 7159 + 20000;
-                                clumped_random1 = particle_hash(rnd_seed);
-                                if (get_spawned_pos_capsule(params, spawn_pos, clumped_random1)) {
-                                    keepit = true;
-                                    break;
-                                }
-                            }
-                        } while (false);
-                        break;
-                    case (1):
-                        do {
-                            float3 spawn_posa, spawn_posb, spawn_posc, spawn_posd;
-                            int n  = index_rand + 20000 + time_offset;
-                            keepit = false;
-                            get_spawned_pos_capsule_entangled(params, spawn_posa, 0, n, keepit);
-                            get_spawned_pos_capsule_entangled(params, spawn_posb, 1, n, keepit);
-                            get_spawned_pos_capsule_entangled(params, spawn_posc, 2, n, keepit);
-                            get_spawned_pos_capsule_entangled(params, spawn_posd, 3, n, keepit);
-                            float sub_pos   = float(n % params.config.entangled_count) / float(params.config.entangled_count);
-                            clumped_random1 = catmull_rom_spline(sub_pos, spawn_posa, spawn_posb, spawn_posc, spawn_posd);
-                            get_spawned_pos_capsule(params, spawn_pos, clumped_random1);
-                        } while (false);
-                        break;
-                    case (2):
-                        do {
-                            keepit = false;
-                            for (int i = 0; i < (1000); i++) {
-                                float3 rand_base = particle_hash(index_rand / params.config.entangled_count + 20000 + time_offset * 9979 + i * 7787);
-                                if (get_spawned_pos_capsule(params, spawn_pos, rand_base)) {
-                                    keepit = true;
-                                    break;
-                                }
-                            }
-                        } while (false);
-                        float3 sub_offset = particle_hash((index_rand % params.config.entangled_count) + 30000 + time_offset * 9979);
-                        sub_offset        = particle_normalize(sub_offset - to_float3(0.5f)) * params.config.clumped_size * 2;
-                        spawn_pos += sub_offset;
-                        break;
-                    }
-                    if (params.config.emission_surface) {
-                        spawn_on_surface_capsule(params, spawn_pos);
-                    }
-                    lspawn_pos     = qrot(spawn_pos, spawn_rotation_adj);
-                    prev_spawn_pos = qrot(spawn_pos, spawn_previous_rotation_adj) + spawn_previous_position_adj;
-                    spawn_pos      = lspawn_pos + spawn_position_adj;
-                } while (false);
-                break;
-            case (13):
-                do {
-                    switch (params.config.emission_style) {
-                    case (0):
-                        do {
-                            keepit = false;
-                            for (int i = 0; i < (1000); i++) {
-                                int rnd_seed    = ((index_rand * 7129 + time_offset) * 7151 + i) * 7159 + 20000;
-                                clumped_random1 = particle_hash(rnd_seed);
-                                if (get_spawned_pos_rounded_cylinder(params, spawn_pos, clumped_random1)) {
-                                    keepit = true;
-                                    break;
-                                }
-                            }
-                        } while (false);
-                        break;
-                    case (1):
-                        do {
-                            float3 spawn_posa, spawn_posb, spawn_posc, spawn_posd;
-                            int n  = index_rand + 20000 + time_offset;
-                            keepit = false;
-                            get_spawned_pos_rounded_cylinder_entangled(params, spawn_posa, 0, n, keepit);
-                            get_spawned_pos_rounded_cylinder_entangled(params, spawn_posb, 1, n, keepit);
-                            get_spawned_pos_rounded_cylinder_entangled(params, spawn_posc, 2, n, keepit);
-                            get_spawned_pos_rounded_cylinder_entangled(params, spawn_posd, 3, n, keepit);
-                            float sub_pos   = float(n % params.config.entangled_count) / float(params.config.entangled_count);
-                            clumped_random1 = catmull_rom_spline(sub_pos, spawn_posa, spawn_posb, spawn_posc, spawn_posd);
-                            get_spawned_pos_rounded_cylinder(params, spawn_pos, clumped_random1);
-                        } while (false);
-                        break;
-                    case (2):
-                        do {
-                            keepit = false;
-                            for (int i = 0; i < (1000); i++) {
-                                float3 rand_base = particle_hash(index_rand / params.config.entangled_count + 20000 + time_offset * 9979 + i * 7787);
-                                if (get_spawned_pos_rounded_cylinder(params, spawn_pos, rand_base)) {
-                                    keepit = true;
-                                    break;
-                                }
-                            }
-                        } while (false);
-                        float3 sub_offset = particle_hash((index_rand % params.config.entangled_count) + 30000 + time_offset * 9979);
-                        sub_offset        = particle_normalize(sub_offset - to_float3(0.5f)) * params.config.clumped_size * 2;
-                        spawn_pos += sub_offset;
-                        break;
-                    }
-                    if (params.config.emission_surface) {
-                        spawn_on_surface_rounded_cylinder(params, spawn_pos);
-                    }
-                    lspawn_pos     = qrot(spawn_pos, spawn_rotation_adj);
-                    prev_spawn_pos = qrot(spawn_pos, spawn_previous_rotation_adj) + spawn_previous_position_adj;
-                    spawn_pos      = lspawn_pos + spawn_position_adj;
-                } while (false);
-                break;
-            case (14):
-                do {
-                    switch (params.config.emission_style) {
-                    case (0):
-                        do {
-                            keepit = false;
-                            for (int i = 0; i < (1000); i++) {
-                                int rnd_seed    = ((index_rand * 7129 + time_offset) * 7151 + i) * 7159 + 20000;
-                                clumped_random1 = particle_hash(rnd_seed);
-                                if (get_spawned_pos_cone(params, spawn_pos, clumped_random1)) {
-                                    keepit = true;
-                                    break;
-                                }
-                            }
-                        } while (false);
-                        break;
-                    case (1):
-                        do {
-                            float3 spawn_posa, spawn_posb, spawn_posc, spawn_posd;
-                            int n  = index_rand + 20000 + time_offset;
-                            keepit = false;
-                            get_spawned_pos_cone_entangled(params, spawn_posa, 0, n, keepit);
-                            get_spawned_pos_cone_entangled(params, spawn_posb, 1, n, keepit);
-                            get_spawned_pos_cone_entangled(params, spawn_posc, 2, n, keepit);
-                            get_spawned_pos_cone_entangled(params, spawn_posd, 3, n, keepit);
-                            float sub_pos   = float(n % params.config.entangled_count) / float(params.config.entangled_count);
-                            clumped_random1 = catmull_rom_spline(sub_pos, spawn_posa, spawn_posb, spawn_posc, spawn_posd);
-                            get_spawned_pos_cone(params, spawn_pos, clumped_random1);
-                        } while (false);
-                        break;
-                    case (2):
-                        do {
-                            keepit = false;
-                            for (int i = 0; i < (1000); i++) {
-                                float3 rand_base = particle_hash(index_rand / params.config.entangled_count + 20000 + time_offset * 9979 + i * 7787);
-                                if (get_spawned_pos_cone(params, spawn_pos, rand_base)) {
-                                    keepit = true;
-                                    break;
-                                }
-                            }
-                        } while (false);
-                        float3 sub_offset = particle_hash((index_rand % params.config.entangled_count) + 30000 + time_offset * 9979);
-                        sub_offset        = particle_normalize(sub_offset - to_float3(0.5f)) * params.config.clumped_size * 2;
-                        spawn_pos += sub_offset;
-                        break;
-                    }
-                    if (params.config.emission_surface) {
-                        spawn_on_surface_cone(params, spawn_pos);
-                    }
-                    lspawn_pos     = qrot(spawn_pos, spawn_rotation_adj);
-                    prev_spawn_pos = qrot(spawn_pos, spawn_previous_rotation_adj) + spawn_previous_position_adj;
-                    spawn_pos      = lspawn_pos + spawn_position_adj;
-                } while (false);
-                break;
-            case (15):
-                do {
-                    switch (params.config.emission_style) {
-                    case (0):
-                        do {
-                            keepit = false;
-                            for (int i = 0; i < (1000); i++) {
-                                int rnd_seed    = ((index_rand * 7129 + time_offset) * 7151 + i) * 7159 + 20000;
-                                clumped_random1 = particle_hash(rnd_seed);
-                                if (get_spawned_pos_cone_rounded(params, spawn_pos, clumped_random1)) {
-                                    keepit = true;
-                                    break;
-                                }
-                            }
-                        } while (false);
-                        break;
-                    case (1):
-                        do {
-                            float3 spawn_posa, spawn_posb, spawn_posc, spawn_posd;
-                            int n  = index_rand + 20000 + time_offset;
-                            keepit = false;
-                            get_spawned_pos_cone_rounded_entangled(params, spawn_posa, 0, n, keepit);
-                            get_spawned_pos_cone_rounded_entangled(params, spawn_posb, 1, n, keepit);
-                            get_spawned_pos_cone_rounded_entangled(params, spawn_posc, 2, n, keepit);
-                            get_spawned_pos_cone_rounded_entangled(params, spawn_posd, 3, n, keepit);
-                            float sub_pos   = float(n % params.config.entangled_count) / float(params.config.entangled_count);
-                            clumped_random1 = catmull_rom_spline(sub_pos, spawn_posa, spawn_posb, spawn_posc, spawn_posd);
-                            get_spawned_pos_cone_rounded(params, spawn_pos, clumped_random1);
-                        } while (false);
-                        break;
-                    case (2):
-                        do {
-                            keepit = false;
-                            for (int i = 0; i < (1000); i++) {
-                                float3 rand_base = particle_hash(index_rand / params.config.entangled_count + 20000 + time_offset * 9979 + i * 7787);
-                                if (get_spawned_pos_cone_rounded(params, spawn_pos, rand_base)) {
-                                    keepit = true;
-                                    break;
-                                }
-                            }
-                        } while (false);
-                        float3 sub_offset = particle_hash((index_rand % params.config.entangled_count) + 30000 + time_offset * 9979);
-                        sub_offset        = particle_normalize(sub_offset - to_float3(0.5f)) * params.config.clumped_size * 2;
-                        spawn_pos += sub_offset;
-                        break;
-                    }
-                    if (params.config.emission_surface) {
-                        spawn_on_surface_cone_rounded(params, spawn_pos);
-                    }
-                    lspawn_pos     = qrot(spawn_pos, spawn_rotation_adj);
-                    prev_spawn_pos = qrot(spawn_pos, spawn_previous_rotation_adj) + spawn_previous_position_adj;
-                    spawn_pos      = lspawn_pos + spawn_position_adj;
-                } while (false);
-                break;
+            case 10: spawn_shape.template operator()<get_spawned_pos_rounded_box, spawn_on_surface_rounded_box>(); break;
+            case 12: spawn_shape.template operator()<get_spawned_pos_capsule, spawn_on_surface_capsule>(); break;
+            case 13: spawn_shape.template operator()<get_spawned_pos_rounded_cylinder, spawn_on_surface_rounded_cylinder>(); break;
+            case 14: spawn_shape.template operator()<get_spawned_pos_cone, spawn_on_surface_cone>(); break;
+            case 15: spawn_shape.template operator()<get_spawned_pos_cone_rounded, spawn_on_surface_cone_rounded>(); break;
             }
 
             // ============================================================================
@@ -1061,7 +791,7 @@ namespace pyro {
                 break;
             }
             if (params.config.particles_initial_color_type != (0)) {
-                init_color = (((params.gradient_flags & (1u << (7u + params.config.emitter_index))) != 0) ? tex1DLayered<float4>(params.gradients, ramp_index, 7 + params.config.emitter_index) : params.config.particles_initial_color);
+                init_color = params.config.gradient_row >= 0 ? tex1DLayered<float4>(params.gradients, ramp_index, params.config.gradient_row) : params.config.particles_initial_color;
             }
             pt.color_xy = pack_half(swizzle<0, 1>(to_float4(swizzle<0, 1, 2>(init_color), init_color.w * params.config.particles_alpha)));
             pt.color_zw = pack_half(swizzle<2, 3>(to_float4(swizzle<0, 1, 2>(init_color), init_color.w * params.config.particles_alpha)));
@@ -1082,8 +812,6 @@ namespace pyro {
         pt.packed_bounciness_sliding = (pt.packed_bounciness_sliding & 0x00FFFFFF) | (int(clamp(sliding_tmp, 0.0f, 1.0f) * 255.0f) << 24);
         pt.size_timeoffset           = pack_half(make_float2(unpack_half(pt.size_timeoffset).x, relative_pos));
         pt.occlusion_displaysize     = pack_half(make_float2(params.config.particles_occlusion, unpack_half(pt.occlusion_displaysize).y));
-        pt.display_color_xy          = pack_half(swizzle<0, 1>(to_float4(0.0f)));
-        pt.display_color_zw          = pack_half(swizzle<2, 3>(to_float4(0.0f)));
         for (int i = 0; i < params.config.part_trail_group; i++) {
             unsigned int new_id         = 1 + atomicAdd(params.counter, 1u);
             pt.id                       = new_id;
@@ -1202,7 +930,7 @@ namespace pyro {
                     if ((e.collider_active > 0.0f) && ((e.flags & ((1 << 5))) != 0)) {
                         float repulse_distance = emitter_data.part_colliders_repulsion_distance;
                         if (distance_in_unit + repulse_distance > 0) {
-                            float3 collider_vel = (collider_velocity(params, findex + 0.5f, collider_id, closest) + extra_speed) * e.velocity_transfer_particle;
+                            float3 collider_vel = (collider_velocity(params, findex + 0.5f, closest) + extra_speed) * e.velocity_transfer_particle;
                             float3 normal       = collider_gradient<2>(params, findex + 0.5f, collider_id);
                             float3 target_position;
                             float3 target_velocity;
@@ -1595,7 +1323,7 @@ namespace pyro {
         for (float i = 0.f; i < 1.f; i += ratio) {
             float3 coord    = (mix(particle.position, particle.previous_position, i) - params.minimum) / (params.maximum - params.minimum);
             float3 relative = abs(coord - .5f);
-            if (relative.x >= .5f && relative.y >= .5f && relative.z >= .5f) continue;
+            if (relative.x > .5f || relative.y > .5f || relative.z > .5f) continue;
             float3 pixel            = clamp(coord, to_float3(0.f), to_float3(1.f)) * to_float3(params.size - 1);
             int3 cell               = make_int3(__float2int_rn(pixel.x), __float2int_rn(pixel.y), __float2int_rn(pixel.z));
             unsigned int coordinate = cell.x + params.size.x * (cell.y + params.size.y * cell.z);
@@ -1840,7 +1568,6 @@ namespace pyro {
                 params.velocity                            = grid.next.velocity;
                 params.curves                              = scene.curves.field;
                 params.gradients                           = gradients.linear;
-                params.gradient_flags                      = gradient_flags;
                 spawn_particles(params, stream);
                 first = params.config.new_particles_emission_end;
             }

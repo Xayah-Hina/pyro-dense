@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 import math;
@@ -17,40 +17,35 @@ cbuffer NativeParameters : register(b30, space0) {
     uint use_orthographic : packoffset(c4.w);
     float orthographic_width : packoffset(c5);
     float scattering_intensity_ground : packoffset(c5.y);
-    float3 precomputed_light_dir : packoffset(c6);
-    uint use_precomputed_light_dir : packoffset(c6.w);
-    int frame_oddness : packoffset(c7);
-    int2 pixel_offset : packoffset(c7.z);
-    int light_mode : packoffset(c8);
-    float3 light_position : packoffset(c9);
-    float3 light_dir : packoffset(c10);
-    float3 light_color : packoffset(c11);
-    float light_cone_ramp : packoffset(c11.w);
-    float light_bulb_size : packoffset(c12);
-    float light_inherit_sun : packoffset(c12.y);
-    float opening_angle : packoffset(c12.z);
-    float opening_angle_pen : packoffset(c12.w);
-    float3 ambient_color : packoffset(c13);
-    float ambient_inherit_sky : packoffset(c13.w);
-    float3 ground_grid_color : packoffset(c14);
-    float3 ground_primary : packoffset(c15);
-    float3 ground_secondary : packoffset(c16);
-    float3 ground_major_grid : packoffset(c17);
-    float3 ground_minor_grid : packoffset(c18);
-    float3 ground_axis_x : packoffset(c19);
-    float3 ground_axis_y : packoffset(c20);
-    float ground_axis_thickness : packoffset(c20.w);
-    float ground_major_thickness : packoffset(c21);
-    float ground_minor_thickness : packoffset(c21.y);
-    float ground_grid_smoothing : packoffset(c21.z);
-    float ground_distance : packoffset(c21.w);
-    float ground_scale : packoffset(c22);
-    float ground_shadow : packoffset(c22.y);
-    int ground_style : packoffset(c22.z);
-    float3 light_counter_offset : packoffset(c23);
-    float ground_lit_radius : packoffset(c23.w);
-    uint unlit : packoffset(c24);
-    int shadow_pass : packoffset(c24.y);
+    int frame_oddness : packoffset(c5.z);
+    int2 pixel_offset : packoffset(c6);
+    int light_mode : packoffset(c6.z);
+    float3 light_position : packoffset(c7);
+    float3 light_dir : packoffset(c8);
+    float3 light_color : packoffset(c9);
+    float light_cone_ramp : packoffset(c9.w);
+    float light_bulb_size : packoffset(c10);
+    float light_inherit_sun : packoffset(c10.y);
+    float opening_angle : packoffset(c10.z);
+    float opening_angle_pen : packoffset(c10.w);
+    float3 ambient_color : packoffset(c11);
+    float ambient_inherit_sky : packoffset(c11.w);
+    float3 ground_grid_color : packoffset(c12);
+    float3 ground_primary : packoffset(c13);
+    float3 ground_secondary : packoffset(c14);
+    float3 ground_major_grid : packoffset(c15);
+    float3 ground_minor_grid : packoffset(c16);
+    float3 ground_axis_x : packoffset(c17);
+    float3 ground_axis_y : packoffset(c18);
+    float ground_axis_thickness : packoffset(c18.w);
+    float ground_major_thickness : packoffset(c19);
+    float ground_minor_thickness : packoffset(c19.y);
+    float ground_grid_smoothing : packoffset(c19.z);
+    float ground_distance : packoffset(c19.w);
+    float ground_scale : packoffset(c20);
+    float ground_shadow : packoffset(c20.y);
+    int ground_style : packoffset(c20.z);
+    float ground_lit_radius : packoffset(c20.w);
 }
 [[vk::binding(0, 0)]]
 Texture3D<float4> voxel_sampler : register(t0, space0);
@@ -85,14 +80,6 @@ uint2 image_size(RWTexture2D<float4> tex, out uint param) {
     param = 0u;
     return ret;
 }
-float3 camera_direction(float2 normalized_device_coordinate) {
-    if (use_orthographic != 0u) return cam_f;
-    return normalize_native((cam_f + (cam_r * normalized_device_coordinate.x)) + (cam_u * normalized_device_coordinate.y));
-}
-float3 camera_position(float2 normalized_device_coordinate) {
-    if (use_orthographic == 0u) return cam_pos;
-    return (cam_pos + ((cam_r * normalized_device_coordinate.x) * orthographic_width)) + ((cam_u * normalized_device_coordinate.y) * orthographic_width);
-}
 float2 box_intersection(float3 ro, float3 rd, float3 rad) {
     float3 m       = 1.0f.xxx / rd;
     float3 n       = m * ro;
@@ -106,177 +93,6 @@ float2 box_intersection(float3 ro, float3 rd, float3 rad) {
     float t_near   = max(max(t1.x, t1.y), t1.z);
     float t_far    = min(min(t2.x, t2.y), t2.z);
     return float2(t_near, t_far);
-}
-float bayer(uint2 x) {
-    uint2 xy = uint2(x.x ^ x.y, x.y);
-    xy       = (xy | (xy << uint2(12u, 12u))) & uint2(61680u, 61680u);
-    xy       = (xy | (xy >> uint2(6u, 6u))) & uint2(13107u, 13107u);
-    xy       = (xy | (xy << uint2(3u, 3u))) & uint2(43690u, 43690u);
-    return float((xy.y >> 1u) | xy.x) * 1.52588e-05f;
-}
-float3 get_offset_dither(uint2 dispatch_pixel, float3 dir) {
-    if (raymarch_dithering != 0u) {
-        float bayer_value;
-        if (checkerboard_rendering != 0u) {
-            uint2 param = uint2(dispatch_pixel.y % 4u, (2u * (dispatch_pixel.x % 2u)) + (dispatch_pixel.y % 2u));
-            bayer_value = bayer(param);
-        } else {
-            uint2 param_1 = uint2(dispatch_pixel.y % 4u, dispatch_pixel.x % 4u);
-            bayer_value   = bayer(param_1);
-        }
-        return (dir * (bayer_value - 0.5f)) * raymarch_dithering_intensity;
-    }
-    return 0.0f.xxx;
-}
-float get_lighting_shadow(uint2 dispatch_pixel, float3 pos1, float3 dir, float max_distance) {
-    float3 pos                 = pos1 + light_counter_offset;
-    float ndot_l               = clamp(dot_native(dir, float3(0.0f, 0.0f, 1.0f)), 0.0f, 1.0f);
-    int3 size                  = int3(volume_size * scaling);
-    float3 param               = pos;
-    float3 param_1             = dir;
-    float3 param_2             = (float3(size) + 1.0f.xxx) / 2.0f.xxx;
-    float2 intersect           = box_intersection(param, param_1, param_2);
-    float distance_attenuation = 1.0f;
-    float distance_to_light    = length_native(pos - (light_position - float3(int3((volume_size * scaling) * 0.5f))));
-    if (light_mode == 0) {
-        distance_to_light = 1e+09f;
-    } else {
-        distance_to_light         = max(0.0f, max_distance - light_bulb_size);
-        float light_source_radius = light_bulb_size;
-        float sum_sq              = (distance_to_light * distance_to_light) + (light_source_radius * light_source_radius);
-        distance_attenuation      = 20000.0f / (sum_sq + (distance_to_light * sqrt(sum_sq)));
-    }
-    bool _1146 = intersect.x > intersect.y;
-    bool _1153;
-    if (!_1146) {
-        _1153 = intersect.y < 0.0f;
-    } else {
-        _1153 = _1146;
-    }
-    bool _1159;
-    if (_1153) {
-        _1159 = light_mode == 0;
-    } else {
-        _1159 = _1153;
-    }
-    if (_1159) return 1.0f;
-    float lighting = 0.0f;
-    if (light_mode == 0) {
-        lighting = ndot_l * distance_attenuation;
-    } else if (light_mode == 1) {
-        lighting = distance_attenuation;
-    } else {
-        float angle     = dot_native(light_dir, dir);
-        float intensity = clamp((angle - opening_angle) / (opening_angle_pen - opening_angle), 0.0f, 1.0f);
-        lighting        = (ndot_l * distance_attenuation) * pow(intensity, light_cone_ramp);
-    }
-    float attenuation = 1.0f;
-    if (distance_to_light > intersect.x) {
-        float3 param_3      = 1.0f.xxx;
-        float3 off_dith     = get_offset_dither(dispatch_pixel, param_3);
-        float3 entry_point  = pos + (dir * intersect.x);
-        float scan_distance = intersect.y - intersect.x;
-        entry_point += ((float3(size) + 1.0f.xxx) / 2.0f.xxx);
-        float stepped_distance   = 0.0f + (off_dith.x * 2.0f);
-        float3 step_dir          = dir * 1.0f;
-        float3 curpos            = entry_point;
-        float integrated_density = 0.0f;
-        float old_sample         = 0.0f;
-        float3 inv_size          = 1.0f.xxx / float3(size);
-        float step_length        = length_native(step_dir);
-        if (light_mode != 0) {
-            scan_distance = min(scan_distance, length_native(entry_point - light_position));
-        }
-        while (stepped_distance < (scan_distance - 64.0f)) {
-            curpos += step_dir;
-            stepped_distance += step_length;
-            float3 loc_intensity = (float3(size) * 0.5f) - abs(curpos - (float3(size) * 0.5f));
-            float3 uvw           = (curpos + 0.5f.xxx) * inv_size;
-            float4 all_samples   = mip1_sampler.SampleLevel(_mip1_sampler_sampler, uvw, 0.0f);
-            float new_sample     = all_samples.x;
-            new_sample *= step_length;
-            new_sample *= smoothstep(0.0f, 8.0f, min(min(loc_intensity.x, loc_intensity.y), loc_intensity.z));
-            integrated_density += ((old_sample + new_sample) / 2.0f);
-            old_sample = new_sample;
-        }
-        attenuation = exp(((-integrated_density) * ground_shadow) * lighting);
-    }
-    if (light_mode != 0) {
-        attenuation *= smoothstep(0.0f, 5.0f, light_position.z);
-    }
-    return attenuation;
-}
-float4 get_shadow(uint2 dispatch_pixel, float2 ndc, float3 ray_position, float3 ray_direction, float2 invdim, float3 background_color, bool black) {
-    if (ray_direction.z >= 0.0f) return 0.0f.xxxx;
-    float ray_dist = ((((-volume_size.z) * scaling) * 0.5f) - ground_distance) - ray_position.z;
-    float t        = ray_dist / ray_direction.z;
-    bool _1421     = t <= 0.0f;
-    bool _1428;
-    if (_1421) {
-        _1428 = (use_orthographic == 0u);
-    } else {
-        _1428 = _1421;
-    }
-    if (_1428) return 0.0f.xxxx;
-    float3 background_color0 = background_color;
-    float3 position          = ray_position + (ray_direction * t);
-    float2 uv                = position.xy;
-    float2 p_r;
-    float2 p_u;
-    if (use_orthographic != 0u) {
-        float2 param          = ndc + float2(2.0f * invdim.x, 0.0f);
-        float3 ray_position_r = camera_position(param);
-        float2 param_1        = ndc + float2(0.0f, 2.0f * invdim.y);
-        float3 ray_position_u = camera_position(param_1);
-        float ray_dist_r      = ((((-volume_size.z) * scaling) * 0.5f) - ground_distance) - ray_position_r.z;
-        float ray_dist_u      = ((((-volume_size.z) * scaling) * 0.5f) - ground_distance) - ray_position_u.z;
-        float t_r             = ray_dist_r / ray_direction.z;
-        float t_u             = ray_dist_u / ray_direction.z;
-        p_r                   = (ray_position_r + (ray_direction * t_r)).xy;
-        p_u                   = (ray_position_u + (ray_direction * t_u)).xy;
-    } else {
-        float2 param_2         = ndc + float2(2.0f * invdim.x, 0.0f);
-        float3 ray_direction_r = camera_direction(param_2);
-        float2 param_3         = ndc + float2(0.0f, 2.0f * invdim.y);
-        float3 ray_direction_u = camera_direction(param_3);
-        float t_r_1            = ray_dist / ray_direction_r.z;
-        float t_u_1            = ray_dist / ray_direction_u.z;
-        p_r                    = (ray_position + (ray_direction_r * t_r_1)).xy;
-        p_u                    = (ray_position + (ray_direction_u * t_u_1)).xy;
-    }
-    float3 light_intensity = 0.0f.xxx;
-    if (light_mode == 0) {
-        float3 l_dir = light_dir;
-        if (use_precomputed_light_dir != 0u) {
-            l_dir = precomputed_light_dir;
-        }
-        float3 param_4  = position;
-        float3 param_5  = l_dir;
-        float param_6   = 10000.0f;
-        light_intensity = get_lighting_shadow(dispatch_pixel, param_4, param_5, param_6).xxx;
-    } else if (light_mode == 1) {
-        float3 l_dir_1 = (light_position - float3(int3((volume_size * scaling) * 0.5f))) - position;
-        float len      = length_native(l_dir_1);
-        l_dir_1 /= (len + 0.00100000005f).xxx;
-        float3 param_7  = position;
-        float3 param_8  = l_dir_1;
-        float param_9   = len;
-        light_intensity = get_lighting_shadow(dispatch_pixel, param_7, param_8, param_9).xxx;
-    } else if (light_mode == 2) {
-        float3 l_dir_2 = (light_position - float3(int3((volume_size * scaling) * 0.5f))) - position;
-        float len_1    = length_native(l_dir_2);
-        l_dir_2 /= (len_1 + 0.00100000005f).xxx;
-        float3 param_10 = position;
-        float3 param_11 = l_dir_2;
-        float param_12  = len_1;
-        light_intensity = get_lighting_shadow(dispatch_pixel, param_10, param_11, param_12).xxx;
-    } else {
-        light_intensity = 1.0f.xxx;
-    }
-    if (light_mode == 99) {
-        background_color0 = 0.0f.xxx;
-    }
-    return float4(background_color0 + max(0.0f.xxx, 1.0f.xxx - light_intensity), 1.0f);
 }
 float2 tri(float2 x) {
     float2 h = frac(x * 0.5f) - 0.5f.xx;
@@ -308,41 +124,8 @@ float noise_fbm_in3_d_out1_d(inout float3 p) {
     float3 param_3 = p * 8.0f;
     return dot_native(float4(noise_in3_d_out1_d(param), noise_in3_d_out1_d(param_1), noise_in3_d_out1_d(param_2), noise_in3_d_out1_d(param_3)), float4(0.5f, 0.25f, 0.125f, 0.0599999987f));
 }
-float4 sample_tricubic(Texture3D<float4> tex, SamplerState _tex_sampler, float3 tex_coord, float3 texture_resolution) {
-    float3 inv_pic_size       = 1.0f.xxx / texture_resolution;
-    float3 extended_tex_coord = tex_coord * texture_resolution;
-    float3 coord_grid         = extended_tex_coord - 0.5f.xxx;
-    float3 index              = floor(coord_grid);
-    float3 fraction           = coord_grid - index;
-    float3 one_frac           = 1.0f.xxx - fraction;
-    float3 one_frac2          = one_frac * one_frac;
-    float3 fraction2          = fraction * fraction;
-    float3 w0                 = (one_frac2 * 0.166666672f) * one_frac;
-    float3 w1                 = 0.666666687f.xxx - ((fraction2 * 0.5f) * (2.0f.xxx - fraction));
-    float3 w2                 = 0.666666687f.xxx - ((one_frac2 * 0.5f) * (2.0f.xxx - one_frac));
-    float3 w3                 = (fraction2 * 0.166666672f) * fraction;
-    float3 g0                 = w0 + w1;
-    float3 g1                 = w2 + w3;
-    float3 h0                 = ((w1 / g0) - 0.5f.xxx) + index;
-    float3 h1                 = ((w3 / g1) + 1.5f.xxx) + index;
-    float4 tex000             = tex.SampleLevel(_tex_sampler, h0 * inv_pic_size, 0.0f);
-    float4 tex111             = tex.SampleLevel(_tex_sampler, h1 * inv_pic_size, 0.0f);
-    float4 tex100             = tex.SampleLevel(_tex_sampler, ((h1 * float3(1.0f, 0.0f, 0.0f)) + (h0 * float3(0.0f, 1.0f, 1.0f))) * inv_pic_size, 0.0f);
-    float4 tex011             = tex.SampleLevel(_tex_sampler, ((h0 * float3(1.0f, 0.0f, 0.0f)) + (h1 * float3(0.0f, 1.0f, 1.0f))) * inv_pic_size, 0.0f);
-    float4 tex010             = tex.SampleLevel(_tex_sampler, ((h0 * float3(1.0f, 0.0f, 1.0f)) + (h1 * float3(0.0f, 1.0f, 0.0f))) * inv_pic_size, 0.0f);
-    float4 tex101             = tex.SampleLevel(_tex_sampler, ((h1 * float3(1.0f, 0.0f, 1.0f)) + (h0 * float3(0.0f, 1.0f, 0.0f))) * inv_pic_size, 0.0f);
-    float4 tex110             = tex.SampleLevel(_tex_sampler, ((h1 * float3(1.0f, 1.0f, 0.0f)) + (h0 * float3(0.0f, 0.0f, 1.0f))) * inv_pic_size, 0.0f);
-    float4 tex001             = tex.SampleLevel(_tex_sampler, ((h0 * float3(1.0f, 1.0f, 0.0f)) + (h1 * float3(0.0f, 0.0f, 1.0f))) * inv_pic_size, 0.0f);
-    tex000                    = lerp(tex010, tex000, g0.y.xxxx);
-    tex100                    = lerp(tex110, tex100, g0.y.xxxx);
-    tex001                    = lerp(tex011, tex001, g0.y.xxxx);
-    tex101                    = lerp(tex111, tex101, g0.y.xxxx);
-    tex000                    = lerp(tex100, tex000, g0.x.xxxx);
-    tex001                    = lerp(tex101, tex001, g0.x.xxxx);
-    return lerp(tex001, tex000, g0.z.xxxx);
-}
 float3 get_emissive_background(float3 pos1) {
-    float3 pos         = pos1 + light_counter_offset;
+    float3 pos         = pos1;
     int3 size          = int3(volume_size * scaling);
     float3 entry_point = pos;
     entry_point += ((float3(size) + 0.0f.xxx) / 2.0f.xxx);
@@ -358,7 +141,7 @@ float3 get_emissive_background(float3 pos1) {
     return emissive * dist;
 }
 float4 get_lighting_background(uint2 dispatch_pixel, float3 pos1, float3 dir, float max_distance) {
-    float3 pos                 = pos1 + light_counter_offset;
+    float3 pos                 = pos1;
     float ndot_l               = clamp(dot_native(dir, float3(0.0f, 0.0f, 1.0f)), 0.0f, 1.0f);
     int3 size                  = int3(volume_size * scaling);
     float3 param               = pos;
@@ -392,7 +175,7 @@ float4 get_lighting_background(uint2 dispatch_pixel, float3 pos1, float3 dir, fl
     float attenuation = 1.0f;
     if (distance_to_light > intersect.x) {
         float3 param_3      = 1.0f.xxx;
-        float3 off_dith     = get_offset_dither(dispatch_pixel, param_3);
+        float3 off_dith     = get_offset_dither(dispatch_pixel, param_3, raymarch_dithering, checkerboard_rendering, raymarch_dithering_intensity);
         float3 entry_point  = pos + (dir * intersect.x);
         float scan_distance = intersect.y - intersect.x;
         entry_point += ((float3(size) + 1.0f.xxx) / 2.0f.xxx);
@@ -453,9 +236,9 @@ float4 get_background(uint2 dispatch_pixel, float2 ndc, float3 ray_position, flo
     float2 p_u;
     if (use_orthographic != 0u) {
         float2 param          = ndc + float2(2.0f * invdim.x, 0.0f);
-        float3 ray_position_r = camera_position(param);
+        float3 ray_position_r = camera_position(param, use_orthographic, cam_pos, cam_r, cam_u, orthographic_width);
         float2 param_1        = ndc + float2(0.0f, 2.0f * invdim.y);
-        float3 ray_position_u = camera_position(param_1);
+        float3 ray_position_u = camera_position(param_1, use_orthographic, cam_pos, cam_r, cam_u, orthographic_width);
         float ray_dist_r      = ((((-volume_size.z) * scaling) * 0.5f) - ground_distance) - ray_position_r.z;
         float ray_dist_u      = ((((-volume_size.z) * scaling) * 0.5f) - ground_distance) - ray_position_u.z;
         float t_r             = ray_dist_r / ray_direction.z;
@@ -464,9 +247,9 @@ float4 get_background(uint2 dispatch_pixel, float2 ndc, float3 ray_position, flo
         p_u                   = (ray_position_u + (ray_direction * t_u)).xy;
     } else {
         float2 param_2         = ndc + float2(2.0f * invdim.x, 0.0f);
-        float3 ray_direction_r = camera_direction(param_2);
+        float3 ray_direction_r = camera_direction(param_2, use_orthographic, cam_f, cam_r, cam_u);
         float2 param_3         = ndc + float2(0.0f, 2.0f * invdim.y);
-        float3 ray_direction_u = camera_direction(param_3);
+        float3 ray_direction_u = camera_direction(param_3, use_orthographic, cam_f, cam_r, cam_u);
         float t_r_1            = ray_dist / ray_direction_r.z;
         float t_u_1            = ray_dist / ray_direction_u.z;
         p_r                    = (ray_position + (ray_direction_r * t_r_1)).xy;
@@ -525,19 +308,13 @@ float4 get_background(uint2 dispatch_pixel, float2 ndc, float3 ray_position, flo
     } else {
         return 0.0f.xxxx;
     }
-    if (shadow_pass == 2) {
-        ground_color = 1.0f.xxx;
-    }
+
     float3 light_intensity = 0.0f.xxx;
     if (light_mode == 99) {
-        if (unlit == 0u) {
+        {
             float3 _2217;
-            if (shadow_pass == 2) {
-                _2217 = 0.0f.xxx;
-            } else {
-                float3 param_8 = position;
-                _2217          = get_emissive_background(param_8);
-            }
+            float3 param_8 = position;
+            _2217          = get_emissive_background(param_8);
             light_intensity = _2217;
         }
         background_color = 0.0f.xxx;
@@ -547,9 +324,7 @@ float4 get_background(uint2 dispatch_pixel, float2 ndc, float3 ray_position, flo
     } else if (light_mode == 0) {
         float3 final_light_color = max(0.0f.xxx, lerp(1.0f.xxx, sky_palette.Load(int3(int2(0, 0), 0)).xyz, light_inherit_sun.xxx)) * light_color;
         float3 l_dir             = light_dir;
-        if (use_precomputed_light_dir != 0u) {
-            l_dir = precomputed_light_dir;
-        }
+
         float3 param_9  = position;
         float3 param_10 = l_dir;
         float param_11  = 10000.0f;
@@ -577,22 +352,6 @@ float4 get_background(uint2 dispatch_pixel, float2 ndc, float3 ray_position, flo
     ground_color *= smoothstep(ground_lit_radius, 0.0f, distance_to_center);
     return float4(background_color + max(0.0f.xxx, ground_color * light_intensity), 1.0f);
 }
-float3 get_emissive_background_scattering(float2 ndc, float3 ray_position, float3 ray_direction, float2 invdim) {
-    if (ray_direction.z >= 0.0f) return 0.0f.xxx;
-    float ray_dist = ((((-volume_size.z) * scaling) * 0.5f) - ground_distance) - ray_position.z;
-    float t        = ray_dist / ray_direction.z;
-    bool _1701     = t <= 0.0f;
-    bool _1708;
-    if (_1701) {
-        _1708 = (use_orthographic == 0u);
-    } else {
-        _1708 = _1701;
-    }
-    if (_1708) return 0.0f.xxx;
-    float3 position = ray_position + (ray_direction * t);
-    float3 param    = position;
-    return get_emissive_background(param);
-}
 [numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     uint _112_dummy_parameter;
     volume_size = float3(int3(texture_size(voxel_sampler, uint(0), _112_dummy_parameter)));
@@ -609,44 +368,10 @@ float3 get_emissive_background_scattering(float2 ndc, float3 ray_position, float
     float4 color         = background_sampler.Load(int3(index, 0));
     float2 uv            = (float2(index) + 0.5f.xx) * invdim;
     float2 ndc           = (uv * 2.0f) - 1.0f.xx;
-    float2 param         = ndc;
-    float3 ray_direction = camera_direction(param);
-    float2 param_1       = ndc;
-    float3 ray_position  = camera_position(param_1);
-    if (shadow_pass == 1) {
-        float2 param_2 = ndc;
-        float3 param_3 = ray_position;
-        float3 param_4 = ray_direction;
-        float2 param_5 = invdim;
-        float3 param_6 = color.xyz;
-        bool param_7   = true;
-        color          = get_shadow(dispatch_index.xy, param_2, param_3, param_4, param_5, param_6, param_7);
-    } else if (shadow_pass == 2) {
-        float2 param_8          = ndc;
-        float3 param_9          = ray_position;
-        float3 param_10         = ray_direction;
-        float2 param_11         = invdim;
-        float3 param_12         = color.xyz;
-        float4 _2529            = get_background(dispatch_index.xy, param_8, param_9, param_10, param_11, param_12);
-        float4 background_color = _2529;
-        color                   = lerp(color, background_color, background_color.w.xxxx);
-    } else if (shadow_pass == 3) {
-        color = 0.0f.xxxx;
-    } else if (shadow_pass == 4) {
-        float2 param_13 = ndc;
-        float3 param_14 = ray_position;
-        float3 param_15 = ray_direction;
-        float2 param_16 = invdim;
-        color           = float4(get_emissive_background_scattering(param_13, param_14, param_15, param_16), 1.0f);
-    } else {
-        float2 param_17           = ndc;
-        float3 param_18           = ray_position;
-        float3 param_19           = ray_direction;
-        float2 param_20           = invdim;
-        float3 param_21           = color.xyz;
-        float4 _2574              = get_background(dispatch_index.xy, param_17, param_18, param_19, param_20, param_21);
-        float4 background_color_1 = _2574;
-        color                     = lerp(color, background_color_1, background_color_1.w.xxxx);
-    }
+    float3 ray_direction = camera_direction(ndc, use_orthographic, cam_f, cam_r, cam_u);
+    float3 ray_position = camera_position(ndc, use_orthographic, cam_pos, cam_r, cam_u, orthographic_width);
+    float3 surface_color = color.xyz;
+    float4 background_color = get_background(dispatch_index.xy, ndc, ray_position, ray_direction, invdim, surface_color);
+    color = lerp(color, background_color, background_color.w.xxxx);
     raytrace_image[index] = color;
 }

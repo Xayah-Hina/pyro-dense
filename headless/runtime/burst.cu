@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "burst.cuh"
@@ -30,7 +30,7 @@ namespace node {
             cycle           = static_cast<std::int64_t>(std::floor(time / duration)) * 5000;
             double elapsed  = std::fmod(time, duration);
             phase           = elapsed / config.burst_duration;
-            next_phase      = phase + 1.0 / static_cast<double>(fps);
+            next_phase      = phase + 1.0 / (fps * config.burst_duration);
         }
         const Pose local{make_float3(static_cast<float>(config.position[0]), static_cast<float>(config.position[1]), static_cast<float>(config.position[2])), Pose::rotation_from_degrees(config.rotation)};
         const Pose combined = parent.compose(local);

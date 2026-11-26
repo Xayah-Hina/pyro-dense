@@ -67,7 +67,7 @@ namespace node {
         double impact_velocity_scale_size;
         std::array<int, 7> collision_modes;
         std::array<bool, 5> curve_enabled;
-        std::array<std::array<float, 256>, 5> curves;
+        std::array<int, 5> curve_modes;
         Transform transform;
         static ShapeParticlesConfig from_node(const Node& item, std::span<const Value> values, const Transform& transform);
 
@@ -81,6 +81,7 @@ namespace node {
         float next_burst{};
         std::vector<ShapeParticle> particles;
         std::size_t offset{};
+        std::array<int, 5> curve_modes{-1, -1, -1, -1, -1};
         std::array<std::array<float, 256>, 5> curves{};
         void advance(const ShapeParticlesConfig& config, double time, float timestep, float3 minimum, float3 maximum, bool first_frame);
         void append(const ShapeParticlesConfig& config, float voxel_size, float3 grid_offset, std::vector<pyro::Particle>& destination);

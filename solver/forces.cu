@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "forces.cuh"
@@ -276,7 +276,7 @@ namespace pyro {
             DistanceOp op = params.queries.shape_ops[i];
             if (op.type < 99) {
                 float3 local_extra_speed = to_float3(0.0f);
-                float dist               = evaluate_shape_distance(params.queries, p, op, local_extra_speed);
+                float dist               = evaluate_shape_distance(params.queries.particles, params.queries.time, true, p, op, local_extra_speed);
                 extra_speed += local_extra_speed;
                 dist                  = __fadd_rn(__fmaf_rn(-1.0f, 1000.0f, dist), 1000.0f);
                 stack_dist[stack_len] = dist;
@@ -314,14 +314,13 @@ namespace pyro {
         s *= step(fract(params.queries.time / e.emit_pulse_cycle), e.emit_pulse_active) * e.emit_active;
         return s;
     }
-    static __device__ __forceinline__ float3 inject_get_emitter_velocity(const InjectionParameters& params, float3 p, int emit_id, int shape_id) {
+    static __device__ __forceinline__ float3 inject_get_emitter_velocity(const InjectionParameters& params, float3 p, int shape_id) {
         // ============================================================================
         // Recover Emitter Displacement
         // Map the current world point into shape-local space, then apply the previous pose.
         // Return the current point minus its previous world position.
         // ============================================================================
         DistanceOp op     = params.queries.shape_ops[shape_id];
-        float3 spd        = to_float3(0.0f);
         float3 original_p = p;
         p -= op.pos;
         p /= op.scale;
@@ -453,7 +452,7 @@ namespace pyro {
                 int closest        = 0;
                 float4 m           = swizzle<0, 0, 0, 0>(inject_get_emitter_mask(params, findex, emit_id, closest, extra_speed));
                 extra_speed *= e.velocity_transfer;
-                if (closest >= 0) extra_speed += inject_get_emitter_velocity(params, findex, emit_id, closest) * e.velocity_transfer;
+                if (closest >= 0) extra_speed += inject_get_emitter_velocity(params, findex, closest) * e.velocity_transfer;
                 extra_speed *= m.x;
                 m.w                    = 0.0f;
                 m                      = min(to_float4(1.0f), m);
@@ -508,7 +507,6 @@ namespace pyro {
                 extra_divergence += forces_and_divergence2.w;
                 source2 += mix(f2 * params.dt, f2 - (advected_velocity), params.config.force_tightness);
             }
-            float4 channel_mask = to_float4(0.0f);
 
             // ============================================================================
             // Update Color or Combustion Fields

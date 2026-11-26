@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 module geometry;
@@ -23,8 +23,6 @@ public
     int type;
 public
     float params[7];
-public
-    int unused2[2];
 public
     int particles_info;
 public
@@ -78,8 +76,6 @@ public
     int type;
 public
     float params[7];
-public
-    int unused2[2];
 public
     int particles_info;
 public
@@ -616,14 +612,12 @@ float signed_distance_distance_op_modifier(inout float3 p, DistanceOp op, float 
         }
     } else if (op.type == 111) {
         float4 size_1       = float4(op.params[0], op.params[1], op.params[2], op.params[3]);
-        float3 original_p_1 = p;
         p -= op.pos;
         p /= op.scale.xxx;
         float4 param_7  = op.rot;
         float3 param_8  = p;
         float4 param_9  = qconj(param_7);
         p               = qrot(param_8, param_9);
-        float3 q_1      = p;
         float3 param_10 = p;
         float2 param_11 = size_1.xy;
         dist            = min(input1, signed_distance_cylinder(param_10, param_11));
@@ -635,14 +629,12 @@ float signed_distance_distance_op_modifier(inout float3 p, DistanceOp op, float 
         }
     } else if (op.type == 112) {
         float4 size_2       = float4(op.params[0], op.params[1], op.params[2], op.params[3]);
-        float3 original_p_2 = p;
         p -= op.pos;
         p /= op.scale.xxx;
         float4 param_14 = op.rot;
         float3 param_15 = p;
         float4 param_16 = qconj(param_14);
         p               = qrot(param_15, param_16);
-        float3 q_2      = p;
         float3 param_17 = p;
         float2 param_18 = size_2.xy;
         float dist1     = signed_distance_cylinder(param_17, param_18);
@@ -658,14 +650,12 @@ float signed_distance_distance_op_modifier(inout float3 p, DistanceOp op, float 
         }
     } else if (op.type == 113) {
         float4 size_3       = float4(op.params[0], op.params[1], op.params[2], op.params[3]);
-        float3 original_p_3 = p;
         p -= op.pos;
         p /= op.scale.xxx;
         float4 param_23 = op.rot;
         float3 param_24 = p;
         float4 param_25 = qconj(param_23);
         p               = qrot(param_24, param_25);
-        float3 q_3      = p;
         float3 param_26 = p;
         float param_27  = size_3.x;
         float dist1_1   = signed_distance_sphere(param_26, param_27);
@@ -681,14 +671,12 @@ float signed_distance_distance_op_modifier(inout float3 p, DistanceOp op, float 
         }
     } else if (op.type == 114) {
         float4 size_4       = float4(op.params[0], op.params[1], op.params[2], op.params[3]);
-        float3 original_p_4 = p;
         p -= op.pos;
         p /= op.scale.xxx;
         float4 param_32 = op.rot;
         float3 param_33 = p;
         float4 param_34 = qconj(param_32);
         p               = qrot(param_33, param_34);
-        float3 q_4      = p;
         float3 param_35 = p - float3(0.0f, 0.0f, size_4.x * 0.0500000007f);
         float param_36  = size_4.y;
         float param_37  = 0.0f;
@@ -760,7 +748,6 @@ float get_collider_mask(float3 p, int col_id, out float extra_mask_weight) {
         _2805.previous_scale = asfloat(collision_shapes.Load(i * 112 + 60));
         _2805.type           = int(collision_shapes.Load(i * 112 + 64));
         [unroll] for (int _12ident = 0; _12ident < 7; _12ident++) { _2805.params[_12ident] = asfloat(collision_shapes.Load(_12ident * 4 + i * 112 + 68)); }
-        [unroll] for (int _13ident = 0; _13ident < 2; _13ident++) { _2805.unused2[_13ident] = int(collision_shapes.Load(_13ident * 4 + i * 112 + 96)); }
         _2805.particles_info = int(collision_shapes.Load(i * 112 + 104));
         _2805.is_moving      = collision_shapes.Load(i * 112 + 108);
         op.rot               = _2805.rot;
@@ -777,8 +764,6 @@ float get_collider_mask(float3 p, int col_id, out float extra_mask_weight) {
         op.params[4]         = _2805.params[4];
         op.params[5]         = _2805.params[5];
         op.params[6]         = _2805.params[6];
-        op.unused2[0]        = _2805.unused2[0];
-        op.unused2[1]        = _2805.unused2[1];
         op.particles_info    = _2805.particles_info;
         op.is_moving         = _2805.is_moving != 0u;
         if (op.type < 99) {
@@ -839,7 +824,6 @@ float get_emitter_mask_noramp(float3 p, int emit_id, out float extra_mask_weight
         _3056.previous_scale = asfloat(emission_shapes.Load(i * 112 + 60));
         _3056.type           = int(emission_shapes.Load(i * 112 + 64));
         [unroll] for (int _14ident = 0; _14ident < 7; _14ident++) { _3056.params[_14ident] = asfloat(emission_shapes.Load(_14ident * 4 + i * 112 + 68)); }
-        [unroll] for (int _15ident = 0; _15ident < 2; _15ident++) { _3056.unused2[_15ident] = int(emission_shapes.Load(_15ident * 4 + i * 112 + 96)); }
         _3056.particles_info = int(emission_shapes.Load(i * 112 + 104));
         _3056.is_moving      = emission_shapes.Load(i * 112 + 108);
         op.rot               = _3056.rot;
@@ -856,8 +840,6 @@ float get_emitter_mask_noramp(float3 p, int emit_id, out float extra_mask_weight
         op.params[4]         = _3056.params[4];
         op.params[5]         = _3056.params[5];
         op.params[6]         = _3056.params[6];
-        op.unused2[0]        = _3056.unused2[0];
-        op.unused2[1]        = _3056.unused2[1];
         op.particles_info    = _3056.particles_info;
         op.is_moving         = _3056.is_moving != 0u;
         if (op.type < 99) {
@@ -916,7 +898,6 @@ float get_force_mask_noramp(float3 p, int start, int num) {
         _3213.previous_scale = asfloat(emission_shapes.Load((start + i) * 112 + 60));
         _3213.type           = int(emission_shapes.Load((start + i) * 112 + 64));
         [unroll] for (int _16ident = 0; _16ident < 7; _16ident++) { _3213.params[_16ident] = asfloat(emission_shapes.Load(_16ident * 4 + (start + i) * 112 + 68)); }
-        [unroll] for (int _17ident = 0; _17ident < 2; _17ident++) { _3213.unused2[_17ident] = int(emission_shapes.Load(_17ident * 4 + (start + i) * 112 + 96)); }
         _3213.particles_info = int(emission_shapes.Load((start + i) * 112 + 104));
         _3213.is_moving      = emission_shapes.Load((start + i) * 112 + 108);
         op.rot               = _3213.rot;
@@ -933,8 +914,6 @@ float get_force_mask_noramp(float3 p, int start, int num) {
         op.params[4]         = _3213.params[4];
         op.params[5]         = _3213.params[5];
         op.params[6]         = _3213.params[6];
-        op.unused2[0]        = _3213.unused2[0];
-        op.unused2[1]        = _3213.unused2[1];
         op.particles_info    = _3213.particles_info;
         op.is_moving         = _3213.is_moving != 0u;
         if (op.type < 99) {

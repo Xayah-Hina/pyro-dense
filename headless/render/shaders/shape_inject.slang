@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 import math;
@@ -68,7 +68,6 @@ RWTexture3D<float4> x_image : register(u16, space0);
     float param_5;
     for (int emitter_id = 0; emitter_id < emitter_count; emitter_id++) {
         em                 = emitter[emitter_id];
-        float local_mask_1 = 1.0f;
         float cm_1         = 0.0f;
         float lowest_cm_1  = 10000.0f;
         float weight_1     = 0.0f;
@@ -78,7 +77,6 @@ RWTexture3D<float4> x_image : register(u16, space0);
                     float3 param_3          = float3((index * (2 << level).xxx) + int3(x_offset_1, y_offset_1, z_offset_1)) + 0.5f.xxx;
                     int param_4             = emitter_id;
                     float _3304             = get_emitter_mask_noramp(param_3, param_4, param_5);
-                    float extra_mask_weight = param_5;
                     cm_1                    = _3304;
                     lowest_cm_1             = min(lowest_cm_1, cm_1);
                     weight_1 += ((cm_1 < 1.5f) ? 0.125f : 0.0f);

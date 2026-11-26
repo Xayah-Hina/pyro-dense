@@ -29,6 +29,7 @@ namespace headless {
         // ============================================================================
         // Graph Evaluation and Applied Revisions
         // ============================================================================
+        bool prepare_appearance;
         node::Plan plan;
         node::Evaluation values;
         std::uint64_t simulation_id;
@@ -68,11 +69,11 @@ namespace headless {
         int stage_frame{};
         float2 pressure_residual{};
 
-        explicit Runtime(const node::Graph& graph);
+        Runtime(const node::Graph& graph, node::Plan compiled, bool prepare_appearance);
         Runtime(const Runtime&)            = delete;
         Runtime& operator=(const Runtime&) = delete;
         ~Runtime();
-        void refresh(const node::Graph& graph);
+        void refresh(const node::Graph& graph, std::optional<node::Plan> compiled);
         void advance(const node::Graph& graph, unsigned int steps, bool profile_stages = false);
         bool collect();
         void write_fields(const std::filesystem::path& directory, double stream_ms, double wall_ms);

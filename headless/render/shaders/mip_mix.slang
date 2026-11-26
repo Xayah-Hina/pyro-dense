@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 import math;
@@ -73,6 +73,10 @@ float4 get_fire_color(float previous_temperature, float temperature, bool hq_gra
     case 2:
         {
             if ((gradient_flags & 2u) != 0u) {
+                if (!hq_gradients) {
+                    fire_color = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(adj_temperature, 1.0f), 0.0f);
+                    break;
+                }
                 float adj_prev_temperature = flames_remap_offset + (flames_remap_scale * previous_temperature);
                 adj_prev_temperature       = max(adj_prev_temperature, 0.0f);
                 if (flames_remap_clamp != 0u) {
@@ -84,8 +88,8 @@ float4 get_fire_color(float previous_temperature, float temperature, bool hq_gra
                 lo_val                 = clamp(lo_val, 0.001953125f, 0.994140625f);
                 hi_val                 = clamp(hi_val, 0.005859375f, 0.998046875f);
                 float delta            = max(hi_val - lo_val, 0.00390625f);
-                float4 in_smoke_color  = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val, 33.0f), 0.0f);
-                float4 out_smoke_color = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val + delta, 33.0f), 0.0f);
+                float4 in_smoke_color  = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val, 3.0f), 0.0f);
+                float4 out_smoke_color = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val + delta, 3.0f), 0.0f);
                 fire_color             = (out_smoke_color - in_smoke_color) / (delta * 256.0f).xxxx;
             } else {
                 fire_color = 0.0f.xxxx;
@@ -101,7 +105,6 @@ float3 get_emissive(float4 data) {
     if (simulation_mode == 1) return 0.0f.xxx;
     float smoke       = data.x;
     float temperature = data.y;
-    float fuel        = data.z;
     float flames      = data.w;
     float param       = temperature;
     float param_1     = temperature;
@@ -120,7 +123,6 @@ float math_linear(float edge0, float edge1, inout float x) {
     int3 index                 = int3(dispatch_index);
     int3 sindex                = int3(2, 2, 2) * index;
     float4 val                 = 0.0f.xxxx;
-    float max_smoke_and_flames = 0.0f;
     float4 sample_now          = x_sampler.Load(int4(sindex, 0), int3(-2, -2, -2));
     val += float4((sample_now.x + sample_now.z) + sample_now.w, sample_now.yzw);
     float4 sample_now_1 = x_sampler.Load(int4(sindex, 0), int3(0, -2, -2));

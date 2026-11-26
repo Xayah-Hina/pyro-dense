@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "grid_device.cuh"
@@ -229,7 +229,6 @@ namespace pyro {
             vt.push_velocity       = push / (vt.size + 0.01f);
             vt.lifetime            = mix(config.min_life, config.max_life, rnd2.z);
             vt.current_lifetime    = 0.0f;
-            vt.advection_intensity = config.advection;
         } else {
             // ============================================================================
             // Advect, Track Local Curl, and Age

@@ -18,8 +18,7 @@ struct alignas(16) SimulationParticle {
     float lifetime;
     unsigned int color_xy;
     unsigned int color_zw;
-    unsigned int display_color_xy;
-    unsigned int display_color_zw;
+    unsigned int padding_color[2];
     unsigned int packed_bounciness_sliding;
     unsigned int smoke_flames;
     unsigned int temperature_velocityscale;
@@ -99,18 +98,6 @@ Low half holds size. High half holds the birth-time offset used on the first ste
 | --- | --- | --- |
 | [particles.cu:1067](../../solver/particles.cu#L1067) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1625](../../solver/particles.cu#L1625) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1579) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `display_color_xy`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1085](../../solver/particles.cu#L1085) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `display_color_zw`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1086](../../solver/particles.cu#L1086) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `packed_bounciness_sliding`
 
@@ -357,6 +344,7 @@ struct ParticleSpawnConfig {
     float particles_mass_rnd{};
     float particles_physics_rnd{};
     int emitter_index{};
+    int gradient_row{-1};
     int emitter_seed{};
     float time_in_seconds{};
     float particles_inv_cycle_duration{};
@@ -641,6 +629,10 @@ struct ParticleSpawnConfig {
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:190](../../headless/runtime/particle_sources.cu#L190) | [`ParticleSources::append()`](../../headless/runtime/particle_sources.cu#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:975](../../solver/particles.cu#L975) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+
+### `gradient_row`
+
+Layer of the connected birth-color gradient in the particle lookup texture. A value of -1 selects the configured initial color.
 
 ### `emitter_index`
 
@@ -1086,7 +1078,6 @@ struct ParticleSpawnParameters {
     Field<Format::half4> velocity;
     Field<Format::float1> curves;
     cudaTextureObject_t gradients{};
-    unsigned int gradient_flags{};
 };
 ```
 
@@ -1157,13 +1148,6 @@ Device counter incremented atomically to assign particle IDs.
 | --- | --- | --- |
 | [particles.cu:1064](../../solver/particles.cu#L1064) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [particles.cu:1842](../../solver/particles.cu#L1842) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `gradient_flags`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1064](../../solver/particles.cu#L1064) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1843](../../solver/particles.cu#L1843) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ## `ParticleDynamicsConfig`
 
@@ -1666,7 +1650,6 @@ struct Particles {
     float3 maximum{};
     std::vector<DistanceOp> shapes;
     Field<Format::float4> gradients;
-    unsigned int gradient_flags{};
 
     // ============================================================================
     // Particle Pool and Device Buffers
@@ -1769,13 +1752,6 @@ private:
 | --- | --- | --- |
 | [particles.cu:1730](../../solver/particles.cu#L1730) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1724) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [particles.cu:1842](../../solver/particles.cu#L1842) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `gradient_flags`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:287](../../headless/runtime/particle_sources.cu#L287) | [`ParticleSources::upload_curves()`](../../headless/runtime/particle_sources.cu#L258) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1843](../../solver/particles.cu#L1843) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `capacity`
 

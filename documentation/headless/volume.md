@@ -19,7 +19,6 @@ struct OutputConfig {
     // ============================================================================
     int start_shapes{};
     int num_shapes{};
-    bool show_masking_shapes{};
     float border_mask_ramp{1.0f};
     float x_minus_border{};
     float x_minus_width{};
@@ -82,7 +81,6 @@ struct OutputConfig {
     int4 modulation_per_octave_ramp{};
     float4 modulation_noise_position[4]{};
     float4 modulation_noise_size{};
-    float4 modulation_noise_adv{};
     float4 modulation_noise_speed{};
     int4 modulation_noise_octaves{};
     int4 modulation_noise_seed{};
@@ -115,12 +113,6 @@ struct OutputConfig {
 | [headless/runtime/volume_process.cu:154](../../headless/runtime/volume_process.cu#L154) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L145) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [headless/runtime/volume_process.cu:621](../../headless/runtime/volume_process.cu#L621) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [headless/runtime/volume_process.cu:458](../../headless/runtime/volume_process.cu#L458) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `show_masking_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [headless/runtime/volume_process.cu:597](../../headless/runtime/volume_process.cu#L597) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `border_mask_ramp`
 
@@ -449,13 +441,6 @@ Number of active modulation slots processed in order.
 | --- | --- | --- |
 | [headless/runtime/volume_process.cu:199](../../headless/runtime/volume_process.cu#L199) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [headless/runtime/volume_process.cu:680](../../headless/runtime/volume_process.cu#L680) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `modulation_noise_adv`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [headless/runtime/volume_process.cu:184](../../headless/runtime/volume_process.cu#L184) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:681](../../headless/runtime/volume_process.cu#L681) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `modulation_noise_speed`
 

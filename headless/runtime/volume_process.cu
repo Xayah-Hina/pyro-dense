@@ -23,7 +23,6 @@ namespace pyro::volume_kernels {
         float upscale{1.f};
         headless::OutputConfig config;
 
-        __device__ __forceinline__ float shape_distance(float3 p, DistanceOp op, float3& extra_speed) const;
         __device__ __forceinline__ float mask_distance(float3 p) const;
         __device__ __forceinline__ float modulation_noise(int3 index, int i) const;
         __device__ __forceinline__ float4 sample_input_tricubic(float3 uvw, float3 resolution) const;
@@ -33,115 +32,6 @@ namespace pyro::volume_kernels {
     // Output Mask Shape Queries
     // The shape stack returns a signed distance in base-grid units.
     // ============================================================================
-    static __device__ const Matrix3 mask_random_helper_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
-    __device__ __forceinline__ float OutputParameters::shape_distance(float3 p, DistanceOp op, float3& extra_speed) const {
-        // ============================================================================
-        // Evaluate an Output Mask Primitive
-        // Transform analytic shapes into local space. Particle-derived distances use grid space.
-        // Scale the final distance back into grid units.
-        // ============================================================================
-        extra_speed = to_float3(0.0f);
-        float4 size = make_float4(op.params[0], op.params[1], op.params[2], op.params[3]);
-        if ((op.type != 13) && (op.type != 14) && (op.type != 17)) {
-            p -= op.pos;
-            p /= op.scale;
-            p = qrot(p, qconj(op.rot));
-        }
-        float dist = 10000.0f;
-        if (op.type == 0) {
-            dist = signed_distance_sphere(p, size.x);
-        } else if (op.type == 1) {
-            dist = signed_distance_box(p, 0.5f * to_float3(size));
-        } else if (op.type == 2) {
-            dist = signed_distance_box(p, 0.5f * (to_float3(size) - size.w * 1.4142135623731f)) - size.w;
-        } else if (op.type == 3) {
-            dist = signed_distance_capsule(p, make_float3(0, 0, -0.5f * size.x), make_float3(0, 0, 0.5f * size.x), size.y);
-        } else if (op.type == 4) {
-            dist = signed_distance_torus(p, to_float2(size));
-        } else if (op.type == 5) {
-            dist = signed_distance_cylinder(p, to_float2(size));
-        } else if (op.type == 6) {
-            dist = signed_distance_cylinder(p, to_float2(size) - size.w) - size.w;
-        } else if (op.type == 7) {
-            dist = signed_distance_tube(p, to_float2(size), size.z, size.w);
-        } else if (op.type == 8) {
-            dist = signed_distance_capped_cone(p, size.x, size.y, size.z);
-        } else if (op.type == 9) {
-            dist = signed_distance_rounded_cone(p, size.x, size.y, size.z);
-        } else if (op.type == 10) {
-            dist = signed_distance_ellipsoid(p, to_float3(size));
-        } else if (op.type == 11) {
-            dist = signed_distance_cutsphere(p, size.x, 0.0f);
-        } else if (op.type == 12) {
-            dist = signed_distance_spiral(p, size.x, max(0.01f, size.y), size.z, size.w);
-        } else if (op.type == 13) {
-            dist = distance_particles_with_velocity(part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed);
-            extra_speed *= op.params[5];
-        } else if (op.type == 14) {
-            dist = distance_particle_capsules_with_velocity(part, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed, op.params[6]);
-            extra_speed *= op.params[5];
-        } else if (op.type == 17) {
-            dist = distance_particle_impacts(part, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
-            extra_speed *= op.params[5];
-        } else if (op.type == 22) {
-            float dist1 = signed_distance_cylinder(p, to_float2(size));
-            float dist2 = signed_distance_cylinder(p, make_float2(size.x - size.z, size.y + 5.0f));
-            dist        = max(-dist2, dist1);
-            if (dist < 0.0f) {
-                extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        } else if (op.type == 23) {
-            float dist1_2 = signed_distance_sphere(p, size.x);
-            float dist2_2 = signed_distance_sphere(p, size.x - size.z);
-            dist          = max(-dist2_2, dist1_2);
-            if (dist < 0.0f) {
-                extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        }
-        if (op.type == 20) {
-            dist = signed_distance_sphere(p, size.x);
-            if (dist < 0.0f) {
-                extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        } else if (op.type == 21) {
-            dist = signed_distance_cylinder(p, to_float2(size));
-            if (dist < 0.0f) {
-                extra_speed = (p / (length(p) + 0.0001f)) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        } else if (op.type == 24) {
-            dist = signed_distance_rounded_cone(p - make_float3(0.0f, 0.0f, size.x * 0.05f), size.y, 0.0f, size.x * 0.95f);
-            if (dist < 0.0f) {
-                extra_speed = make_float3(0.0f, 0.0f, 1.0f) * op.params[4];
-                extra_speed = qrot(extra_speed, op.rot);
-            }
-        } else if (op.type == 15) {
-            unsigned int packed_float = __float_as_uint(op.params[0]);
-            unsigned int seed         = packed_float & 0xFFFF;
-            unsigned int octaves      = (packed_float >> 24);
-            float lacunarity          = op.params[1];
-            float gain                = op.params[2];
-            float amplitude           = op.params[3];
-            float bias                = op.params[4];
-            float frequency           = 1.0f;
-            dist                      = 0.0f;
-            float anim_time           = time_in_seconds * op.params[5];
-            float phase               = 1.0f;
-            for (unsigned int i = 0; i < octaves; i++) {
-                p       = mask_random_helper_rotation * p;
-                float n = noise_in4_d_out1_d(to_float4(frequency * p, float(seed) + anim_time * phase), false);
-                dist    = __fadd_rn(dist, __fmaf_rn(__fmul_rn(n, amplitude), 2.f, -amplitude));
-                frequency *= lacunarity;
-                amplitude *= gain;
-                phase -= 0.01f;
-            }
-            dist += bias;
-        }
-        return dist * op.scale;
-    }
     __device__ __forceinline__ float OutputParameters::mask_distance(float3 p) const {
         // ============================================================================
         // Reduce the Mask Shape Stack
@@ -154,7 +44,7 @@ namespace pyro::volume_kernels {
         for (int i = config.start_shapes; i < config.start_shapes + config.num_shapes; i++) {
             DistanceOp op = ops_masks[i];
             if (op.type < 99) {
-                float dist            = shape_distance(p, op, extra_speed);
+                float dist            = evaluate_shape_distance(part, time_in_seconds, false, p, op, extra_speed);
                 dist                  = __fadd_rn(__fmaf_rn(-1.0f, 1000.0f, dist), 1000.0f);
                 stack_dist[stack_len] = dist;
                 stack_len++;
@@ -180,8 +70,7 @@ namespace pyro::volume_kernels {
     // Evaluate each octave through its curve, then multiply the centered octave factors.
     // ============================================================================
     __device__ __forceinline__ float OutputParameters::modulation_noise(int3 index, int i) const {
-        float3 uvwadv      = to_float3(0.0f);
-        float3 coordinates = to_float3(config.modulation_noise_position[i]) + ((mix(to_float3(index), (uvwadv * 4096.0f - to_float3(1024.0f)), swizzle<0, 0, 0>(component(config.modulation_noise_adv, i)))) / upscale);
+        float3 coordinates = to_float3(config.modulation_noise_position[i]) + to_float3(index) / upscale;
         float time_offset  = (float(component(config.modulation_noise_seed, i) & 0xFFFF));
         float frequency    = 1.0f;
         float amplitude    = 1.0f;
@@ -195,7 +84,7 @@ namespace pyro::volume_kernels {
         // Rotate and translate the sample coordinates between octaves. Scale frequency and amplitude independently.
         // ============================================================================
         for (float oi = 0; oi < octaves; oi++) {
-            coordinates     = mask_random_helper_rotation * coordinates;
+            coordinates     = noise_rotation * coordinates;
             float new_value = noise_in4_d_out1_d(to_float4(coordinates * frequency * component(config.modulation_noise_size, i), (time_offset + time_in_seconds * phase) * component(config.modulation_noise_speed, i) * frequency), false);
             float curve     = sample_curve(curves_texture, clamp(new_value, 0.0f, 1.0f), component(config.modulation_per_octave_ramp, i));
             new_value       = __fmaf_rn(__fmul_rn(curve, amplitude), 2.f, -amplitude);
@@ -594,22 +483,14 @@ namespace pyro::volume_kernels {
         val.x = clamp(val.x * params.config.smoke_density_scale - params.config.smoke_density_min, 0.0f, params.config.smoke_density_clamp);
         val.z = max(0.0f, val.z * params.config.fuel_density_scale - params.config.fuel_density_min);
         val.w = max(0.0f, val.w * params.config.flames_density_scale - params.config.flames_density_min);
-        if (params.config.show_masking_shapes) {
-            val = make_float4(mask.x * 0.25f, 0.0f, 0.0f, 0.0f);
-        } else {
-            val *= mask;
-            val = max(to_float4(0.0f), val);
-        }
+        val   = max(to_float4(0.0f), val * mask);
         store(params.x_output, index, val);
     }
 }
 
 namespace headless {
     VolumeProcess::VolumeProcess(pyro::Solver& solver)
-        : mask_storage(solver.stream, solver.pool.as_ref()) {
-        for (int row = 0; row < 12; ++row)
-            for (int x = 0; x < 256; ++x) samples[row * 256 + x] = static_cast<float>(x / 255.0);
-    }
+        : mask_storage(solver.stream, solver.pool.as_ref()) {}
 
     void VolumeProcess::configure(const node::Graph& graph, const Runtime& runtime, bool bake_curves) {
         const auto& plan         = runtime.plan;
@@ -635,7 +516,6 @@ namespace headless {
             auto read                  = [&](std::string_view key) -> const node::Value& { return values.parameters[index][item.parameter_index(key)]; };
             auto number                = [&](std::string_view key) { return std::get<double>(read(key)); };
             output                     = {};
-            output.colored_smoke_mode  = colored_smoke;
             output.volume_post_process = std::get<int>(read("volume_post_process"));
             output.border_mask_ramp    = static_cast<float>(number("border_mask_ramp"));
             constexpr std::string_view borders[]{"x_minus_border", "x_plus_border", "y_minus_border", "y_plus_border", "z_minus_border", "z_plus_border", "x_minus_width", "x_plus_width", "y_minus_width", "y_plus_width", "z_minus_width", "z_plus_width"};
@@ -678,16 +558,15 @@ namespace headless {
                 auto position                                                     = std::get<std::array<double, 3>>(read(prefix + "noise_position"));
                 output.modulation_noise_position[modulation]                      = make_float4(static_cast<float>(position[0] / voxel_size), static_cast<float>(position[1] / voxel_size), static_cast<float>(position[2] / voxel_size), 0);
                 pyro::component(output.modulation_noise_size, modulation)         = 1.f / static_cast<float>(number(prefix + "noise_size"));
-                pyro::component(output.modulation_noise_adv, modulation)          = 0.f;
                 pyro::component(output.modulation_noise_speed, modulation)        = static_cast<float>(number(prefix + "noise_speed"));
                 pyro::component(output.modulation_noise_octaves, modulation)      = static_cast<int>(std::round(number(prefix + "noise_octaves")));
                 pyro::component(output.modulation_noise_seed, modulation)         = static_cast<int>(std::round(number(prefix + "noise_seed")));
                 pyro::component(output.modulation_noise_lacunarity, modulation)   = static_cast<float>(number(prefix + "noise_lacunarity"));
                 pyro::component(output.modulation_noise_gain, modulation)         = static_cast<float>(number(prefix + "noise_gain"));
                 pyro::component(output.modulation_constant_amplitude, modulation) = static_cast<float>(number(prefix + "constant_amplitude"));
-                pyro::component(output.modulation_per_octave_ramp, modulation)    = modulation * 3;
-                pyro::component(output.modulation_source_ramp, modulation)        = modulation * 3 + 1;
-                pyro::component(output.modulation_mask_ramp, modulation)          = modulation * 3 + 2;
+                pyro::component(output.modulation_per_octave_ramp, modulation)    = slot * 3;
+                pyro::component(output.modulation_source_ramp, modulation)        = slot * 3 + 1;
+                pyro::component(output.modulation_mask_ramp, modulation)          = slot * 3 + 2;
             }
             if (bake_curves)
                 for (std::size_t curve = 0; curve < item.curves.size(); ++curve) {

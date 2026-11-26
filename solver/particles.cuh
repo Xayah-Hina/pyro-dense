@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #ifndef PYRO_PARTICLES_CUH
@@ -20,8 +20,7 @@ namespace pyro {
         float lifetime;
         unsigned int color_xy;
         unsigned int color_zw;
-        unsigned int display_color_xy;
-        unsigned int display_color_zw;
+        unsigned int padding_color[2];
         unsigned int packed_bounciness_sliding;
         unsigned int smoke_flames;
         unsigned int temperature_velocityscale;
@@ -89,6 +88,7 @@ namespace pyro {
         float particles_mass_rnd{};
         float particles_physics_rnd{};
         int emitter_index{};
+        int gradient_row{-1};
         int emitter_seed{};
         float time_in_seconds{};
         float particles_inv_cycle_duration{};
@@ -168,7 +168,6 @@ namespace pyro {
         Field<Format::half4> velocity;
         Field<Format::float1> curves;
         cudaTextureObject_t gradients{};
-        unsigned int gradient_flags{};
     };
 
     // ============================================================================
@@ -260,7 +259,6 @@ namespace pyro {
         float3 maximum{};
         std::vector<DistanceOp> shapes;
         Field<Format::float4> gradients;
-        unsigned int gradient_flags{};
 
         // ============================================================================
         // Particle Pool and Device Buffers

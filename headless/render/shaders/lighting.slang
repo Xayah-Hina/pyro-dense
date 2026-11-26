@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 import math;
@@ -14,36 +14,33 @@ cbuffer NativeParameters : register(b30, space0) {
     float upscale : packoffset(c1.w);
     uint force_complete_lighting : packoffset(c2);
     float max_shadow_density : packoffset(c2.y);
-    uint no_raymarch_mips : packoffset(c2.z);
-    uint pure_shadow : packoffset(c2.w);
-    uint occlusion_cache : packoffset(c3);
-    float3 viewdir : packoffset(c4);
-    float3 viewpos : packoffset(c5);
-    float3 extinction_color : packoffset(c6);
-    float3 light_color : packoffset(c7);
-    float3 ambient_color : packoffset(c8);
-    float ambient_shadowing : packoffset(c8.w);
-    float3 ambient_occlusion_color : packoffset(c9);
-    float3 light_position : packoffset(c10);
-    uint initial_pass : packoffset(c10.w);
-    float opening_angle : packoffset(c11);
-    float opening_angle_pen : packoffset(c11.y);
-    float light_cone_ramp : packoffset(c11.z);
-    float light_bulb_size : packoffset(c11.w);
-    float ambient_inherit_sky : packoffset(c12);
-    float light_inherit_sun : packoffset(c12.y);
-    float shadowing_intensity : packoffset(c12.z);
-    float shapes_shadowing_intensity : packoffset(c12.w);
-    float masking_low_freq : packoffset(c13);
-    float masking_med_freq : packoffset(c13.y);
-    float masking_hi_freq : packoffset(c13.z);
-    float masking_normalization : packoffset(c13.w);
-    float mopf_attenuation : packoffset(c14);
-    float mopf_contribution : packoffset(c14.y);
-    float mopf_phase_attenuation : packoffset(c14.z);
-    int mopf_octaves : packoffset(c14.w);
-    float mopf_phase_excentricity : packoffset(c15);
-    float powder_intensity : packoffset(c15.y);
+    float3 viewdir : packoffset(c3);
+    float3 viewpos : packoffset(c4);
+    float3 extinction_color : packoffset(c5);
+    float3 light_color : packoffset(c6);
+    float3 ambient_color : packoffset(c7);
+    float ambient_shadowing : packoffset(c7.w);
+    float3 ambient_occlusion_color : packoffset(c8);
+    float3 light_position : packoffset(c9);
+    uint initial_pass : packoffset(c9.w);
+    float opening_angle : packoffset(c10);
+    float opening_angle_pen : packoffset(c10.y);
+    float light_cone_ramp : packoffset(c10.z);
+    float light_bulb_size : packoffset(c10.w);
+    float ambient_inherit_sky : packoffset(c11);
+    float light_inherit_sun : packoffset(c11.y);
+    float shadowing_intensity : packoffset(c11.z);
+    float shapes_shadowing_intensity : packoffset(c11.w);
+    float masking_low_freq : packoffset(c12);
+    float masking_med_freq : packoffset(c12.y);
+    float masking_hi_freq : packoffset(c12.z);
+    float masking_normalization : packoffset(c12.w);
+    float mopf_attenuation : packoffset(c13);
+    float mopf_contribution : packoffset(c13.y);
+    float mopf_phase_attenuation : packoffset(c13.z);
+    int mopf_octaves : packoffset(c13.w);
+    float mopf_phase_excentricity : packoffset(c14);
+    float powder_intensity : packoffset(c14.y);
 }
 [[vk::binding(16, 0)]]
 RWTexture3D<float4> shadow_image : register(u16, space0);
@@ -176,9 +173,7 @@ float3 henyey_greenstein(float3 g, float costh) { return ((1.0f.xxx - (g * g)) /
         float ao_density = max(0.0f, (((separate_density[2] * masking_low_freq) + (separate_density[1] * masking_med_freq)) + (separate_density[0] * masking_hi_freq)) * masking_normalization);
         integrated_density += (separate_density[2] * 0.25f);
         shadow_color.w = ao_density;
-        if (occlusion_cache != 0u) {
-            shadow_image[int3(dispatch_index)] = 0.0f.xxxx;
-        }
+
     }
     bool _536 = light_mode != 4;
     bool _542;
@@ -236,8 +231,6 @@ float3 henyey_greenstein(float3 g, float costh) { return ((1.0f.xxx - (g * g)) /
             }
             float3 param_3              = float3(index);
             float _915                  = hash_in3_d_out1_d_symmetrical(param_3);
-            float rnd_delta             = _915;
-            float current_weight        = 0.5f + (rnd_delta * 0.5f);
             float blendweight           = 1.0f;
             float blendweight_speed     = 0.0500000007f / shadowing_intensity;
             float drop_shadow_intensity = 2.0f;
@@ -265,63 +258,61 @@ float3 henyey_greenstein(float3 g, float costh) { return ((1.0f.xxx - (g * g)) /
                 step_dir *= accelerator_multiplier;
                 multiplier *= accelerator_multiplier;
             }
-            if (no_raymarch_mips == 0u) {
-                while (stepped_distance < (min(range * 2.0f, _distance) + step_length)) {
-                    values_1              = mip0_sampler.SampleLevel(_mip0_sampler_sampler, (pos + 1.0f.xxx) * inv_size, 0.0f).xy;
-                    values_1.x            = min(max_density, values_1.x);
-                    drop_shadow_intensity = max(1.0f, drop_shadow_intensity * 0.899999976f);
-                    float new_sample_1    = (max(values_1.x * shadowing_intensity, values_1.y * shapes_shadowing_intensity) * multiplier) * inverse_upscale;
-                    integrated_density += (((integrated_multiplier * (old_sample + new_sample_1)) * min(blendweight, 1.0f)) / 2.0f);
-                    blendweight += blendweight_speed;
-                    old_sample = new_sample_1;
-                    pos += step_dir;
-                    stepped_distance += step_length;
-                    step_length *= accelerator_multiplier;
-                    step_dir *= accelerator_multiplier;
-                    multiplier *= accelerator_multiplier;
-                }
-                while (stepped_distance < (min(range * 4.0f, _distance) + step_length)) {
-                    values_1              = mip1_sampler.SampleLevel(_mip1_sampler_sampler, (pos + 2.0f.xxx) * inv_size, 0.0f).xy;
-                    values_1.x            = min(max_density, values_1.x);
-                    drop_shadow_intensity = max(1.0f, drop_shadow_intensity * 0.899999976f);
-                    float new_sample_2    = (max(values_1.x * shadowing_intensity, values_1.y * shapes_shadowing_intensity) * multiplier) * inverse_upscale;
-                    integrated_density += (((integrated_multiplier * (old_sample + new_sample_2)) * min(blendweight, 1.0f)) / 2.0f);
-                    blendweight += blendweight_speed;
-                    old_sample = new_sample_2;
-                    pos += step_dir;
-                    stepped_distance += step_length;
-                    step_length *= accelerator_multiplier;
-                    step_dir *= accelerator_multiplier;
-                    multiplier *= accelerator_multiplier;
-                }
-                while (stepped_distance < (min(range * 8.0f, _distance) + step_length)) {
-                    values_1              = mip2_sampler.SampleLevel(_mip2_sampler_sampler, (pos + 4.0f.xxx) * inv_size, 0.0f).xy;
-                    values_1.x            = min(max_density, values_1.x);
-                    drop_shadow_intensity = max(1.0f, drop_shadow_intensity * 0.899999976f);
-                    float new_sample_3    = (max(values_1.x * shadowing_intensity, values_1.y * shapes_shadowing_intensity) * multiplier) * inverse_upscale;
-                    integrated_density += (((integrated_multiplier * (old_sample + new_sample_3)) * min(blendweight, 1.0f)) / 2.0f);
-                    blendweight += blendweight_speed;
-                    old_sample = new_sample_3;
-                    pos += step_dir;
-                    stepped_distance += step_length;
-                    step_length *= accelerator_multiplier;
-                    step_dir *= accelerator_multiplier;
-                    multiplier *= accelerator_multiplier;
-                }
-                while (stepped_distance < (min(1000.0f, _distance) + step_length)) {
-                    values_1              = mip3_sampler.SampleLevel(_mip3_sampler_sampler, (pos + 8.0f.xxx) * inv_size, 0.0f).xy;
-                    values_1.x            = min(max_density, values_1.x);
-                    drop_shadow_intensity = max(1.0f, drop_shadow_intensity * 0.899999976f);
-                    float new_sample_4    = (max(values_1.x * shadowing_intensity, values_1.y * shapes_shadowing_intensity) * multiplier) * inverse_upscale;
-                    integrated_density += (((integrated_multiplier * (old_sample + new_sample_4)) * min(blendweight, 1.0f)) / 2.0f);
-                    blendweight += blendweight_speed;
-                    old_sample = new_sample_4;
-                    pos += step_dir;
-                    stepped_distance += step_length;
-                    step_length *= accelerator_multiplier;
-                    step_dir *= accelerator_multiplier;
-                    multiplier *= accelerator_multiplier;
-                }
+            while (stepped_distance < (min(range * 2.0f, _distance) + step_length)) {
+                values_1              = mip0_sampler.SampleLevel(_mip0_sampler_sampler, (pos + 1.0f.xxx) * inv_size, 0.0f).xy;
+                values_1.x            = min(max_density, values_1.x);
+                drop_shadow_intensity = max(1.0f, drop_shadow_intensity * 0.899999976f);
+                float new_sample_1    = (max(values_1.x * shadowing_intensity, values_1.y * shapes_shadowing_intensity) * multiplier) * inverse_upscale;
+                integrated_density += (((integrated_multiplier * (old_sample + new_sample_1)) * min(blendweight, 1.0f)) / 2.0f);
+                blendweight += blendweight_speed;
+                old_sample = new_sample_1;
+                pos += step_dir;
+                stepped_distance += step_length;
+                step_length *= accelerator_multiplier;
+                step_dir *= accelerator_multiplier;
+                multiplier *= accelerator_multiplier;
+            }
+            while (stepped_distance < (min(range * 4.0f, _distance) + step_length)) {
+                values_1              = mip1_sampler.SampleLevel(_mip1_sampler_sampler, (pos + 2.0f.xxx) * inv_size, 0.0f).xy;
+                values_1.x            = min(max_density, values_1.x);
+                drop_shadow_intensity = max(1.0f, drop_shadow_intensity * 0.899999976f);
+                float new_sample_2    = (max(values_1.x * shadowing_intensity, values_1.y * shapes_shadowing_intensity) * multiplier) * inverse_upscale;
+                integrated_density += (((integrated_multiplier * (old_sample + new_sample_2)) * min(blendweight, 1.0f)) / 2.0f);
+                blendweight += blendweight_speed;
+                old_sample = new_sample_2;
+                pos += step_dir;
+                stepped_distance += step_length;
+                step_length *= accelerator_multiplier;
+                step_dir *= accelerator_multiplier;
+                multiplier *= accelerator_multiplier;
+            }
+            while (stepped_distance < (min(range * 8.0f, _distance) + step_length)) {
+                values_1              = mip2_sampler.SampleLevel(_mip2_sampler_sampler, (pos + 4.0f.xxx) * inv_size, 0.0f).xy;
+                values_1.x            = min(max_density, values_1.x);
+                drop_shadow_intensity = max(1.0f, drop_shadow_intensity * 0.899999976f);
+                float new_sample_3    = (max(values_1.x * shadowing_intensity, values_1.y * shapes_shadowing_intensity) * multiplier) * inverse_upscale;
+                integrated_density += (((integrated_multiplier * (old_sample + new_sample_3)) * min(blendweight, 1.0f)) / 2.0f);
+                blendweight += blendweight_speed;
+                old_sample = new_sample_3;
+                pos += step_dir;
+                stepped_distance += step_length;
+                step_length *= accelerator_multiplier;
+                step_dir *= accelerator_multiplier;
+                multiplier *= accelerator_multiplier;
+            }
+            while (stepped_distance < (min(1000.0f, _distance) + step_length)) {
+                values_1              = mip3_sampler.SampleLevel(_mip3_sampler_sampler, (pos + 8.0f.xxx) * inv_size, 0.0f).xy;
+                values_1.x            = min(max_density, values_1.x);
+                drop_shadow_intensity = max(1.0f, drop_shadow_intensity * 0.899999976f);
+                float new_sample_4    = (max(values_1.x * shadowing_intensity, values_1.y * shapes_shadowing_intensity) * multiplier) * inverse_upscale;
+                integrated_density += (((integrated_multiplier * (old_sample + new_sample_4)) * min(blendweight, 1.0f)) / 2.0f);
+                blendweight += blendweight_speed;
+                old_sample = new_sample_4;
+                pos += step_dir;
+                stepped_distance += step_length;
+                step_length *= accelerator_multiplier;
+                step_dir *= accelerator_multiplier;
+                multiplier *= accelerator_multiplier;
             }
         } else {
             integrated_density = 10.0f;
@@ -361,14 +352,8 @@ float3 henyey_greenstein(float3 g, float costh) { return ((1.0f.xxx - (g * g)) /
             float intensity = clamp((angle - opening_angle) / (opening_angle_pen - opening_angle), 0.0f, 1.0f);
             local_color *= pow(intensity, light_cone_ramp);
         }
-        if (pure_shadow != 0u) {
-            local_color = clamp(shadow.xxx, 0.0f.xxx, 1.0f.xxx);
-        }
-        if (occlusion_cache != 0u) {
-            float previous_shadow_cache        = shadow_sampler.Load(int4(int3(dispatch_index), 0)).x;
-            shadow_image[int3(dispatch_index)] = max(previous_shadow_cache.xxxx, shadow.xxxx);
-            return;
-        }
+
+
         float4 _1581   = shadow_color;
         float3 _1583   = _1581.xyz + local_color;
         shadow_color.x = _1583.x;
@@ -391,9 +376,7 @@ float3 henyey_greenstein(float3 g, float costh) { return ((1.0f.xxx - (g * g)) /
         float ambient_shadow     = 0.0f;
         ambient_shadow += (((((min(max_density, density_px_1) + min(max_density, density_mx_1)) + min(max_density, density_py_1)) + min(max_density, density_my_1)) + min(max_density, density_pz_1)) + min(max_density, density_mz_1));
         float beer_sc       = exp((-ambient_shadow) * ambient_shadowing);
-        float sky_intensity = 2.0f * beer_sc;
         float lat           = acos_native(derivative_normal.z);
-        float lon           = atan(derivative_normal.x / derivative_normal.y);
         float4 _1774        = shadow_color;
         float3 _1776        = fma((fma((ambient_occlusion_color - ambient_color) * lat, 0.318319261f.xxx, ambient_color) * beer_sc) * ambient_sky_color.xyz, 2.0f.xxx, _1774.xyz);
         shadow_color.x      = _1776.x;

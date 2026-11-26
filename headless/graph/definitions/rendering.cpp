@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "graph/graph.hpp"
@@ -87,6 +87,18 @@ namespace node {
         {"raymarch_dithering_intensity", static_cast<double>(render::Appearance{}.dithering_intensity)},
         {"raymarch_tricubic", render::Appearance{}.tricubic},
         {"raymarch_HQgradients", render::Appearance{}.hq_gradients},
+    };
+
+    constexpr ParameterSpec render_fields[]{
+        {"show_shapes", {}, {"Show shapes", "Render", {}, {}, 1, Widget::toggle}},
+        {"half_resolution_lighting", {}, {"Half-resolution lighting", "Render", {}, {}, 1, Widget::toggle}},
+        {"checkerboard_rendering", {}, {"Checkerboard rendering", "Render", {}, {}, 1, Widget::toggle}},
+        {"enable_fxaa", {}, {"FXAA", "Render", {}, {}, 1, Widget::toggle}},
+        {"raymarch_step_len", ParameterRange{0.01, 4.0, 1, 0u}, {"Raymarch step length", "Render", {}, {}, 1, Widget::number}},
+        {"raymarch_dithering", {}, {"Dithering", "Render", {}, {}, 1, Widget::toggle}},
+        {"raymarch_dithering_intensity", ParameterRange{0.0, 1.0, 1, 0u}, {"Dithering intensity", "Render", {}, {}, 1, Widget::number}},
+        {"raymarch_tricubic", {}, {"Tricubic sampling", "Render", {}, {}, 1, Widget::toggle}},
+        {"raymarch_HQgradients", {}, {"High-quality gradients", "Render", {}, {}, 1, Widget::toggle}},
     };
 
     constexpr OutputDefinition camera_outputs[]{
@@ -197,18 +209,18 @@ namespace node {
                     set.defaults.push_back({"adv_parameters.ao_max_attenuation_dl", defaults.advanced_ao_max_attenuation_dl, {}, false, {0, 100}, 1});
                     set.defaults.push_back({"adv_parameters.ao_radius", defaults.advanced_ao_radius, {}, false, {0.5, 3}, 1});
                     set.defaults.push_back({"adv_parameters.ao_extinction", defaults.advanced_ao_extinction, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"adv_mode", defaults.adv_mode, {}, false, {0, 0}, 1});
+                    set.defaults.push_back({"adv_mode", true, {}, false, {0, 0}, 1});
                     set.defaults.push_back({"direct_scattering_contribution", defaults.direct_scattering_contribution, {}, false, {0, 200}, 1});
                     set.defaults.push_back({"flames_scattering_contribution_intensity", defaults.flames_scattering_contribution_intensity, {}, false, {0, 1000}, 1});
                     set.defaults.push_back({"scattering_radius", defaults.scattering_radius, {}, false, {1, 20}, 1});
                     set.defaults.push_back({"particles_scattering_contribution", defaults.particles_scattering_contribution, {}, false, {0, 1000}, 1});
                     set.defaults.push_back({"scattering_occlusion", defaults.scattering_occlusion, {}, false, {0, 10}, 1});
-                    set.defaults.push_back({"master_extinction_color", defaults.master_extinction_color, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"master_shadowing_intensity", defaults.master_shadowing_intensity, {}, false, {0, 500}, 1});
-                    set.defaults.push_back({"master_shadowing_sharpness", defaults.master_shadowing_sharpness, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"master_smoke_thickness", defaults.master_smoke_thickness, {}, false, {0, 100}, 4});
-                    set.defaults.push_back({"master_lighting_anisotropy", defaults.master_lighting_anisotropy, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"master_ao", defaults.master_ao, {}, false, {0, 100}, 1});
+                    set.defaults.push_back({"master_extinction_color", std::array<double, 3>{0.5354760502169074, 0.535451335937667, 0.5354225026118857}, {}, false, {0, 1}, 1});
+                    set.defaults.push_back({"master_shadowing_intensity", 81.66666666666684, {}, false, {0, 500}, 1});
+                    set.defaults.push_back({"master_shadowing_sharpness", 100.0, {}, false, {0, 100}, 1});
+                    set.defaults.push_back({"master_smoke_thickness", 100.0, {}, false, {0, 100}, 4});
+                    set.defaults.push_back({"master_lighting_anisotropy", 50.0, {}, false, {0, 100}, 1});
+                    set.defaults.push_back({"master_ao", 0.0, {}, false, {0, 100}, 1});
                     set.defaults.push_back({"raymarch_sharpening", defaults.raymarch_sharpening, {}, false, {0, 0}, 1});
                     set.defaults.push_back({"raymarch_sharpening_intensityS", defaults.raymarch_sharpening_intensity_s, {}, false, {0, 500}, 1});
                     set.defaults.push_back({"raymarch_sharpening_intensityF", defaults.raymarch_sharpening_intensity_f, {}, false, {0, 500}, 1});
@@ -377,7 +389,6 @@ namespace node {
                 if (key == "masking_hi_freq") return {"High frequencies", "Lighting", {}, "%", 1, Widget::number};
                 if (key == "masking_ramp") return {"Masking ramp", "Lighting", {}, "", 1, Widget::number};
                 if (key == "masking_intensity") return {"Masking intensity", "Lighting", {}, "%", 1, Widget::number};
-                if (key == "flames_coloring_source") return {"Flames coloring", "Flames", {}, "", 1, Widget::number};
                 if (key == "flames_remap_range") return {"Coloring remap range", "Flames", {}, "", 1, Widget::number};
                 if (key == "flames_remap_ramp") return {"Coloring remap ramp", "Flames", {}, "", 1, Widget::number};
                 if (key == "flames_remap_clamp") return {"Clamp the remapping", "Flames", {}, "", 1, Widget::toggle};
@@ -399,7 +410,6 @@ namespace node {
                 if (key == "smoke_R_ramp") return {"Red ramp", "Smoke", {}, "", 1, Widget::number};
                 if (key == "smoke_G_ramp") return {"Green ramp", "Smoke", {}, "", 1, Widget::number};
                 if (key == "smoke_B_ramp") return {"Blue ramp", "Smoke", {}, "", 1, Widget::number};
-                if (key == "smoke_coloring_source") return {"Smoke coloring", "Smoke", {}, "", 1, Widget::number};
                 if (key == "smoke_remap_range") return {"Coloring remap range", "Smoke", {}, "", 1, Widget::number};
                 if (key == "smoke_remap_range_temp") return {"Coloring remap range", "Smoke", {}, "", 1, Widget::number};
                 if (key == "smoke_remap_ramp") return {"Coloring remap ramp", "Smoke", {}, "", 1, Widget::number};
@@ -407,7 +417,6 @@ namespace node {
                 if (key == "color_fuel") return {"Fuel color", "Lighting", {}, "%", 1, Widget::color};
             }
             if (item.kind == Kind::skybox) {
-                if (key == "background_style") return {"Sky", "Sky", {}, "", 1, Widget::number};
                 if (key == "background_color") return {"Background color", "Sky", {}, "", 1, Widget::color};
                 if (key == "background_secondary_color") return {"Background secondary color", "Sky", {}, "", 1, Widget::color};
                 if (key == "background_intensity") return {"Sky intensity", "Sky", {}, "", 1, Widget::number};
@@ -418,7 +427,6 @@ namespace node {
                 if (key == "background_shade_max") return {"Shade end pos", "Sky", {}, "%", 1, Widget::number};
             }
             if (item.kind == Kind::ground) {
-                if (key == "ground_style") return {"Ground material", "Ground", {}, "", 1, Widget::number};
                 if (key == "ground_distance") return {"Ground distance", "Ground", {}, "m", 1, Widget::number};
                 if (key == "ground_lit_radius") return {"Ground lit radius", "Ground", {}, "m", 1, Widget::number};
                 if (key == "ground_shadow") return {"Ground shadow", "Ground", {}, "%", 1, Widget::number};
@@ -430,7 +438,6 @@ namespace node {
                 if (key == "real_gamma") return {"Gamma", "Scene", {}, "", 1, Widget::number};
                 if (key == "exposure") return {"Exposure", "Scene", {}, "", 1, Widget::number};
                 if (key == "color_vibrance") return {"Color vibrance", "Scene", {}, "", 1, Widget::number};
-                if (key == "hdr_tonemapping_mode") return {"HDR Tonemapping", "Scene", {}, "", 1, Widget::number};
                 if (key == "contrast") return {"Contrast", "Scene", {}, "", 1, Widget::number};
                 if (key == "brightness") return {"Brightness", "Scene", {}, "", 1, Widget::number};
                 if (key == "saturation") return {"Saturation", "Scene", {}, "", 1, Widget::number};
@@ -443,7 +450,6 @@ namespace node {
                 if (key == "vignette_roundness") return {"Roundness", "Scene", {}, "%", 1, Widget::number};
                 if (key == "vignette_intensity") return {"Intensity", "Scene", {}, "%", 1, Widget::number};
             }
-            if (item.kind == Kind::render && key == "half_resolution_lighting") return {"Half-resolution lighting", "Render", {}, {}, 1, Widget::toggle};
             if (item.kind == Kind::shading) {
                 if (key == "element_smoke_level") return {"Render smoke", "Density", {}, {}, 1, Widget::toggle};
                 if (key == "smoke_density_scale") return {"Smoke density scale", "Density", {}, "%"};
@@ -462,14 +468,6 @@ namespace node {
             if (key == "distance") return {"Distance", "Camera", {}, "m"};
             if (key == "auto_frame") return {"Auto frame", "Camera", {}, {}, 1, Widget::toggle};
             if (key == "lens") return {"Lens", "Camera"};
-            if (key == "direction") return {"Direction", "Light"};
-            if (key == "intensity") return {"Intensity", "Light"};
-            if (key == "background") return {"Background", "Display", {}, {}, 1, Widget::color};
-            if (key == "exposure") return {"Exposure", "Display"};
-            if (key == "extinction") return {"Extinction", "Volume"};
-            if (key == "flame_emission") return {"Flame emission", "Volume"};
-            if (key == "top_fade") return {"Top fade", "Volume"};
-            if (key == "scattering") return {"Scattering", "Volume"};
             return {};
         }
 
@@ -481,7 +479,7 @@ namespace node {
             {Kind::light, "Light: Directional", "Rendering", light_outputs, {}, {}, Change::rendering, populate, layout},
             {Kind::shading, "Shading", "Rendering", shading_outputs, shading_inputs, shading_fields, Change::rendering, populate, layout},
             {Kind::scene, "Scene", "Rendering", scene_outputs, scene_inputs, scene_fields, Change::rendering, populate, layout},
-            {Kind::render, "Render", "Rendering", {}, render_inputs, {}, Change::rendering, populate, layout},
+            {Kind::render, "Render", "Rendering", {}, render_inputs, render_fields, Change::rendering, populate, layout},
             {Kind::light_ambient, "Light: Ambient", "Rendering", light_ambient_outputs, {}, {}, Change::rendering, populate, layout},
             {Kind::light_point, "Light: Point", "Rendering", light_point_outputs, {}, {}, Change::rendering, populate, layout},
             {Kind::light_spot, "Light: Spot", "Rendering", light_spot_outputs, {}, {}, Change::rendering, populate, layout},

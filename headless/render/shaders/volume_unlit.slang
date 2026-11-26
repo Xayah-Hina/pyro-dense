@@ -1,22 +1,21 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 import math;
 [[vk::binding(30, 0)]]
 cbuffer NativeParameters : register(b30, space0) {
-    uint render_volume : packoffset(c0);
-    float smoke_r_ramp : packoffset(c0.y);
-    float smoke_g_ramp : packoffset(c0.z);
-    float smoke_b_ramp : packoffset(c0.w);
-    int smoke_coloring_source : packoffset(c1);
-    float smoke_remap_offset : packoffset(c1.y);
-    float smoke_remap_scale : packoffset(c1.z);
-    float smoke_remap_ramp : packoffset(c1.w);
-    uint smoke_remap_by_temp : packoffset(c2);
-    float smoke_remap_offset_temp : packoffset(c2.y);
-    float smoke_remap_scale_temp : packoffset(c2.z);
+    float smoke_r_ramp : packoffset(c0);
+    float smoke_g_ramp : packoffset(c0.y);
+    float smoke_b_ramp : packoffset(c0.z);
+    int smoke_coloring_source : packoffset(c0.w);
+    float smoke_remap_offset : packoffset(c1);
+    float smoke_remap_scale : packoffset(c1.y);
+    float smoke_remap_ramp : packoffset(c1.z);
+    uint smoke_remap_by_temp : packoffset(c1.w);
+    float smoke_remap_offset_temp : packoffset(c2);
+    float smoke_remap_scale_temp : packoffset(c2.y);
     float4 color_thin_smoke : packoffset(c3);
     float4 color_dense_smoke : packoffset(c4);
     float3 cam_f : packoffset(c5);
@@ -55,15 +54,9 @@ cbuffer NativeParameters : register(b30, space0) {
     int flames_coloring_source : packoffset(c17.z);
     int frame_oddness : packoffset(c17.w);
     uint gradient_flags : packoffset(c18);
-    float composite_background : packoffset(c18.y);
-    float sdf_alpha : packoffset(c18.z);
-    float show_volumetric : packoffset(c18.w);
-    float volumetric_mask_rgb : packoffset(c19);
-    float volumetric_mask_a : packoffset(c19.y);
-    int2 pixel_offset : packoffset(c19.z);
-    float2 camera_pixel_offset : packoffset(c20);
-    float2 image_size : packoffset(c20.z);
-    float4 default_background : packoffset(c21);
+    int2 pixel_offset : packoffset(c18.z);
+    float2 camera_pixel_offset : packoffset(c19);
+    float2 image_size : packoffset(c19.z);
 }
 [[vk::binding(0, 0)]]
 Texture3D<float4> voxel_sampler : register(t0, space0);
@@ -82,42 +75,11 @@ Texture2D<float4> background_sampler : register(t8, space0);
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
 static float3 volume_size;
-static float3 ambient_size;
-static float3 shadow_size;
 static float eps;
 uint3 texture_size(Texture3D<float4> tex, uint level, out uint param) {
     uint3 ret;
     tex.GetDimensions(level, ret.x, ret.y, ret.z, param);
     return ret;
-}
-float3 camera_direction(float2 normalized_device_coordinate) {
-    if (use_orthographic != 0u) return cam_f;
-    return normalize_native((cam_f + (cam_r * normalized_device_coordinate.x)) + (cam_u * normalized_device_coordinate.y));
-}
-float3 camera_position(float2 normalized_device_coordinate) {
-    if (use_orthographic == 0u) return cam_pos;
-    return (cam_pos + ((cam_r * normalized_device_coordinate.x) * orthographic_width)) + ((cam_u * normalized_device_coordinate.y) * orthographic_width);
-}
-float bayer(uint2 x) {
-    uint2 xy = uint2(x.x ^ x.y, x.y);
-    xy       = (xy | (xy << uint2(12u, 12u))) & uint2(61680u, 61680u);
-    xy       = (xy | (xy >> uint2(6u, 6u))) & uint2(13107u, 13107u);
-    xy       = (xy | (xy << uint2(3u, 3u))) & uint2(43690u, 43690u);
-    return float((xy.y >> 1u) | xy.x) * 1.52588e-05f;
-}
-float3 get_offset_dither(uint2 dispatch_pixel, float3 dir) {
-    if (raymarch_dithering != 0u) {
-        float bayer_value;
-        if (checkerboard_rendering != 0u) {
-            uint2 param = uint2(dispatch_pixel.y % 4u, (2u * (dispatch_pixel.x % 2u)) + (dispatch_pixel.y % 2u));
-            bayer_value = bayer(param);
-        } else {
-            uint2 param_1 = uint2(dispatch_pixel.y % 4u, dispatch_pixel.x % 4u);
-            bayer_value   = bayer(param_1);
-        }
-        return (dir * (bayer_value - 0.5f)) * raymarch_dithering_intensity;
-    }
-    return 0.0f.xxx;
 }
 float4 sample_voxel_data(float3 p, float3 size) {
     float3 uvw  = p / size;
@@ -157,6 +119,10 @@ float4 get_fire_color(float previous_temperature, float temperature, bool hq_gra
     case 2:
         {
             if ((gradient_flags & 2u) != 0u) {
+                if (!hq_gradients) {
+                    fire_color = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(adj_temperature, 1.0f), 0.0f);
+                    break;
+                }
                 float adj_prev_temperature = flames_remap_offset + (flames_remap_scale * previous_temperature);
                 adj_prev_temperature       = max(adj_prev_temperature, 0.0f);
                 if (flames_remap_clamp != 0u) {
@@ -168,8 +134,8 @@ float4 get_fire_color(float previous_temperature, float temperature, bool hq_gra
                 lo_val                 = clamp(lo_val, 0.001953125f, 0.994140625f);
                 hi_val                 = clamp(hi_val, 0.005859375f, 0.998046875f);
                 float delta            = max(hi_val - lo_val, 0.00390625f);
-                float4 in_smoke_color  = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val, 33.0f), 0.0f);
-                float4 out_smoke_color = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val + delta, 33.0f), 0.0f);
+                float4 in_smoke_color  = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val, 3.0f), 0.0f);
+                float4 out_smoke_color = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val + delta, 3.0f), 0.0f);
                 fire_color             = (out_smoke_color - in_smoke_color) / (delta * 256.0f).xxxx;
             } else {
                 fire_color = 0.0f.xxxx;
@@ -202,6 +168,7 @@ float4 get_smoke_color(float previous_density, float density, float previous_tem
     case 2:
         {
             if ((gradient_flags & 1u) == 0u) return 0.0f.xxxx;
+            if (!hq_gradients) return gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(adj_density, 0.0f), 0.0f);
             float prev_adj_density = 0.0f;
             if (smoke_remap_by_temp != 0u) {
                 prev_adj_density = smoke_remap_offset_temp + (smoke_remap_scale_temp * previous_temp);
@@ -215,14 +182,14 @@ float4 get_smoke_color(float previous_density, float density, float previous_tem
             lo_val                 = clamp(lo_val, 0.001953125f, 0.994140625f);
             hi_val                 = clamp(hi_val, 0.005859375f, 0.998046875f);
             float delta            = max(hi_val - lo_val, 0.00390625f);
-            float4 in_smoke_color  = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val, 32.0f), 0.0f);
-            float4 out_smoke_color = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val + delta, 32.0f), 0.0f);
+            float4 in_smoke_color  = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val, 2.0f), 0.0f);
+            float4 out_smoke_color = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val + delta, 2.0f), 0.0f);
             return (out_smoke_color - in_smoke_color) / (delta * 256.0f).xxxx;
         }
     }
     return 0.0f.xxxx;
 }
-float4 get_combustion_color(inout float flames, float previous_temperature, float temperature, inout float fuel, float previous_smoke, inout float smoke, float4 feature_mask, float accumulated_density, float light) {
+float4 get_combustion_color(inout float flames, float previous_temperature, float temperature, inout float fuel, float previous_smoke, inout float smoke, float4 feature_mask, float light) {
     smoke                   = clamp(smoke, 0.0f, 1.0f);
     float3 smoke_color      = (20.0f.xxx * light) * max(feature_mask.x, feature_mask.y);
     float3 fuel_color       = 20.0f.xxx * max(feature_mask.x, feature_mask.y);
@@ -264,9 +231,9 @@ float4 get_color_flames(float4 data) {
     return float4(flames, flames, flames, smoke);
 }
 float linearstep(float low, float high, float value) { return clamp((value - low) / (high - low), 0.0f, 1.0f); }
-float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float2 accelerator, float max_distance) {
+float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float max_distance) {
     float3 param         = dir;
-    float3 offset_dither = get_offset_dither(dispatch_pixel, param);
+    float3 offset_dither = get_offset_dither(dispatch_pixel, param, raymarch_dithering, checkerboard_rendering, raymarch_dithering_intensity);
     float3 orig          = ray_pos + ((volume_size * 0.5f) * scaling);
     float3 size          = volume_size * scaling;
     size -= 1.0f.xxx;
@@ -286,7 +253,6 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float2 acceler
     float t_entry  = max(max(t_back.x, t_back.y), t_back.z);
     float t_exit   = min(min(t_front.x, t_front.y), t_front.z);
     float3 p_entry = orig + (dir * t_entry);
-    float3 p_exit  = orig + (dir * t_exit);
     if (t_entry > t_exit) return 0.0f.xxxx;
     float3 pos                 = orig + (dir * max(t_entry, 0.0f));
     float3 pos_prev            = pos;
@@ -305,16 +271,14 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float2 acceler
     float param_7              = d_prev.x;
     float param_8              = d_prev.x;
     float4 param_9             = feature_mask;
-    float param_10             = 0.0f;
     float param_11             = 0.0f;
-    float4 _1212               = get_combustion_color(param_3, param_4, param_5, param_6, param_7, param_8, param_9, param_10, param_11);
+    float4 _1212               = get_combustion_color(param_3, param_4, param_5, param_6, param_7, param_8, param_9, param_11);
     sample_prev                = _1212;
     float4 param_12            = d_prev;
     flames_prev                = get_color_flames(param_12).x;
     float3 t                   = ((((floor(pos - 0.5f.xxx) + 0.5f.xxx) + 0.5f.xxx) + (localstep * 0.5f)) - orig) / dir;
     float3 delta               = abs(1.0f.xxx / dir);
     float3 original_pos        = pos;
-    float initial_distance     = 10000.0f;
     float extra_dist           = length_native(ray_pos - p_entry);
     float transmittance        = 1.0f;
     int clip_num               = 8;
@@ -322,18 +286,15 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float2 acceler
     float2 masking             = 0.0f.xx;
     float f                    = 0.0f;
     int steps                  = 0;
-    bool initialized           = false;
     float4 prev_data2          = 0.0f.xxxx;
     float4 prev_data3          = 0.0f.xxxx;
     float4 prev_prev_data2     = 0.0f.xxxx;
     float4 prev_prev_data3     = 0.0f.xxxx;
-    int init                   = 5;
     float accumulated_density  = 0.0f;
     float accumulated_distance = 0.0f;
     float2 s_mask2;
     float2 s_mask3;
     for (;;) {
-        float tmin        = min(min(t.x, t.y), t.z);
         float dist_to_cam = length_native((pos - ((volume_size * 0.5f) * scaling)) - ray_pos);
         bool _1299        = (length_native(original_pos - pos) >= (t_exit - t_entry)) || (dist_to_cam > max_distance);
         bool _1307;
@@ -343,7 +304,6 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float2 acceler
             _1307 = _1299;
         }
         if (_1307) {
-            float current_distance = length_native(original_pos - pos) + extra_dist;
             break;
         }
         pos_prev            = pos;
@@ -358,9 +318,6 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float2 acceler
         accumulated_density += (real_step_len * data2.x);
         accumulated_distance += real_step_len;
         float4 data3          = data2;
-        float3 emissive2      = 0.0f.xxx;
-        float3 emissive3      = 0.0f.xxx;
-        float ambient_shadow  = 0.0f;
         float3 shadow         = 0.0f.xxx;
         float4 feature_mask_1 = 1.0f.xxxx;
         float4 shadow2        = 0.0f.xxxx;
@@ -380,9 +337,8 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float2 acceler
         float param_19        = prev_data2.x;
         float param_20        = data2.x;
         float4 param_21       = feature_mask_1;
-        float param_22        = accumulated_density;
         float param_23        = light;
-        float4 _1445          = get_combustion_color(param_15, param_16, param_17, param_18, param_19, param_20, param_21, param_22, param_23);
+        float4 _1445          = get_combustion_color(param_15, param_16, param_17, param_18, param_19, param_20, param_21, param_23);
         float4 s2             = _1445;
         float param_24        = data3.w;
         float param_25        = data2.y;
@@ -391,9 +347,8 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float2 acceler
         float param_28        = prev_data3.x;
         float param_29        = data3.x;
         float4 param_30       = feature_mask_1;
-        float param_31        = accumulated_density;
         float param_32        = light;
-        float4 _1479          = get_combustion_color(param_24, param_25, param_26, param_27, param_28, param_29, param_30, param_31, param_32);
+        float4 _1479          = get_combustion_color(param_24, param_25, param_26, param_27, param_28, param_29, param_30, param_32);
         float4 s3             = _1479;
         float4 param_33       = data2;
         float flames2         = get_color_flames(param_33).x;
@@ -443,7 +398,6 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float2 acceler
     float param_35   = masking_reference - (masking_width * 0.5f);
     float param_36   = masking_reference + (masking_width * 0.5f);
     float param_37   = masking.x * 0.100000001f;
-    float remap_mask = 1.0f - linearstep(param_35, param_36, param_37);
     c                = clamp(c, 0.0f.xxxx, float4(1000.0f, 1000.0f, 1000.0f, 1.0f));
     return c;
 }
@@ -455,10 +409,6 @@ float smin(inout float a, inout float b, float k) {
 [numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     uint _112_dummy_parameter;
     volume_size = float3(int3(texture_size(voxel_sampler, uint(0), _112_dummy_parameter)));
-    uint _118_dummy_parameter;
-    ambient_size = float3(int3(texture_size(mip0_sampler, uint(0), _118_dummy_parameter)));
-    uint _124_dummy_parameter;
-    shadow_size = float3(int3(texture_size(shadow_sampler, uint(0), _124_dummy_parameter)));
     eps         = 9.99999975e-05f;
     int2 index  = pixel_offset + int2(dispatch_index.xy);
     if (checkerboard_rendering != 0u) {
@@ -468,11 +418,11 @@ float smin(inout float a, inout float b, float k) {
     float2 uv              = (float2(index) + camera_pixel_offset) / image_size;
     float2 ndc             = (uv * 2.0f) - 1.0f.xx;
     float2 param           = ndc;
-    float3 ray_direction   = camera_direction(param);
+    float3 ray_direction   = camera_direction(param, use_orthographic, cam_f, cam_r, cam_u);
     float2 param_1         = ndc;
-    float3 ray_position    = camera_position(param_1);
+    float3 ray_position    = camera_position(param_1, use_orthographic, cam_pos, cam_r, cam_u, orthographic_width);
     float4 color           = 0.0f.xxxx;
-    float4 color_colliders = default_background;
+    float4 color_colliders = 0.0f.xxxx;
     float max_distance     = 1e+09f;
     if (show_shapes != 0u) {
         color_colliders = background_sampler.Load(int3(index, 0));
@@ -481,34 +431,17 @@ float smin(inout float a, inout float b, float k) {
             max_distance      = 1e+09f;
         } else {
             max_distance      = color_colliders.w;
-            color_colliders.w = sdf_alpha;
-            float4 _1915      = color_colliders;
-            float3 _1917      = _1915.xyz * sdf_alpha;
-            color_colliders.x = _1917.x;
-            color_colliders.y = _1917.y;
-            color_colliders.z = _1917.z;
+            color_colliders.w = 1.0f;
         }
     }
     ray_direction     = normalize_native(ray_direction);
-    float4 back_color = 0.0f.xxxx;
-    if (render_volume != 0u) {
-        float3 param_2 = ray_direction;
-        float3 param_3 = ray_position;
-        float2 param_4 = 0.0f.xx;
-        float param_5  = max_distance;
-        color          = raymarch(dispatch_index.xy, param_2, param_3, param_4, param_5);
-    }
-    float smoke_alpha = color.w;
-    float4 _1946      = color;
-    float3 _1948      = _1946.xyz * show_volumetric;
-    color.x           = _1948.x;
-    color.y           = _1948.y;
-    color.z           = _1948.z;
-    color_colliders *= (1.0f - (volumetric_mask_a * color.w));
-    color                   = lerp(color, float4((color_colliders.xyz * (1.0f - (color.w * volumetric_mask_rgb))) + color.xyz, 1.0f), color_colliders.w.xxxx);
-    color.w                 = lerp(color_colliders.w, color.w, show_volumetric);
-    float4 final_color      = color;
-    float4 background_color = (background_sampler.Load(int3(index, 0)) * composite_background) * (1.0f - (volumetric_mask_a * smoke_alpha));
+    float3 param_2 = ray_direction;
+    float3 param_3 = ray_position;
+    float param_5  = max_distance;
+    color          = raymarch(dispatch_index.xy, param_2, param_3, param_5);
+
+    color                   = lerp(color, float4((color_colliders.xyz * (1.0f - color.w)) + color.xyz, 1.0f), color_colliders.w.xxxx);
+    float4 background_color = background_sampler.Load(int3(index, 0));
     float _2033             = color.w;
     float4 _2036            = color;
     float3 _2038            = (background_color.xyz * (1.0f - _2033)) + _2036.xyz;

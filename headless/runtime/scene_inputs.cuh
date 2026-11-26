@@ -20,6 +20,7 @@ namespace headless {
         ParticleSources particle_sources;
 
         std::vector<std::size_t> force_nodes;
+        std::vector<std::uint64_t> vorticle_ids;
         std::array<std::uint64_t, 8> emitter_ids{};
         std::array<std::uint64_t, 8> collider_ids{};
 

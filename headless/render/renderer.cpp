@@ -76,7 +76,7 @@ namespace render {
         passes[static_cast<std::size_t>(Stage::tonemap)]              = ComputePass(device, shaders / "tonemap.spv",
             {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 1, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 2, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 3, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 4, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 5, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 6, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 33, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}, {.binding = 34, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute},
                 {.binding = 35, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}, {.binding = 36, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}, {.binding = 37, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}, {.binding = 38, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}});
-        passes[static_cast<std::size_t>(Stage::fxaa)]                 = ComputePass(device, shaders / "fxaa.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 1, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 2, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 32, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}});
+        passes[static_cast<std::size_t>(Stage::fxaa)]                 = ComputePass(device, shaders / "fxaa.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 32, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}});
         passes[static_cast<std::size_t>(Stage::color)]                = ComputePass(device, shaders / "color.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}});
         passes[static_cast<std::size_t>(Stage::bloom_downsample)]     = ComputePass(device, shaders / "bloom-downsample.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}});
         passes[static_cast<std::size_t>(Stage::bloom_horizontal)]     = ComputePass(device, shaders / "bloom-horizontal.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}});
@@ -156,7 +156,8 @@ namespace render {
             for (auto& target : mips[level]) target = Texture(device, physical, size, vk::Format::eR16G16B16A16Sfloat, usage, vk::ImageType::e3D);
         }
         occupancy          = Texture(device, physical, {std::max(1u, volume_size.width / 2), std::max(1u, volume_size.height / 2), std::max(1u, volume_size.depth / 2)}, vk::Format::eR8Unorm, usage, vk::ImageType::e3D);
-        gradients          = Texture(device, physical, {256, 1, 1}, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e1D, false, 64);
+        gradients          = Texture(device, physical, {256, 1, 1}, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e1D, false, 4);
+        uploaded_gradients.reset();
         palette            = Texture(device, physical, {16, 16, 1}, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e2D);
         scattering_density = Texture(device, physical, {8, 8, 8}, vk::Format::eR16Sfloat, usage, vk::ImageType::e3D);
         opaque             = Texture(device, physical, {1, 1, 1}, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e2D);
@@ -175,7 +176,7 @@ namespace render {
         for (const auto& level : mips)
             for (const auto& image : level) initialized.push_back(&image);
         for (const auto* image : initialized) {
-            const auto layers = image == &gradients ? 64u : 1u;
+            const auto layers = image == &gradients ? 4u : 1u;
             vk::ImageSubresourceRange range{.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = layers};
             vk::ImageMemoryBarrier2 barrier{.dstStageMask = vk::PipelineStageFlagBits2::eClear, .dstAccessMask = vk::AccessFlagBits2::eTransferWrite, .oldLayout = vk::ImageLayout::eUndefined, .newLayout = vk::ImageLayout::eGeneral, .srcQueueFamilyIndex = vk::QueueFamilyIgnored, .dstQueueFamilyIndex = vk::QueueFamilyIgnored, .image = *image->image, .subresourceRange = range};
             setup.pipelineBarrier2({.imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &barrier});
@@ -355,21 +356,23 @@ namespace render {
         std::memcpy(static_cast<std::byte*>(frame.upload.mapped) + frame.cursor, &geometry, sizeof(geometry));
         frame.scene_parameters = {.buffer = *frame.upload.buffer, .offset = frame.cursor, .range = sizeof(geometry)};
         frame.cursor += sizeof(geometry);
-        frame.cursor = (frame.cursor + 255) & ~vk::DeviceSize(255);
-        std::memset(static_cast<std::byte*>(frame.upload.mapped) + frame.cursor, 0, 256 * 64 * 16);
-        std::memcpy(static_cast<std::byte*>(frame.upload.mapped) + frame.cursor, appearance.gradients.data(), sizeof(appearance.gradients));
-        for (int row = 0; row < 2; ++row) {
-            std::array<float, 4> sum{};
-            for (int x = 0; x < 256; ++x) {
-                for (int c = 0; c < 4; ++c) sum[c] += appearance.gradients[row * 256 + x][c];
-                std::memcpy(static_cast<std::byte*>(frame.upload.mapped) + frame.cursor + ((row + 32) * 256 + x) * 16, sum.data(), 16);
-            }
-        }
         vk::MemoryBarrier2 writable{.srcStageMask = vk::PipelineStageFlagBits2::eAllCommands, .srcAccessMask = vk::AccessFlagBits2::eMemoryWrite | vk::AccessFlagBits2::eMemoryRead, .dstStageMask = vk::PipelineStageFlagBits2::eAllTransfer, .dstAccessMask = vk::AccessFlagBits2::eTransferWrite};
-        command.pipelineBarrier2({.memoryBarrierCount = 1, .pMemoryBarriers = &writable});
-        vk::BufferImageCopy gradient_copy{.bufferOffset = frame.cursor, .imageSubresource = {.aspectMask = vk::ImageAspectFlagBits::eColor, .layerCount = 64}, .imageExtent = {256, 1, 1}};
-        command.copyBufferToImage(*frame.upload.buffer, *gradients.image, vk::ImageLayout::eGeneral, gradient_copy);
-        frame.cursor += 256 * 64 * 16;
+        if (!uploaded_gradients || *uploaded_gradients != appearance.gradients) {
+            frame.cursor = (frame.cursor + 255) & ~vk::DeviceSize(255);
+            std::memcpy(static_cast<std::byte*>(frame.upload.mapped) + frame.cursor, appearance.gradients.data(), sizeof(appearance.gradients));
+            for (int row = 0; row < 2; ++row) {
+                std::array<float, 4> sum{};
+                for (int x = 0; x < 256; ++x) {
+                    for (int c = 0; c < 4; ++c) sum[c] += appearance.gradients[row * 256 + x][c];
+                    std::memcpy(static_cast<std::byte*>(frame.upload.mapped) + frame.cursor + ((row + 2) * 256 + x) * 16, sum.data(), 16);
+                }
+            }
+            command.pipelineBarrier2({.memoryBarrierCount = 1, .pMemoryBarriers = &writable});
+            vk::BufferImageCopy gradient_copy{.bufferOffset = frame.cursor, .imageSubresource = {.aspectMask = vk::ImageAspectFlagBits::eColor, .layerCount = 4}, .imageExtent = {256, 1, 1}};
+            command.copyBufferToImage(*frame.upload.buffer, *gradients.image, vk::ImageLayout::eGeneral, gradient_copy);
+            frame.cursor += 256 * 4 * 16;
+            uploaded_gradients = appearance.gradients;
+        }
         auto material       = appearance.shading;
         unsigned int stride = appearance.half_resolution_lighting ? 2 : 1;
         if (lighting_stride != stride) {
@@ -480,14 +483,17 @@ namespace render {
             dispatch(frame, Stage::scatter_z, {{0, &mips[level][0], true}, {2, &scattering_density}, {16, &mips[level][1]}}, std::as_bytes(std::span{&scatter, 1}), mip_groups(level));
         }
         dispatch(frame, Stage::scatter_merge, {{0, &mips[0][1], true}, {1, &mips[1][1], true}, {2, &mips[2][1], true}, {3, &mips[3][1], true}, {16, &mips[0][0]}}, {}, mip_groups(0));
-        VolumeDepthParameters accelerator;
-        prepare_parameters(accelerator, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
-        accelerator.image_size = {static_cast<float>(std::max(1u, extent.width / 4)), static_cast<float>(std::max(1u, extent.height / 4))};
-        vk::Extent3D depth_groups{(std::max(1u, extent.width / 4) + 15) / 16, (std::max(1u, extent.height / 4) + 15) / 16, 1};
-        dispatch(frame, Stage::volume_depth, {{0, &occupancy, true}, {16, &depth[0]}}, std::as_bytes(std::span{&accelerator, 1}), depth_groups);
+        vk::Extent2D depth_size{std::max(1u, extent.width / 4), std::max(1u, extent.height / 4)};
+        vk::Extent3D depth_groups{(depth_size.width + 15) / 16, (depth_size.height + 15) / 16, 1};
+        if (appearance.has_shading) {
+            VolumeDepthParameters accelerator;
+            prepare_parameters(accelerator, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
+            accelerator.image_size = {static_cast<float>(depth_size.width), static_cast<float>(depth_size.height)};
+            dispatch(frame, Stage::volume_depth, {{0, &occupancy, true}, {16, &depth[0]}}, std::as_bytes(std::span{&accelerator, 1}), depth_groups);
+        }
         ShapeDepthParameters shapes_depth;
         prepare_parameters(shapes_depth, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
-        shapes_depth.image_size = accelerator.image_size;
+        shapes_depth.image_size = {static_cast<float>(depth_size.width), static_cast<float>(depth_size.height)};
         dispatch(frame, Stage::shape_depth, {{16, &depth[1]}}, std::as_bytes(std::span{&shapes_depth, 1}), depth_groups);
         if (appearance.ground.ground_style) {
             GroundParameters ground;
@@ -534,25 +540,26 @@ namespace render {
                 render_volume(view, Stage::volume);
             }
         }
-        struct BloomParameters {
-            int frame_count;
-            int frame_oddness;
-            int level;
-        };
-        BloomParameters bloom_settings{scene.frame, scene.frame & 1, 0};
-        for (unsigned int level = 0; level < 6; ++level) {
-            bloom_settings.level = level;
-            auto groups          = vk::Extent3D{(std::max(1u, extent.width >> (level + 1)) + 15) / 16, (std::max(1u, extent.height >> (level + 1)) + 15) / 16, 1};
-            dispatch(frame, Stage::bloom_downsample, {{0, level ? &bloom[level - 1][0] : &hdr}, {16, &bloom[level][0]}}, std::as_bytes(std::span{&bloom_settings, 1}), groups);
-            dispatch(frame, Stage::bloom_horizontal, {{0, &bloom[level][0]}, {16, &bloom[level][1]}}, std::as_bytes(std::span{&bloom_settings, 1}), groups);
-            dispatch(frame, Stage::bloom_vertical, {{0, &bloom[level][1]}, {16, &bloom[level][0]}}, std::as_bytes(std::span{&bloom_settings, 1}), groups);
-        }
         TonemapParameters tone;
         prepare_parameters(tone, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
+        if (tone.bloom_intensity > 0.f) {
+            struct BloomParameters {
+                int frame_oddness;
+                int level;
+            };
+            BloomParameters bloom_settings{scene.frame & 1, 0};
+            for (unsigned int level = 0; level < 6; ++level) {
+                bloom_settings.level = level;
+                auto groups          = vk::Extent3D{(std::max(1u, extent.width >> (level + 1)) + 15) / 16, (std::max(1u, extent.height >> (level + 1)) + 15) / 16, 1};
+                dispatch(frame, Stage::bloom_downsample, {{0, level ? &bloom[level - 1][0] : &hdr}, {16, &bloom[level][0]}}, std::as_bytes(std::span{&bloom_settings, 1}), groups);
+                dispatch(frame, Stage::bloom_horizontal, {{0, &bloom[level][0]}, {16, &bloom[level][1]}}, {}, groups);
+                dispatch(frame, Stage::bloom_vertical, {{0, &bloom[level][1]}, {16, &bloom[level][0]}}, {}, groups);
+            }
+        }
         dispatch(frame, Stage::tonemap, {{0, &hdr}, {1, &bloom[0][0]}, {2, &bloom[1][0]}, {3, &bloom[2][0]}, {4, &bloom[3][0]}, {5, &bloom[4][0]}, {6, &bloom[5][0]}, {16, &post[0]}}, std::as_bytes(std::span{&tone, 1}), image_groups);
         FxaaParameters fxaa;
         prepare_parameters(fxaa, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
-        dispatch(frame, Stage::fxaa, {{0, &post[0]}, {1, &background}, {2, &opaque}, {16, &post[1]}}, std::as_bytes(std::span{&fxaa, 1}), image_groups);
+        dispatch(frame, Stage::fxaa, {{0, &post[0]}, {16, &post[1]}}, std::as_bytes(std::span{&fxaa, 1}), image_groups);
         ColorParameters color;
         prepare_parameters(color, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
         dispatch(frame, Stage::color, {{0, &post[1]}, {16, &post[0]}}, std::as_bytes(std::span{&color, 1}), image_groups);
@@ -659,24 +666,18 @@ namespace render {
         if constexpr (requires { p.cam_pos; }) p.cam_pos = position;
         if constexpr (requires { p.viewdir; }) p.viewdir = forward;
         if constexpr (requires { p.viewpos; }) p.viewpos = viewpos;
-        if constexpr (requires { p.time_in_seconds; }) p.time_in_seconds = scene.time;
         if constexpr (requires { p.simulation_mode; }) p.simulation_mode = appearance.colored_smoke ? 1 : 0;
         if constexpr (requires { p.lighting_quality_multiplier; }) p.lighting_quality_multiplier = appearance.half_resolution_lighting ? 2 : 1;
         if constexpr (requires { p.quality_multiplier; }) p.quality_multiplier = appearance.half_resolution_lighting ? 2 : 1;
         if constexpr (requires { p.upscale; }) p.upscale = upscale;
         if constexpr (requires { p.inverse_upscale; }) p.inverse_upscale = 1.f / upscale;
         if constexpr (requires { p.volume_size; }) p.volume_size = size;
-        if constexpr (requires { p.voxel_size; }) p.voxel_size = std::array<int, 3>{static_cast<int>(size[0]), static_cast<int>(size[1]), static_cast<int>(size[2])};
-        if constexpr (requires { p.frame_count; }) p.frame_count = scene.frame;
         if constexpr (requires { p.frame_oddness; }) p.frame_oddness = scene.frame & 1;
         if constexpr (requires { p.checkerboard_rendering; }) p.checkerboard_rendering = appearance.checkerboard;
         if constexpr (requires { p.enable_fxaa; }) p.enable_fxaa = appearance.fxaa;
         if constexpr (requires { p.enable_fxaa_export; }) p.enable_fxaa_export = appearance.fxaa;
-        if constexpr (requires { p.force_fxaa_always; }) p.force_fxaa_always = false;
         if constexpr (requires { p.camera_pixel_offset; }) p.camera_pixel_offset = std::array<float, 2>{.5f, .5f};
         if constexpr (requires { p.image_size; }) p.image_size = image_size;
-        if constexpr (requires { p.render_volume; }) p.render_volume = true;
-        if constexpr (requires { p.enable_rendering; }) p.enable_rendering = true;
         if constexpr (requires { p.scaling; }) p.scaling = 1.f / upscale;
         if constexpr (requires { p.orthographic_width; }) p.orthographic_width = appearance.orthographic_width;
         if constexpr (requires { p.use_orthographic; }) p.use_orthographic = appearance.orthographic;
@@ -712,17 +713,8 @@ namespace render {
         if constexpr (requires { p.gradient_flags; }) p.gradient_flags = appearance.gradient_flags;
         if constexpr (requires { p.flames_contribution_scattering; }) p.flames_contribution_scattering = material.flames_scattering_contribution ? static_cast<float>(material.flames_scattering_contribution_intensity * .01) : 0.f;
         if constexpr (requires { p.direct_contribution_scattering; }) p.direct_contribution_scattering = static_cast<float>(material.direct_scattering_contribution * .01);
-        if constexpr (requires { p.emitter_count; }) p.emitter_count = appearance.emitter_count;
-        if constexpr (requires { p.collider_count; }) p.collider_count = appearance.collider_count;
         if constexpr (requires { p.convert_mode; }) p.convert_mode = 1;
-        if constexpr (requires { p.render_emissive; }) p.render_emissive = 1.f;
-        if constexpr (requires { p.render_scattering; }) p.render_scattering = 1.f;
-        if constexpr (requires { p.mix_geometry; }) p.mix_geometry = true;
         if constexpr (requires { p.show_shapes; }) p.show_shapes = appearance.show_shapes;
-        if constexpr (requires { p.sdf_alpha; }) p.sdf_alpha = 1.f;
-        if constexpr (requires { p.composite_background; }) p.composite_background = 1.f;
-        if constexpr (requires { p.show_volumetric; }) p.show_volumetric = 1.f;
-        if constexpr (requires { p.volumetric_mask_rgb; }) p.volumetric_mask_rgb = 1.f;
         if constexpr (requires { p.scattering_intensity; }) p.scattering_intensity = std::pow(10.f, static_cast<float>(material.advanced_scattering_intensity * .01)) - 1.f;
         if constexpr (requires { p.scattering_intensity_shapes; }) p.scattering_intensity_shapes = std::pow(10.f, static_cast<float>(material.advanced_scattering_intensity_shapes * .01)) - 1.f;
         if constexpr (requires { p.scattering_intensity_ground; }) p.scattering_intensity_ground = std::pow(10.f, static_cast<float>(material.advanced_scattering_intensity_ground * .01)) - 1.f;
@@ -749,9 +741,6 @@ namespace render {
         if constexpr (requires { p.masking_width; }) p.masking_width = static_cast<float>(material.masking_width);
         if constexpr (requires { p.masking_ramp; }) p.masking_ramp = static_cast<float>(material.masking_ramp);
         if constexpr (requires { p.masking_intensity; }) p.masking_intensity = static_cast<float>(material.masking_intensity * .01);
-        if constexpr (requires { p.derivative_normal_low; }) p.derivative_normal_low = 1.f;
-        if constexpr (requires { p.derivative_normal_med; }) p.derivative_normal_med = 1.f / 3.f;
-        if constexpr (requires { p.derivative_normal_high; }) p.derivative_normal_high = 1.f / 6.f;
         if constexpr (requires { p.raymarch_sharpening; }) p.raymarch_sharpening = material.raymarch_sharpening;
         if constexpr (requires { p.raymarch_sharpening_intensity_s; }) p.raymarch_sharpening_intensity_s = static_cast<float>(material.raymarch_sharpening_intensity_s * .01);
         if constexpr (requires { p.raymarch_sharpening_intensity_f; }) p.raymarch_sharpening_intensity_f = static_cast<float>(material.raymarch_sharpening_intensity_f * .01);
@@ -760,11 +749,7 @@ namespace render {
         if constexpr (requires { p.raymarch_tricubic_smoke; }) p.raymarch_tricubic_smoke = appearance.tricubic;
         if constexpr (requires { p.raymarch_tricubic_shadows; }) p.raymarch_tricubic_shadows = appearance.tricubic;
         if constexpr (requires { p.raymarch_tricubic_ambient; }) p.raymarch_tricubic_ambient = appearance.tricubic;
-        if constexpr (requires { p.raymarch_tricubic_intensity; }) p.raymarch_tricubic_intensity = 1.f;
         if constexpr (requires { p.raymarch_hqgradients; }) p.raymarch_hqgradients = appearance.hq_gradients;
-        if constexpr (requires { p.raymarch_accelerator; }) p.raymarch_accelerator = true;
-        if constexpr (requires { p.raymarch_accelerator_mip; }) p.raymarch_accelerator_mip = true;
-        if constexpr (requires { p.use_accelerator; }) p.use_accelerator = true;
         if constexpr (requires { p.raymarch_step_len; }) p.raymarch_step_len = appearance.step_length;
         if constexpr (requires { p.raymarch_dithering; }) p.raymarch_dithering = appearance.dithering;
         if constexpr (requires { p.raymarch_dithering_intensity; }) p.raymarch_dithering_intensity = appearance.dithering_intensity;
@@ -809,7 +794,6 @@ namespace render {
         if constexpr (requires { p.saturation; }) p.saturation = static_cast<float>(appearance.scene.saturation);
         if constexpr (requires { p.bloom_intensity; }) p.bloom_intensity = static_cast<float>(appearance.scene.bloom_intensity);
         if constexpr (requires { p.bloom_radius; }) p.bloom_radius = static_cast<float>(appearance.scene.bloom_radius);
-        if constexpr (requires { p.reset_alpha; }) p.reset_alpha = true;
         if constexpr (requires { p.vignette_width; }) p.vignette_width = static_cast<int>(appearance.scene.vignette_width);
         if constexpr (requires { p.vignette_offset; }) p.vignette_offset = static_cast<int>(appearance.scene.vignette_offset);
         if constexpr (requires { p.vignette_intensity; }) p.vignette_intensity = static_cast<float>(appearance.scene.vignette_intensity * .01);
@@ -820,13 +804,6 @@ namespace render {
         if constexpr (requires { p.flames_g_ramp; }) p.flames_g_ramp = static_cast<float>(material.flames_g_ramp);
         if constexpr (requires { p.smoke_b_ramp; }) p.smoke_b_ramp = static_cast<float>(material.smoke_b_ramp);
         if constexpr (requires { p.flames_b_ramp; }) p.flames_b_ramp = static_cast<float>(material.flames_b_ramp);
-        if constexpr (requires { p.smoke_density_scale; }) p.smoke_density_scale = static_cast<float>(material.smoke_density_scale * .01);
-        if constexpr (requires { p.flames_density_scale; }) p.flames_density_scale = static_cast<float>(material.flames_density_scale * .01);
-        if constexpr (requires { p.fuel_density_scale; }) p.fuel_density_scale = static_cast<float>(material.fuel_density_scale * .01);
-        if constexpr (requires { p.smoke_density_min; }) p.smoke_density_min = static_cast<float>(material.smoke_density_min * .01);
-        if constexpr (requires { p.flames_density_min; }) p.flames_density_min = static_cast<float>(material.flames_density_min * .01);
-        if constexpr (requires { p.fuel_density_min; }) p.fuel_density_min = static_cast<float>(material.fuel_density_min * .01);
-        if constexpr (requires { p.smoke_density_clamp; }) p.smoke_density_clamp = static_cast<float>(material.smoke_density_clamp * .01);
         if constexpr (requires { p.masking_low_freq; }) p.masking_low_freq = static_cast<float>(material.masking_low_freq) * .01f;
         if constexpr (requires { p.masking_med_freq; }) p.masking_med_freq = static_cast<float>(material.masking_med_freq) * .01f;
         if constexpr (requires { p.masking_hi_freq; }) p.masking_hi_freq = static_cast<float>(material.masking_hi_freq) * .01f;

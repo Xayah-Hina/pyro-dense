@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "interop.cuh"
@@ -29,12 +29,10 @@ namespace render {
         auto u = (particle.position.x - minimum.x) / (maximum.x - minimum.x);
         auto v = (particle.position.y - minimum.y) / (maximum.y - minimum.y);
         auto w = (particle.position.z - minimum.z) / (maximum.z - minimum.z);
-        if (fabsf(u - .5f) > .5f && fabsf(v - .5f) > .5f && fabsf(w - .5f) > .5f) return;
-        int x             = __float2int_rn(__saturatef(u) * static_cast<float>(size.x));
-        int y             = __float2int_rn(__saturatef(v) * static_cast<float>(size.y));
-        int z             = __float2int_rn(__saturatef(w) * static_cast<float>(size.z));
-        unsigned int cell = x + size.x * (y + size.y * z);
-        if (cell >= static_cast<unsigned int>(size.x * size.y * size.z)) return;
+        if (u < 0.f || u > 1.f || v < 0.f || v > 1.f || w < 0.f || w > 1.f) return;
+        int x = __float2int_rn(u * (size.x - 1));
+        int y = __float2int_rn(v * (size.y - 1));
+        int z = __float2int_rn(w * (size.z - 1));
 
         // ============================================================================
         // Quantize Particle Radiance
@@ -54,7 +52,7 @@ namespace render {
         unsigned int packed_blue = __float2uint_rn(__saturatef(b / magnitude) * 255.f);
         unsigned int alpha       = __float2uint_rn(__saturatef(magnitude / 64.f) * 255.f);
         unsigned int packed      = red | (green << 8) | (packed_blue << 16) | (alpha << 24);
-        surf3Dwrite(packed, image, (cell % size.x) * sizeof(unsigned int), (cell / size.x) % size.y, cell / (size.x * size.y), cudaBoundaryModeZero);
+        surf3Dwrite(packed, image, x * sizeof(unsigned int), y, z, cudaBoundaryModeZero);
     }
     Interop::Interop(const pyro::Grid& grid, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool, SharedVolume&& volume)
         : grid(grid),

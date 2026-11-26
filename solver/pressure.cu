@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "grid_device.cuh"
@@ -806,8 +806,7 @@ namespace pyro {
         if (any(less_equal(index, to_int3(0))) || any(greater_equal(index, params.size))) x = 0.0f;
         store(params.x_output, index, make_float4(x, 0.0f, 0.0f, 0.0f));
     }
-    template <bool top_level>
-    static __device__ __forceinline__ bool corner_sor_has_collisions(const CornerSorParameters<top_level>& params, uint3 wid) {
+    static __device__ __forceinline__ bool has_collisions(const auto& params, uint3 wid) {
         if (params.is_top_level) return load_uint(params.wg_collision_mask_16_input, to_int3(wid)).x != 0;
         else return any(greater_equal(wid - params.wid_lower, params.wid_upper));
     }
@@ -823,7 +822,7 @@ namespace pyro {
         // Use packed occupancy on collision or closed-wall tiles and unit weights elsewhere.
         // The shared halo extends far enough to relax the even neighbors needed by the odd slices.
         // ============================================================================
-        if (corner_sor_has_collisions(params, to_uint3(wid))) {
+        if (has_collisions(params, to_uint3(wid))) {
             {
                 shared_x[1 + lid.z + 0][2 + lid.y + 0][2 + lid.x + 0] = corner_sor_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 0, 0), false, false, false, false, false, false);
                 shared_x[1 + lid.z + 0][2 + lid.y + 0][2 + lid.x + 8] = corner_sor_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 0, 0), false, false, false, false, false, false);
@@ -1047,11 +1046,6 @@ namespace pyro {
     }
     static __device__ __forceinline__ float corner_residual_decode2(int3 idx, unsigned int (&shared_x)[18][18][18]) { return __uint_as_float(shared_x[idx.z][idx.y][idx.x]); }
     template <bool top_level>
-    static __device__ __forceinline__ bool corner_residual_has_collisions(const CornerResidualParameters<top_level>& params, uint3 wid) {
-        if (params.is_top_level) return load_uint(params.wg_collision_mask_16_input, to_int3(wid)).x != 0;
-        else return any(greater_equal(wid - params.wid_lower, params.wid_upper));
-    }
-    template <bool top_level>
     __global__ void corner_residual(CornerResidualParameters<top_level> params) {
         // ============================================================================
         // Stage the Residual Stencil
@@ -1062,7 +1056,7 @@ namespace pyro {
         int3 lid   = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
         int3 wid   = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
         int lindex = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
-        if (corner_residual_has_collisions(params, to_uint3(wid))) {
+        if (has_collisions(params, to_uint3(wid))) {
             shared_x[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 0] = corner_residual_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 0, 0));
             shared_x[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 8] = corner_residual_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 0, 0));
             shared_x[1 + lid.z + 0][1 + lid.y + 8][1 + lid.x + 0] = corner_residual_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 8, 0));
@@ -1291,11 +1285,6 @@ namespace pyro {
     }
     static __device__ __forceinline__ float vertex_correction_decode2(uint3 idx, unsigned int (&shared_x)[18][18][18]) { return __uint_as_float(shared_x[idx.z][idx.y][idx.x]); }
     template <bool top_level>
-    static __device__ __forceinline__ bool vertex_correction_has_collisions(const VertexCorrectionParameters<top_level>& params, uint3 wid) {
-        if (params.is_top_level) return load_uint(params.wg_collision_mask_16_input, to_int3(wid)).x != 0;
-        else return any(greater_equal(wid - params.wid_lower, params.wid_upper));
-    }
-    template <bool top_level>
     __global__ void vertex_correction(VertexCorrectionParameters<top_level> params) {
         // ============================================================================
         // Stage Pressure for the Wider Stencil
@@ -1305,7 +1294,7 @@ namespace pyro {
         uint3 lid           = make_uint3(threadIdx.x, threadIdx.y, threadIdx.z);
         uint3 wid           = make_uint3(blockIdx.x, blockIdx.y, blockIdx.z);
         unsigned int lindex = (threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z));
-        if (vertex_correction_has_collisions(params, (wid))) {
+        if (has_collisions(params, (wid))) {
             shared_x[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 0] = vertex_correction_fetch_and_encode(params, 16 * wid + lid + make_uint3(0, 0, 0));
             shared_x[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 8] = vertex_correction_fetch_and_encode(params, 16 * wid + lid + make_uint3(8, 0, 0));
             shared_x[1 + lid.z + 0][1 + lid.y + 8][1 + lid.x + 0] = vertex_correction_fetch_and_encode(params, 16 * wid + lid + make_uint3(0, 8, 0));

@@ -19,7 +19,7 @@ namespace headless {
     struct ParticleSources {
         std::vector<ParticleTransformState> transforms;
         std::vector<std::size_t> nodes;
-        std::vector<int> gradient_modes;
+        std::vector<std::pair<std::size_t, int>> gradient_sources;
         bool curves_pending{true};
 
         void prepare(const node::Graph& graph, Runtime& runtime, InputPhase phase);

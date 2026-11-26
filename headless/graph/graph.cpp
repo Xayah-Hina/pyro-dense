@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "graph.hpp"
@@ -152,7 +152,7 @@ namespace node {
             for (const auto& edge : this->links)
                 if (edge.source == this->nodes[index].id) pending.push_back(this->node_index(edge.target));
         }
-        if (!multiple) std::erase_if(this->links, [&](const Link& existing) { return existing.target == link.target && existing.parameter == link.parameter && (!link.parameter.empty() || existing.port == link.port); });
+        if (!multiple) std::erase_if(this->links, [&](const Link& existing) { return existing.target == link.target && existing.parameter.empty() && existing.port == link.port; });
         if (!link.parameter.empty()) this->nodes[target].parameter(link.parameter).exposed = true;
         this->links.push_back(std::move(link));
         ++this->topology_revision;
@@ -194,17 +194,17 @@ namespace node {
             if (state[index] == 2) return;
             state[index]     = 1;
             const auto& item = this->nodes[index];
-            for (const auto& edge : connections)
-                if (edge.target == index && (item.enabled || item.kind == Kind::simulation || (item.kind == Kind::modifier && !edge.is_parameter && edge.port == Port::shapes) || (item.kind == Kind::blend && !edge.is_parameter && edge.port == Port::first))) self(self, edge.source);
-            if (this->nodes[index].enabled)
-                for (const auto& pin : Definition::for_kind(this->nodes[index].kind).inputs) {
-                    if (pin.required && !std::ranges::any_of(connections, [&](const auto& edge) { return edge.target == index && !edge.is_parameter && edge.port == pin.port; })) throw std::runtime_error(this->nodes[index].name + ": connect " + std::string(pin.name));
+            for (const auto& edge : incoming[index])
+                if (item.enabled || item.kind == Kind::simulation || (item.kind == Kind::modifier && !edge.is_parameter && edge.port == Port::shapes) || (item.kind == Kind::blend && !edge.is_parameter && edge.port == Port::first)) self(self, edge.source);
+            if (item.enabled)
+                for (const auto& pin : Definition::for_kind(item.kind).inputs) {
+                    if (pin.required && !std::ranges::any_of(incoming[index], [&](const auto& edge) { return !edge.is_parameter && edge.port == pin.port; })) throw std::runtime_error(item.name + ": connect " + std::string(pin.name));
                 }
-            if (item.kind == Kind::shape || item.kind == Kind::shape_noise || item.kind == Kind::shape_burst) shape_depth[index] = item.enabled ? 1 : 0;
+            if (item.kind == Kind::shape || item.kind == Kind::shape_noise || item.kind == Kind::shape_burst || item.kind == Kind::shape_particles) shape_depth[index] = item.enabled ? 1 : 0;
             else if (item.kind == Kind::modifier || item.kind == Kind::blend || item.kind == Kind::shape_transform) {
                 int first = 0, second = 0;
-                for (const auto& edge : connections)
-                    if (edge.target == index && !edge.is_parameter) {
+                for (const auto& edge : incoming[index])
+                    if (!edge.is_parameter) {
                         if (edge.port == Port::first || edge.port == Port::shapes) {
                             if (item.kind == Kind::shape_transform) first = std::max(first, (first != 0) + shape_depth[edge.source]);
                             else first = shape_depth[edge.source];
@@ -214,8 +214,8 @@ namespace node {
             }
             if (item.kind == Kind::emitter || item.kind == Kind::collider || (!Definition::for_kind(item.kind).outputs.empty() && Definition::for_kind(item.kind).outputs.front().payload == Payload::force) || item.kind == Kind::output) {
                 bool first = true;
-                for (const auto& edge : connections)
-                    if (edge.target == index && !edge.is_parameter && edge.port == Port::shapes && shape_depth[edge.source]) {
+                for (const auto& edge : incoming[index])
+                    if (!edge.is_parameter && edge.port == Port::shapes && shape_depth[edge.source]) {
                         int limit = item.kind == Kind::collider ? 8 : 2;
                         if (shape_depth[edge.source] + !first > limit) throw std::runtime_error(item.name + ": shape expression exceeds the shader's SDF stack");
                         first = false;
@@ -234,8 +234,7 @@ namespace node {
         auto mark = [&](auto&& self, std::size_t index) -> void {
             if (simulation_nodes[index]) return;
             simulation_nodes[index] = true;
-            for (const auto& edge : connections)
-                if (edge.target == index) self(self, edge.source);
+            for (const auto& edge : incoming[index]) self(self, edge.source);
         };
         mark(mark, simulation);
         for (const auto& edge : connections)

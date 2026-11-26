@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 import math;
@@ -24,47 +24,16 @@ cbuffer NativeParameters : register(b30, space0) {
 }
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
-float3 camera_position(float2 normalized_device_coordinate) {
-    if (use_orthographic == 0u) return cam_pos;
-    return (cam_pos + ((cam_r * normalized_device_coordinate.x) * orthographic_width)) + ((cam_u * normalized_device_coordinate.y) * orthographic_width);
-}
-float3 camera_direction(float2 normalized_device_coordinate) {
-    if (use_orthographic != 0u) return cam_f;
-    return normalize_native((cam_f + (cam_r * normalized_device_coordinate.x)) + (cam_u * normalized_device_coordinate.y));
-}
-float bayer(uint2 x) {
-    uint2 xy = uint2(x.x ^ x.y, x.y);
-    xy       = (xy | (xy << uint2(12u, 12u))) & uint2(61680u, 61680u);
-    xy       = (xy | (xy >> uint2(6u, 6u))) & uint2(13107u, 13107u);
-    xy       = (xy | (xy << uint2(3u, 3u))) & uint2(43690u, 43690u);
-    return float((xy.y >> 1u) | xy.x) * 1.52588e-05f;
-}
-float3 get_offset_dither(uint2 dispatch_pixel, float3 dir) {
-    if (raymarch_dithering != 0u) {
-        float bayer_value;
-        if (checkerboard_rendering != 0u) {
-            uint2 param = uint2(dispatch_pixel.y % 4u, (2u * (dispatch_pixel.x % 2u)) + (dispatch_pixel.y % 2u));
-            bayer_value = bayer(param);
-        } else {
-            uint2 param_1 = uint2(dispatch_pixel.y % 4u, dispatch_pixel.x % 4u);
-            bayer_value   = bayer(param_1);
-        }
-        return (dir * (bayer_value - 0.5f)) * raymarch_dithering_intensity;
-    }
-    return 0.0f.xxx;
-}
 float3 raymarch_sdf(uint2 dispatch_pixel, float3 ray_pos, float3 dir, out float max_distance) {
     float3 param            = dir;
-    float3 offset_dither    = get_offset_dither(dispatch_pixel, param);
+    float3 offset_dither    = get_offset_dither(dispatch_pixel, param, raymarch_dithering, checkerboard_rendering, raymarch_dithering_intensity);
     float3 full_volume_size = volume_size;
-    float3 delta_size       = 0.0f.xxx;
     max_distance            = 1e+09f;
     float3 orig             = ray_pos + ((volume_size * 0.5f) * scaling);
     float3 size             = full_volume_size * scaling;
     size -= 1.0f.xxx;
     orig -= 0.5f.xxx;
     float3 _sign     = float3(bool3(dir.x >= 0.0f.xxx.x, dir.y >= 0.0f.xxx.y, dir.z >= 0.0f.xxx.z));
-    float3 localstep = (_sign * 2.0f) - 1.0f.xxx;
     float3 p_back    = size * (1.0f.xxx - _sign);
     float3 p_front   = size * _sign;
     float3 t_back    = (p_back - orig) / dir;
@@ -80,7 +49,6 @@ float3 raymarch_sdf(uint2 dispatch_pixel, float3 ray_pos, float3 dir, out float 
     if (use_orthographic == 0u) {
         t_entry = max(t_entry, 0.0f);
     }
-    float3 p_entry = orig + (dir * t_entry);
     float3 p_exit  = orig + (dir * t_exit);
     if (t_entry > t_exit) {
         max_distance = 1e+09f;
@@ -89,9 +57,7 @@ float3 raymarch_sdf(uint2 dispatch_pixel, float3 ray_pos, float3 dir, out float 
     float3 pos          = orig + (dir * t_entry);
     float3 pos_prev     = pos;
     float3 original_pos = pos;
-    float4 color        = 0.0f.xxxx;
     float step_size     = 0.100000001f;
-    bool hit            = false;
     float max_dist      = length_native(p_exit - original_pos);
     Surface e;
     float data;
@@ -107,7 +73,6 @@ float3 raymarch_sdf(uint2 dispatch_pixel, float3 ray_pos, float3 dir, out float 
         pos_prev = pos;
         pos += (dir * max(1.0f, step_size));
         float3 mid     = pos + offset_dither;
-        float dt       = length_native(pos - pos_prev);
         float min_data = 1e+09f;
         for (int collider_id = 0; collider_id < collider_count; collider_id++) {
             e                = collider[collider_id];
@@ -173,9 +138,9 @@ float3 raymarch_sdf(uint2 dispatch_pixel, float3 ray_pos, float3 dir, out float 
     float2 uv                = (float2(index) + camera_pixel_offset) * invdim;
     float2 ndc               = (uv * 2.0f) - 1.0f.xx;
     float2 param             = ndc;
-    float3 ray_position      = camera_position(param);
+    float3 ray_position      = camera_position(param, use_orthographic, cam_pos, cam_r, cam_u, orthographic_width);
     float2 param_1           = ndc;
-    float3 ray_direction     = camera_direction(param_1);
+    float3 ray_direction     = camera_direction(param_1, use_orthographic, cam_f, cam_r, cam_u);
     float max_distance       = 1e+09f;
     float3 collision         = 0.0f.xxx;
     bool anything_to_display = false;

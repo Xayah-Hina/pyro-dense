@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 import math;
@@ -26,10 +26,8 @@ cbuffer NativeParameters : register(b30, space0) {
     uint checkerboard_rendering : packoffset(c10.w);
     uint use_orthographic : packoffset(c11);
     float orthographic_width : packoffset(c11.y);
-    float3 precomputed_light_dir : packoffset(c12);
-    uint use_precomputed_light_dir : packoffset(c12.w);
-    int frame_oddness : packoffset(c13);
-    uint initialize_palette : packoffset(c13.y);
+    int frame_oddness : packoffset(c11.z);
+    uint initialize_palette : packoffset(c11.w);
 }
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
@@ -45,14 +43,6 @@ uint2 image_size(RWTexture2D<float4> tex, out uint param) {
     tex.GetDimensions(ret.x, ret.y);
     param = 0u;
     return ret;
-}
-float3 camera_direction(float2 normalized_device_coordinate) {
-    if (use_orthographic != 0u) return cam_f;
-    return normalize_native((cam_f + (cam_r * normalized_device_coordinate.x)) + (cam_u * normalized_device_coordinate.y));
-}
-float3 camera_position(float2 normalized_device_coordinate) {
-    if (use_orthographic == 0u) return cam_pos;
-    return (cam_pos + ((cam_r * normalized_device_coordinate.x) * orthographic_width)) + ((cam_u * normalized_device_coordinate.y) * orthographic_width);
 }
 float escape(float3 p, float3 d, float r) {
     float3 v   = p - float3(0.0f, 0.0f, -600000.0f);
@@ -134,14 +124,7 @@ float3 get_atmospheric_scattering(float3 ray_direction, float3 ray_position, flo
     if (background_style == 0) {
         return 0.0f.xxx;
     } else {
-        bool _436 = background_style == 1;
-        bool _443;
-        if (!_436) {
-            _443 = background_style == 0;
-        } else {
-            _443 = _436;
-        }
-        if (_443) {
+        if (background_style == 1) {
             return background_color * background_intensity;
         } else if (background_style == 3) {
             float pos_val     = (dot_native(ray_direction, float3(0.0f, 0.0f, 1.0f)) + 1.0f) * 0.5f;
@@ -165,7 +148,7 @@ float3 get_atmospheric_scattering(float3 ray_direction, float3 ray_position, flo
         }
     }
 }
-float4 get_background(float2 ndc, float3 ray_position, float3 ray_direction, float2 invdim, float3 light_dir) {
+float4 get_background(float3 ray_position, float3 ray_direction, float3 light_dir) {
     float3 param   = ray_direction;
     float3 param_1 = ray_position;
     float3 param_2 = light_dir;
@@ -187,35 +170,12 @@ float4 get_background(float2 ndc, float3 ray_position, float3 ray_direction, flo
     }
     float2 uv              = (float2(index) + 0.5f.xx) * invdim;
     float2 ndc             = (uv * 2.0f) - 1.0f.xx;
-    float2 param           = ndc;
-    float3 ray_direction   = camera_direction(param);
-    float2 param_1         = ndc;
-    float3 ray_position    = camera_position(param_1);
-    float4 color           = 0.0f.xxxx;
-    float4 color_colliders = 0.0f.xxxx;
-    float max_distance     = 1e+09f;
-    float4 final_color     = color;
-    float3 light_dir       = precomputed_light_dir;
-    if (use_precomputed_light_dir == 0u) {
-        float sin_az = sin(light_azimuth * 0.0174532924f);
-        float cos_az = cos(light_azimuth * 0.0174532924f);
-        float sin_el = sin((light_elevation * 0.99000001f) * 0.0174532924f);
-        float cos_el = cos((light_elevation * 0.99000001f) * 0.0174532924f);
-        light_dir    = float3(sin_az * cos_el, cos_az * cos_el, sin_el);
-    }
-    float2 param_2          = ndc;
-    float3 param_3          = ray_position;
-    float3 param_4          = ray_direction;
-    float2 param_5          = invdim;
-    float3 param_6          = light_dir;
-    float4 background_color = get_background(param_2, param_3, param_4, param_5, param_6);
-    float _714              = color.w;
-    float4 _717             = color;
-    float3 _719             = (background_color.xyz * (1.0f - _714)) + _717.xyz;
-    color.x                 = _719.x;
-    color.y                 = _719.y;
-    color.z                 = _719.z;
-    color.w                 = 0.0f;
+    float3 ray_direction = camera_direction(ndc, use_orthographic, cam_f, cam_r, cam_u);
+    float3 ray_position = camera_position(ndc, use_orthographic, cam_pos, cam_r, cam_u, orthographic_width);
+    float azimuth = light_azimuth * 0.0174532924f;
+    float elevation = light_elevation * 0.99000001f * 0.0174532924f;
+    float3 light_dir = float3(sin(azimuth) * cos(elevation), cos(azimuth) * cos(elevation), sin(elevation));
+    float4 color = float4(get_background(ray_position, ray_direction, light_dir).xyz, 0.0f);
     if (all(dispatch_index.xy == 0u.xx)) {
         float4 sun_color     = 0.0f.xxxx;
         float4 average_color = 0.0f.xxxx;

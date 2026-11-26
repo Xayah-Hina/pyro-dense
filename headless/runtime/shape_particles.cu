@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "shape_particles.cuh"
@@ -62,10 +62,10 @@ namespace node {
         constexpr std::string_view collision_keys[]{"collisions_shapes", "collisions_z_minus", "collisions_z_plus", "collisions_y_minus", "collisions_y_plus", "collisions_x_minus", "collisions_x_plus"};
         for (std::size_t i = 0; i < result.collision_modes.size(); ++i) result.collision_modes[i] = std::get<int>(read(collision_keys[i]));
         constexpr std::string_view curve_keys[]{"size", "advection", "tightness", "drag", "chaos"};
-        for (std::size_t i = 0; i < result.curves.size(); ++i) {
+        for (std::size_t i = 0; i < result.curve_modes.size(); ++i) {
             auto key                = std::string(curve_keys[i]);
             result.curve_enabled[i] = std::get<bool>(read(key + "_scale_by_life"));
-            result.curves[i]        = item.curves[i].bake(std::get<int>(read(key + "_scale_life_interpolation")));
+            result.curve_modes[i]   = std::get<int>(read(key + "_scale_life_interpolation"));
         }
         return result;
     }
@@ -210,8 +210,8 @@ namespace node {
             int sample     = static_cast<int>(std::clamp(fraction, 0.f, 1.f) * 255.f);
             if (!particle.feedback_collision || particle.current_life >= particle.init_lifetime) {
                 particle.velocity.z += static_cast<float>(config.gravity) * timestep;
-                float advection     = config.curve_enabled[1] ? config.curves[1][sample] : 1.f;
-                float tightness     = static_cast<float>(config.tightness * .01) * (config.curve_enabled[2] ? config.curves[2][sample] : 1.f);
+                float advection     = config.curve_enabled[1] ? curves[1][sample] : 1.f;
+                float tightness     = static_cast<float>(config.tightness * .01) * (config.curve_enabled[2] ? curves[2][sample] : 1.f);
                 float intensity     = static_cast<float>(config.advection * .01);
                 particle.velocity.x = tightness * (particle.feedback_velocity.x / timestep) + (1.f - tightness) * (particle.velocity.x + particle.feedback_velocity.x * intensity * advection);
                 particle.velocity.y = tightness * (particle.feedback_velocity.y / timestep) + (1.f - tightness) * (intensity * particle.feedback_velocity.y * advection + particle.velocity.y);
@@ -240,14 +240,14 @@ namespace node {
             fraction = particle.current_life / (particle.init_lifetime + epsilon);
             sample   = static_cast<int>(std::clamp(fraction, 0.f, 1.f) * 255.f);
             particle.current_life += timestep;
-            particle.size            = (config.curve_enabled[0] ? config.curves[0][sample] : 1.f) * particle.init_size;
+            particle.size            = (config.curve_enabled[0] ? curves[0][sample] : 1.f) * particle.init_size;
             std::uint64_t chaos_seed = index * 10 + static_cast<std::int64_t>(config.seed) * 0x16489ull + static_cast<std::int64_t>(time * 60.0);
             float noise_x = shape_random(chaos_seed) - .5f, noise_y = shape_random(chaos_seed) - .5f, noise_z = shape_random(chaos_seed) - .5f;
-            float chaos_curve = config.curve_enabled[4] ? config.curves[4][sample] : 1.f;
+            float chaos_curve = config.curve_enabled[4] ? curves[4][sample] : 1.f;
             particle.velocity.x += chaos_curve * (chaos * (noise_x + noise_x));
             particle.velocity.y += chaos_curve * (chaos * (noise_y + noise_y));
             particle.velocity.z += chaos_curve * (chaos * (noise_z + noise_z));
-            float drag_curve = config.curve_enabled[3] ? config.curves[3][sample] : 1.f;
+            float drag_curve = config.curve_enabled[3] ? curves[3][sample] : 1.f;
             float drag       = ((particle.dragging * -.6f) * timestep) * drag_curve + 1.f;
             particle.velocity.x *= drag;
             particle.velocity.y *= drag;

@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #ifndef PYRO_VORTICLES_CUH
@@ -15,10 +15,9 @@ namespace pyro {
         float rotation_velocity;
         float lifetime;
         float current_lifetime;
-        float advection_intensity;
         float push_velocity;
     };
-    static_assert(sizeof(Vorticle) == 48);
+    static_assert(sizeof(Vorticle) == 44);
     struct VorticleConfig {
         int count{50};
         int seed{};

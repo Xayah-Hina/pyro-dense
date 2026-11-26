@@ -20,7 +20,6 @@ namespace headless {
         // ============================================================================
         int start_shapes{};
         int num_shapes{};
-        bool show_masking_shapes{};
         float border_mask_ramp{1.0f};
         float x_minus_border{};
         float x_minus_width{};
@@ -83,7 +82,6 @@ namespace headless {
         int4 modulation_per_octave_ramp{};
         float4 modulation_noise_position[4]{};
         float4 modulation_noise_size{};
-        float4 modulation_noise_adv{};
         float4 modulation_noise_speed{};
         int4 modulation_noise_octaves{};
         int4 modulation_noise_seed{};

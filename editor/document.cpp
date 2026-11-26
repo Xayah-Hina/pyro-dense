@@ -150,9 +150,12 @@ namespace editor {
         pending.clear();
     }
     void Document::save(const std::filesystem::path& destination) {
-        auto document = graph;
-        for (const auto& value : pending) document.nodes[document.node_index(value.node_id)].parameter(value.key).value = value.value;
-        node::SceneFile::save(document, destination);
+        if (pending.empty()) node::SceneFile::save(graph, destination);
+        else {
+            auto document = graph;
+            for (const auto& value : pending) document.nodes[document.node_index(value.node_id)].parameter(value.key).value = value.value;
+            node::SceneFile::save(document, destination);
+        }
         path     = destination;
         modified = false;
     }

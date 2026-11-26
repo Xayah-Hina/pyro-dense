@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 static const uint volume_and_particles = 0u;
@@ -213,7 +213,6 @@ float4 apply_gamma(float4 color, float gamma) { return float4(pow(color.xyz, 1.0
     int2 index             = int2(dispatch_index.xy);
     float4 fluid_color     = raytrace_sampler.Load(int3(index, 0));
     float original_alpha   = fluid_color.w;
-    float4 fluid_color_1_1 = fluid_color;
     bool _801              = checkerboard_rendering != 0u;
     bool _809;
     if (_801) {

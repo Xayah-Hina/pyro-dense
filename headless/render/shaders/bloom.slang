@@ -1,11 +1,10 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 module bloom;
 struct BloomParameters {
-    int frame_count;
     int frame_oddness;
     int level;
 };

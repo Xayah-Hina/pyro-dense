@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-27
  */
 
 module;
@@ -36,9 +36,10 @@ namespace editor {
     }
     void Presentation::resize(unsigned int width, unsigned int height) {
         wait();
-        renderer.wait();
         auto capabilities = renderer.physical.getSurfaceCapabilitiesKHR(*surface);
         vk::Extent2D extent{std::clamp(width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width), std::clamp(height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height)};
+        if (renderer.extent != extent) renderer.resize(extent.width, extent.height);
+        else renderer.wait();
         auto old  = std::move(swapchain);
         swapchain = vk::raii::SwapchainKHR(renderer.device, {.surface = *surface, .minImageCount = 3, .imageFormat = vk::Format::eB8G8R8A8Unorm, .imageColorSpace = vk::ColorSpaceKHR::eSrgbNonlinear, .imageExtent = extent, .imageArrayLayers = 1, .imageUsage = vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eColorAttachment, .imageSharingMode = vk::SharingMode::eExclusive, .preTransform = capabilities.currentTransform, .compositeAlpha = vk::CompositeAlphaFlagBitsKHR::eOpaque, .presentMode = vk::PresentModeKHR::eFifo, .clipped = true, .oldSwapchain = *old});
         images.clear();
@@ -49,7 +50,6 @@ namespace editor {
             target.finished = vk::raii::Semaphore(renderer.device, vk::SemaphoreCreateInfo{});
             target.done     = vk::raii::Fence(renderer.device, vk::FenceCreateInfo{});
         }
-        if (renderer.extent != extent) renderer.resize(extent.width, extent.height);
         resize_requested = false;
     }
     void Presentation::present(unsigned int frame_index) {

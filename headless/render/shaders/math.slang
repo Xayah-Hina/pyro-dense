@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 module math;
@@ -31,3 +31,70 @@ public
 float3 normalize_native(float3 value) { return value * rsqrt(dot_native(value, value)); }
 public
 float4 normalize_native(float4 value) { return value * rsqrt(dot_native(value, value)); }
+public
+float3 camera_direction(float2 normalized_device_coordinate, uint use_orthographic, float3 cam_f, float3 cam_r, float3 cam_u) {
+    if (use_orthographic != 0u) return cam_f;
+    return normalize_native((cam_f + (cam_r * normalized_device_coordinate.x)) + (cam_u * normalized_device_coordinate.y));
+}
+public
+float3 camera_position(float2 normalized_device_coordinate, uint use_orthographic, float3 cam_pos, float3 cam_r, float3 cam_u, float orthographic_width) {
+    if (use_orthographic == 0u) return cam_pos;
+    return (cam_pos + ((cam_r * normalized_device_coordinate.x) * orthographic_width)) + ((cam_u * normalized_device_coordinate.y) * orthographic_width);
+}
+public
+float bayer(uint2 x) {
+    uint2 xy = uint2(x.x ^ x.y, x.y);
+    xy       = (xy | (xy << uint2(12u, 12u))) & uint2(61680u, 61680u);
+    xy       = (xy | (xy >> uint2(6u, 6u))) & uint2(13107u, 13107u);
+    xy       = (xy | (xy << uint2(3u, 3u))) & uint2(43690u, 43690u);
+    return float((xy.y >> 1u) | xy.x) * 1.52588e-05f;
+}
+public
+float3 get_offset_dither(uint2 dispatch_pixel, float3 dir, uint raymarch_dithering, uint checkerboard_rendering, float raymarch_dithering_intensity) {
+    if (raymarch_dithering != 0u) {
+        float bayer_value;
+        if (checkerboard_rendering != 0u) {
+            uint2 param = uint2(dispatch_pixel.y % 4u, (2u * (dispatch_pixel.x % 2u)) + (dispatch_pixel.y % 2u));
+            bayer_value = bayer(param);
+        } else {
+            uint2 param_1 = uint2(dispatch_pixel.y % 4u, dispatch_pixel.x % 4u);
+            bayer_value   = bayer(param_1);
+        }
+        return (dir * (bayer_value - 0.5f)) * raymarch_dithering_intensity;
+    }
+    return 0.0f.xxx;
+}
+public
+float4 sample_tricubic(Texture3D<float4> tex, SamplerState _tex_sampler, float3 tex_coord, float3 texture_resolution) {
+    float3 inv_pic_size       = 1.0f.xxx / texture_resolution;
+    float3 extended_tex_coord = tex_coord * texture_resolution;
+    float3 coord_grid         = extended_tex_coord - 0.5f.xxx;
+    float3 index              = floor(coord_grid);
+    float3 fraction           = coord_grid - index;
+    float3 one_frac           = 1.0f.xxx - fraction;
+    float3 one_frac2          = one_frac * one_frac;
+    float3 fraction2          = fraction * fraction;
+    float3 w0                 = (one_frac2 * 0.166666672f) * one_frac;
+    float3 w1                 = 0.666666687f.xxx - ((fraction2 * 0.5f) * (2.0f.xxx - fraction));
+    float3 w2                 = 0.666666687f.xxx - ((one_frac2 * 0.5f) * (2.0f.xxx - one_frac));
+    float3 w3                 = (fraction2 * 0.166666672f) * fraction;
+    float3 g0                 = w0 + w1;
+    float3 g1                 = w2 + w3;
+    float3 h0                 = ((w1 / g0) - 0.5f.xxx) + index;
+    float3 h1                 = ((w3 / g1) + 1.5f.xxx) + index;
+    float4 tex000             = tex.SampleLevel(_tex_sampler, h0 * inv_pic_size, 0.0f);
+    float4 tex111             = tex.SampleLevel(_tex_sampler, h1 * inv_pic_size, 0.0f);
+    float4 tex100             = tex.SampleLevel(_tex_sampler, ((h1 * float3(1.0f, 0.0f, 0.0f)) + (h0 * float3(0.0f, 1.0f, 1.0f))) * inv_pic_size, 0.0f);
+    float4 tex011             = tex.SampleLevel(_tex_sampler, ((h0 * float3(1.0f, 0.0f, 0.0f)) + (h1 * float3(0.0f, 1.0f, 1.0f))) * inv_pic_size, 0.0f);
+    float4 tex010             = tex.SampleLevel(_tex_sampler, ((h0 * float3(1.0f, 0.0f, 1.0f)) + (h1 * float3(0.0f, 1.0f, 0.0f))) * inv_pic_size, 0.0f);
+    float4 tex101             = tex.SampleLevel(_tex_sampler, ((h1 * float3(1.0f, 0.0f, 1.0f)) + (h0 * float3(0.0f, 1.0f, 0.0f))) * inv_pic_size, 0.0f);
+    float4 tex110             = tex.SampleLevel(_tex_sampler, ((h1 * float3(1.0f, 1.0f, 0.0f)) + (h0 * float3(0.0f, 0.0f, 1.0f))) * inv_pic_size, 0.0f);
+    float4 tex001             = tex.SampleLevel(_tex_sampler, ((h0 * float3(1.0f, 1.0f, 0.0f)) + (h1 * float3(0.0f, 0.0f, 1.0f))) * inv_pic_size, 0.0f);
+    tex000                    = lerp(tex010, tex000, g0.y.xxxx);
+    tex100                    = lerp(tex110, tex100, g0.y.xxxx);
+    tex001                    = lerp(tex011, tex001, g0.y.xxxx);
+    tex101                    = lerp(tex111, tex101, g0.y.xxxx);
+    tex000                    = lerp(tex100, tex000, g0.x.xxxx);
+    tex001                    = lerp(tex101, tex001, g0.x.xxxx);
+    return lerp(tex001, tex000, g0.z.xxxx);
+}

@@ -26,7 +26,7 @@ namespace headless {
         std::pair<int, int> append(const node::Graph& graph, Runtime& runtime, InputPhase phase, std::size_t target, std::vector<pyro::DistanceOp>& destination);
 
     private:
-        void append_shape(const node::Graph& graph, Runtime& runtime, InputPhase phase, std::size_t index, node::Pose parent, node::Pose previous_parent, bool parent_animated, std::uint64_t instance, std::vector<pyro::DistanceOp>& destination);
+        void append_shape(const node::Graph& graph, Runtime& runtime, InputPhase phase, std::size_t index, std::size_t output, node::Pose parent, node::Pose previous_parent, bool parent_animated, std::uint64_t instance, std::vector<pyro::DistanceOp>& destination);
     };
 }
 #endif

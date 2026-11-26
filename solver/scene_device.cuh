@@ -1,13 +1,13 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-27
  */
 
 #ifndef PYRO_SCENE_DEVICE_CUH
 #define PYRO_SCENE_DEVICE_CUH
 #include "shape.cuh"
 namespace pyro {
-    static __device__ const Matrix3 force_noise_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
+    static __device__ const Matrix3 noise_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
     static __device__ __forceinline__ float distance_capped_cone_segment(float3 p, float3 a, float3 b, float ra, float rb) {
         float rba  = rb - ra;
         float baba = dot(b - a, b - a);
@@ -74,7 +74,7 @@ namespace pyro {
         }
         return dist;
     }
-    static __device__ __forceinline__ float evaluate_shape_distance(const SceneQueries& params, float3 p, DistanceOp op, float3& extra_speed) {
+    static __device__ __forceinline__ float evaluate_shape_distance(const Particle* particles, float time, bool trace_spheres, float3 p, DistanceOp op, float3& extra_speed) {
         extra_speed = to_float3(0.0f);
         float4 size = make_float4(op.params[0], op.params[1], op.params[2], op.params[3]);
         if ((op.type != 13) && (op.type != 14) && (op.type != 17)) {
@@ -84,7 +84,7 @@ namespace pyro {
         }
         float dist = 10000.0f;
         if (op.type == 0) {
-            unsigned int trace_mode = __float_as_uint(op.params[1]);
+            unsigned int trace_mode = trace_spheres ? __float_as_uint(op.params[1]) : 0;
             if (trace_mode == 0) {
                 dist = signed_distance_sphere(p, size.x);
             } else {
@@ -119,13 +119,13 @@ namespace pyro {
         } else if (op.type == 12) {
             dist = signed_distance_spiral(p, size.x, max(0.01f, size.y), size.z, size.w);
         } else if (op.type == 13) {
-            dist = distance_particles_with_velocity(params.particles, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed);
+            dist = distance_particles_with_velocity(particles, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed);
             extra_speed *= op.params[5];
         } else if (op.type == 14) {
-            dist = distance_particle_capsules_with_velocity(params.particles, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed, op.params[6]);
+            dist = distance_particle_capsules_with_velocity(particles, p, op.particles_info >> 16, op.particles_info & 0xFFFF, extra_speed, op.params[6]);
             extra_speed *= op.params[5];
         } else if (op.type == 17) {
-            dist = distance_particle_impacts(params.particles, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
+            dist = distance_particle_impacts(particles, p, op.particles_info >> 16, op.particles_info & 0xFFFF);
             extra_speed *= op.params[5];
         } else if (op.type == 22) {
             float dist1 = signed_distance_cylinder(p, to_float2(size));
@@ -172,10 +172,10 @@ namespace pyro {
             float bias                = op.params[4];
             float frequency           = 1.0f;
             dist                      = 0.0f;
-            float anim_time           = params.time * op.params[5];
+            float anim_time           = time * op.params[5];
             float phase               = 1.0f;
             for (unsigned int i = 0; i < octaves; i++) {
-                p       = force_noise_rotation * p;
+                p       = noise_rotation * p;
                 float n = noise_in4_d_out1_d(to_float4(frequency * p, float(seed) + anim_time * phase), false);
                 dist    = __fadd_rn(dist, __fmaf_rn(__fmul_rn(n, amplitude), 2.f, -amplitude));
                 frequency *= lacunarity;
@@ -195,7 +195,7 @@ namespace pyro {
         for (int i = 0; i < num; i++) {
             DistanceOp op = params.shape_ops[start + i];
             if (op.type < 99) {
-                float dist            = evaluate_shape_distance(params, p, op, extra_speed);
+                float dist            = evaluate_shape_distance(params.particles, params.time, true, p, op, extra_speed);
                 dist                  = __fadd_rn(__fmaf_rn(-1.0f, 1000.0f, dist), 1000.0f);
                 stack_dist[stack_len] = dist;
                 stack_len++;
@@ -439,7 +439,7 @@ namespace pyro {
             DistanceOp op = params.collision_shapes[i];
             if (op.type < 99) {
                 float3 speed = to_float3(0.f);
-                float d      = evaluate_shape_distance(params.queries, p, op, speed);
+                float d      = evaluate_shape_distance(params.queries.particles, params.queries.time, true, p, op, speed);
                 d            = __fadd_rn(__fmaf_rn(-1.f, 1000.f, d), 1000.f);
                 extra_speed += speed;
                 stack[length++] = pack_half(make_float2(d, float(i)));
@@ -465,7 +465,7 @@ namespace pyro {
         return result.x;
     }
     template <typename Parameters>
-    static __device__ __forceinline__ float3 collider_velocity(const Parameters& params, float3 p, int id, int shape) {
+    static __device__ __forceinline__ float3 collider_velocity(const Parameters& params, float3 p, int shape) {
         const DistanceOp& op = params.collision_shapes[shape];
         if (!op.is_moving) return to_float3(0.f);
         float3 local    = qrot((p - op.pos) / op.scale, qconj(op.rot));

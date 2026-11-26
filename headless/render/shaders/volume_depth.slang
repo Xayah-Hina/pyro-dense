@@ -1,13 +1,12 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 import math;
 [[vk::binding(30, 0)]]
 cbuffer NativeParameters : register(b30, space0) {
     float upscale : packoffset(c0);
-    uint render_volume : packoffset(c0.y);
     float2 camera_pixel_offset : packoffset(c0.z);
     float2 image_size : packoffset(c1);
     float3 volume_size : packoffset(c2);
@@ -25,18 +24,10 @@ Texture3D<float4> mip0_adv_sampler : register(t0, space0);
 SamplerState _mip0_adv_sampler_sampler : register(s0, space0);
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
-float3 camera_direction(float2 normalized_device_coordinate) {
-    if (use_orthographic != 0u) return cam_f;
-    return normalize_native((cam_f + (cam_r * normalized_device_coordinate.x)) + (cam_u * normalized_device_coordinate.y));
-}
-float3 camera_position(float2 normalized_device_coordinate) {
-    if (use_orthographic == 0u) return cam_pos;
-    return (cam_pos + ((cam_r * normalized_device_coordinate.x) * orthographic_width)) + ((cam_u * normalized_device_coordinate.y) * orthographic_width);
-}
 float2 raymarch(float3 dir, float2 ndc) {
     float eps            = 0.00999999978f;
     float3 offset_dither = 0.0f.xxx;
-    float3 orig          = camera_position(ndc) + ((volume_size * scaling) / 2.0f.xxx);
+    float3 orig          = camera_position(ndc, use_orthographic, cam_pos, cam_r, cam_u, orthographic_width) + ((volume_size * scaling) / 2.0f.xxx);
     float3 size          = volume_size * scaling;
     size -= 1.0f.xxx;
     orig -= 0.5f.xxx;
@@ -106,8 +97,8 @@ float2 raymarch(float3 dir, float2 ndc) {
     int2 index             = int2(dispatch_index.xy);
     float2 uv              = (float2(index) + camera_pixel_offset) / image_size;
     float2 ndc             = (uv * 2.0f) - 1.0f.xx;
-    float3 ray_direction   = camera_direction(ndc);
+    float3 ray_direction   = camera_direction(ndc, use_orthographic, cam_f, cam_r, cam_u);
     float2 dist_to_feature = 1e+09f.xx;
-    if (render_volume != 0u) dist_to_feature = raymarch(ray_direction, ndc);
+    dist_to_feature = raymarch(ray_direction, ndc);
     raytrace_image[index] = dist_to_feature.xyxy;
 }

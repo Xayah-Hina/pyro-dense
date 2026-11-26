@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "scene.cuh"
@@ -92,7 +92,7 @@ namespace pyro {
             float distance       = collider_closest<8>(params, point, id, closest, speed);
             float width          = 1.5f + particle.size;
             if (distance < width && collider.collider_active > 0) {
-                float3 velocity = (collider_velocity(params, point, id, closest) + speed) * collider.velocity_transfer_volume;
+                float3 velocity = (collider_velocity(params, point, closest) + speed) * collider.velocity_transfer_volume;
                 float3 gradient = collider_gradient<8>(params, point, id);
                 if (collider.flags & 8u) {
                     // ============================================================================

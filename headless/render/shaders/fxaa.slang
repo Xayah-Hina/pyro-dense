@@ -1,32 +1,19 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 import math;
 [[vk::binding(30, 0)]]
 cbuffer NativeParameters : register(b30, space0) {
     uint enable_fxaa : packoffset(c0);
-    uint enable_fxaa_export : packoffset(c0.y);
-    uint force_fxaa_always : packoffset(c0.z);
-    float upscale : packoffset(c0.w);
-    uint sdf_raster : packoffset(c1);
 }
 [[vk::binding(0, 0)]]
 Texture2D<float4> raytrace_sampler : register(t0, space0);
 [[vk::binding(32, 0)]]
 SamplerState _raytrace_sampler_sampler : register(s0, space0);
-[[vk::binding(1, 0)]]
-Texture2D<float4> sdf_sampler : register(t1, space0);
-[[vk::binding(2, 0)]]
-Texture2D<float4> sdf_raster_sampler : register(t2, space0);
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
-uint2 texture_size(Texture2D<float4> tex, uint level, out uint param) {
-    uint2 ret;
-    tex.GetDimensions(level, ret.x, ret.y, param);
-    return ret;
-}
 float fxaa_luma_better(float4 rgba) { return dot_native(rgba.xyz, float3(0.298999995f, 0.587000012f, 0.114f)) * 2.96321082f; }
 float4 fxaa_tex_off(Texture2D<float4> tex, SamplerState _tex_sampler, float2 pos, int2 off, float2 rcp_frame) {
     float x    = pos.x + (float(off.x) * rcp_frame.x);
@@ -235,226 +222,14 @@ float4 fxaa_pixel_shader(float2 pos, Texture2D<float4> tex, SamplerState _tex_sa
 }
 [numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int2 index = int2(dispatch_index.xy);
-    float4 fluid_color;
-    if (enable_fxaa != 0u) {
-        uint _752_dummy_parameter;
-        float2 tex_size  = float2(int2(texture_size(raytrace_sampler, uint(0), _752_dummy_parameter)));
-        int2 tex_size_i  = int2(tex_size);
-        float luma_range = 0.0f;
-        if (enable_fxaa_export != 0u) {
-            float alpha = raytrace_sampler.Load(int3(index, 0)).w;
-            luma_range  = ((asint(alpha) & int(0x80000000)) != 0) ? 0.3125f : 0.0f;
-        } else {
-            int2 index0  = clamp(index + int2(0, -1), int2(0, 0), tex_size_i);
-            int2 index1  = clamp(index + int2(0, 1), int2(0, 0), tex_size_i);
-            int2 index2  = clamp(index + int2(-1, 0), int2(0, 0), tex_size_i);
-            int2 index3  = clamp(index + int2(1, 0), int2(0, 0), tex_size_i);
-            float4 sdf_m = sdf_sampler.Load(int3(index, 0));
-            float4 sdf0  = sdf_sampler.Load(int3(index0, 0));
-            float4 sdf1  = sdf_sampler.Load(int3(index1, 0));
-            float4 sdf2  = sdf_sampler.Load(int3(index2, 0));
-            float4 sdf3  = sdf_sampler.Load(int3(index3, 0));
-            bool _828    = sdf_m.w < 10000.0f;
-            bool _835;
-            if (!_828) {
-                _835 = sdf0.w < 10000.0f;
-            } else {
-                _835 = _828;
-            }
-            bool _842;
-            if (!_835) {
-                _842 = sdf1.w < 10000.0f;
-            } else {
-                _842 = _835;
-            }
-            bool _849;
-            if (!_842) {
-                _849 = sdf2.w < 10000.0f;
-            } else {
-                _849 = _842;
-            }
-            bool _856;
-            if (!_849) {
-                _856 = sdf3.w < 10000.0f;
-            } else {
-                _856 = _849;
-            }
-            bool any_sdf = _856;
-            bool _860    = sdf_m.w >= 10000.0f;
-            bool _867;
-            if (!_860) {
-                _867 = sdf0.w >= 10000.0f;
-            } else {
-                _867 = _860;
-            }
-            bool _874;
-            if (!_867) {
-                _874 = sdf1.w >= 10000.0f;
-            } else {
-                _874 = _867;
-            }
-            bool _881;
-            if (!_874) {
-                _881 = sdf2.w >= 10000.0f;
-            } else {
-                _881 = _874;
-            }
-            bool _888;
-            if (!_881) {
-                _888 = sdf3.w >= 10000.0f;
-            } else {
-                _888 = _881;
-            }
-            bool any_nonsdf = _888;
-            float sdf_min   = min(sdf_m.w, min(sdf0.w, min(sdf1.w, min(sdf2.w, sdf3.w))));
-            float sdf_max   = max(sdf_m.w, max(sdf0.w, max(sdf1.w, max(sdf2.w, sdf3.w))));
-            bool _921;
-            if (any_nonsdf) {
-                _921 = false;
-            } else {
-                _921 = (sdf_max - sdf_min) > 20.0f;
-            }
-            bool any_large_sdf_changes = _921;
-            float4 param               = sdf_m;
-            float luma_m               = fxaa_luma_better(param);
-            float4 param_1             = sdf0;
-            float luma0                = fxaa_luma_better(param_1);
-            float4 param_2             = sdf1;
-            float luma1                = fxaa_luma_better(param_2);
-            float4 param_3             = sdf2;
-            float luma2                = fxaa_luma_better(param_3);
-            float4 param_4             = sdf3;
-            float luma3                = fxaa_luma_better(param_4);
-            float min_luma             = min(luma_m, min(luma0, min(luma1, min(luma2, luma3))));
-            float max_luma             = max(luma_m, max(luma0, max(luma1, max(luma2, luma3))));
-            float _972;
-            if (any_sdf) {
-                _972 = max_luma - min_luma;
-            } else {
-                _972 = 0.0f;
-            }
-            luma_range = _972;
-            luma_range = ((any_sdf && any_nonsdf) || any_large_sdf_changes) ? 1.5625f : luma_range;
-        }
-        float luma_raster_range = 0.0f;
-        bool any_sdf_raster     = false;
-        bool any_nonsdf_raster  = false;
-        if (sdf_raster != 0u) {
-            int2 index0_1       = clamp(index + int2(0, -3), int2(0, 0), tex_size_i);
-            int2 index1_1       = clamp(index + int2(0, 3), int2(0, 0), tex_size_i);
-            int2 index2_1       = clamp(index + int2(-3, 0), int2(0, 0), tex_size_i);
-            int2 index3_1       = clamp(index + int2(3, 0), int2(0, 0), tex_size_i);
-            float4 sdf_raster_m = sdf_raster_sampler.Load(int3(index * int(upscale).xx, 0));
-            float4 sdf_raster0  = sdf_raster_sampler.Load(int3(index0_1 * int(upscale).xx, 0));
-            float4 sdf_raster1  = sdf_raster_sampler.Load(int3(index1_1 * int(upscale).xx, 0));
-            float4 sdf_raster2  = sdf_raster_sampler.Load(int3(index2_1 * int(upscale).xx, 0));
-            float4 sdf_raster3  = sdf_raster_sampler.Load(int3(index3_1 * int(upscale).xx, 0));
-            bool _1078          = sdf_raster_m.w != 0.0f;
-            bool _1085;
-            if (!_1078) {
-                _1085 = sdf_raster0.w != 0.0f;
-            } else {
-                _1085 = _1078;
-            }
-            bool _1092;
-            if (!_1085) {
-                _1092 = sdf_raster1.w != 0.0f;
-            } else {
-                _1092 = _1085;
-            }
-            bool _1099;
-            if (!_1092) {
-                _1099 = sdf_raster2.w != 0.0f;
-            } else {
-                _1099 = _1092;
-            }
-            bool _1106;
-            if (!_1099) {
-                _1106 = sdf_raster3.w != 0.0f;
-            } else {
-                _1106 = _1099;
-            }
-            any_sdf_raster = _1106;
-            bool _1109     = sdf_raster_m.w == 0.0f;
-            bool _1116;
-            if (!_1109) {
-                _1116 = sdf_raster0.w == 0.0f;
-            } else {
-                _1116 = _1109;
-            }
-            bool _1123;
-            if (!_1116) {
-                _1123 = sdf_raster1.w == 0.0f;
-            } else {
-                _1123 = _1116;
-            }
-            bool _1130;
-            if (!_1123) {
-                _1130 = sdf_raster2.w == 0.0f;
-            } else {
-                _1130 = _1123;
-            }
-            bool _1137;
-            if (!_1130) {
-                _1137 = sdf_raster3.w == 0.0f;
-            } else {
-                _1137 = _1130;
-            }
-            any_nonsdf_raster     = _1137;
-            float min_luma_raster = 1e+09f;
-            float max_luma_raster = 0.0f;
-            if (sdf_raster_m.w != 1.0f) {
-                float4 param_5  = sdf_raster_m;
-                float luma      = fxaa_luma_better(param_5);
-                min_luma_raster = min(min_luma_raster, luma);
-                max_luma_raster = max(max_luma_raster, luma);
-            }
-            if (sdf_raster0.w != 1.0f) {
-                float4 param_6  = sdf_raster0;
-                float luma_1    = fxaa_luma_better(param_6);
-                min_luma_raster = min(min_luma_raster, luma_1);
-                max_luma_raster = max(max_luma_raster, luma_1);
-            }
-            if (sdf_raster1.w != 1.0f) {
-                float4 param_7  = sdf_raster1;
-                float luma_2    = fxaa_luma_better(param_7);
-                min_luma_raster = min(min_luma_raster, luma_2);
-                max_luma_raster = max(max_luma_raster, luma_2);
-            }
-            if (sdf_raster2.w != 1.0f) {
-                float4 param_8  = sdf_raster2;
-                float luma_3    = fxaa_luma_better(param_8);
-                min_luma_raster = min(min_luma_raster, luma_3);
-                max_luma_raster = max(max_luma_raster, luma_3);
-            }
-            if (sdf_raster3.w != 1.0f) {
-                float4 param_9  = sdf_raster3;
-                float luma_4    = fxaa_luma_better(param_9);
-                min_luma_raster = min(min_luma_raster, luma_4);
-                max_luma_raster = max(max_luma_raster, luma_4);
-            }
-            float _1217;
-            if (any_sdf_raster) {
-                _1217 = max_luma_raster - min_luma_raster;
-            } else {
-                _1217 = 0.0f;
-            }
-            luma_raster_range = _1217;
-        }
-        float sdf_depth_range_final = max(step(0.15625f, luma_range), step(0.15625f, luma_raster_range));
-        sdf_depth_range_final       = (any_sdf_raster && any_nonsdf_raster) ? 1.0f : sdf_depth_range_final;
-        if ((sdf_depth_range_final != 0.0f) || (force_fxaa_always != 0u)) {
-            float2 param_10 = (float2(index) + 0.5f.xx) / tex_size;
-            float2 param_11 = float2(1.0f / tex_size.x, 1.0f / tex_size.y);
-            float2 param_12 = tex_size;
-            fluid_color     = fxaa_pixel_shader(param_10, raytrace_sampler, _raytrace_sampler_sampler, param_11, param_12);
-        } else {
-            fluid_color   = raytrace_sampler.Load(int3(index, 0));
-            fluid_color.w = abs(fluid_color.w);
-        }
+    float4 color = raytrace_sampler.Load(int3(index, 0));
+    if (enable_fxaa != 0u && (asuint(color.w) & 0x80000000u) != 0u) {
+        uint width, height;
+        raytrace_sampler.GetDimensions(width, height);
+        float2 size = float2(width, height);
+        color = fxaa_pixel_shader((float2(index) + 0.5f) / size, raytrace_sampler, _raytrace_sampler_sampler, 1.0f / size, size);
     } else {
-        fluid_color   = raytrace_sampler.Load(int3(index, 0));
-        fluid_color.w = abs(fluid_color.w);
+        color.w = abs(color.w);
     }
-    raytrace_image[index] = fluid_color;
+    raytrace_image[index] = color;
 }

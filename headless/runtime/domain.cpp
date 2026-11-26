@@ -30,9 +30,12 @@ namespace headless {
         domain.upscale    = std::get<int>(read("upscale"));
         domain.timestep   = 1.0 / std::get<double>(read("simulation_fps"));
         domain.voxel_size = std::get<double>(read("voxel_size"));
-        domain.minimum    = values.evaluate_transform(graph, index).position;
-        constexpr std::string_view axes[]{"zero_position_x", "zero_position_y", "zero_position_z"};
-        for (int c = 0; c < 3; ++c) domain.minimum[c] -= static_cast<double>(std::get<int>(read(axes[c]))) * .5 * static_cast<double>(domain.size[c]) * domain.voxel_size;
+        domain.update_minimum(graph, plan, values, values.evaluate_transform(graph, index).position);
         return domain;
+    }
+    void Domain::update_minimum(const node::Graph& graph, const node::Plan& plan, const node::Evaluation& values, std::array<double, 3> position) {
+        minimum = position;
+        constexpr std::string_view axes[]{"zero_position_x", "zero_position_y", "zero_position_z"};
+        for (int c = 0; c < 3; ++c) minimum[c] -= static_cast<double>(std::get<int>(values.parameters[plan.simulation][graph.nodes[plan.simulation].parameter_index(axes[c])])) * .5 * static_cast<double>(size[c]) * voxel_size;
     }
 }
