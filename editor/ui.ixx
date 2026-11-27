@@ -4,8 +4,8 @@
  */
 
 module;
-#include "graph/graph.hpp"
-#include "runtime/domain.hpp"
+#include "graph/evaluation.hpp"
+#include "playback/domain.hpp"
 #include <imgui.h>
 export module editor.ui;
 import std;
@@ -40,6 +40,7 @@ export namespace editor {
         NodeEditor nodes;
         Inspector inspector;
         Layout layout;
+        std::string document_error;
         bool performance_details{true};
         bool new_requested{}, open_requested{}, save_requested{}, save_as_requested{}, reset_requested{}, step_requested{};
         Ui(render::Renderer& renderer, Presentation& viewport, void* window, float scale);

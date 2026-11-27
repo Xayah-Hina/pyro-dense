@@ -3,8 +3,8 @@
  * Last Update: 2026-11-27
  */
 
-#ifndef PYRO_HEADLESS_RUNTIME_DOMAIN_HPP
-#define PYRO_HEADLESS_RUNTIME_DOMAIN_HPP
+#ifndef PYRO_HEADLESS_PLAYBACK_DOMAIN_HPP
+#define PYRO_HEADLESS_PLAYBACK_DOMAIN_HPP
 #include <array>
 namespace node {
     struct Graph;
@@ -12,7 +12,6 @@ namespace node {
     struct Evaluation;
 }
 namespace headless {
-    struct Runtime;
     struct Domain {
         std::array<unsigned int, 3> size;
         int pressure_levels;

@@ -1,11 +1,11 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-27
  */
 
 #ifndef PYRO_SHAPE_CUH
 #define PYRO_SHAPE_CUH
-#include "grid_device.cuh"
+#include "math.cuh"
 #include "scene.cuh"
 namespace pyro {
     __device__ __forceinline__ float hash_in4_d_out1_d(uint4 q) {

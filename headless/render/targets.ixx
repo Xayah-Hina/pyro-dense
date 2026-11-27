@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 export module render.targets;
@@ -22,20 +22,6 @@ export namespace render {
         Upload() = default;
         Upload(const vk::raii::Device& device, const vk::raii::PhysicalDevice& physical, vk::DeviceSize bytes);
     };
-    enum struct Stage { mip_reduce, mip_mix, occupancy, lighting, scatter_x, scatter_y, scatter_z, scatter_merge, volume_depth, shape_depth, sky, ground, shapes, volume, tonemap, fxaa, color, bloom_downsample, bloom_horizontal, bloom_vertical, volume_colored, volume_unlit, volume_unlit_colored, shape_inject, shadow_x, shadow_y, shadow_z, count };
-    struct ComputePass {
-        std::vector<vk::DescriptorSetLayoutBinding> bindings;
-        vk::raii::DescriptorSetLayout descriptors{nullptr};
-        vk::raii::PipelineLayout layout{nullptr};
-        vk::raii::Pipeline pipeline{nullptr};
-        ComputePass() = default;
-        ComputePass(const vk::raii::Device& device, const std::filesystem::path& source, std::initializer_list<vk::DescriptorSetLayoutBinding> bindings);
-    };
-    struct ImageBinding {
-        unsigned int binding;
-        const Texture* texture;
-        bool border{};
-    };
     struct VolumeTargets {
         Texture density;
         Texture base_density;
@@ -52,5 +38,6 @@ export namespace render {
         vk::DescriptorBufferInfo scene_parameters;
         Texture color;
         bool in_flight{};
+        static constexpr vk::DeviceSize aligned_offset(vk::DeviceSize bytes) { return (bytes + 255) & ~vk::DeviceSize{255}; }
     };
 }

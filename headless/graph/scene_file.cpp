@@ -96,7 +96,7 @@ namespace node {
         };
         for (const auto& record : document.at("nodes")) {
             Kind kind = static_cast<Kind>(record.at("kind").get<int>());
-            Node item{record.at("id").get<std::uint64_t>(), kind, record.at("name").get<std::string>(), record.at("enabled").get<bool>(), Definition::parameters(kind).defaults};
+            Node item{record.at("id").get<std::uint64_t>(), kind, record.at("name").get<std::string>(), record.at("enabled").get<bool>(), Definition::defaults(kind).parameters};
             for (const auto& curve : record.at("curves")) item.curves.push_back(decode_curve(curve));
             for (const auto& stop : record.at("gradient")) item.gradient.stops.push_back({stop.at("color").get<std::array<double, 4>>(), stop.at("position").get<double>()});
             for (const auto& value : record.at("parameters")) {

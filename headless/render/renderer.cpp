@@ -4,14 +4,13 @@
  */
 
 module;
-#include "interop.cuh"
 #include "parameters.hpp"
-#include "runtime/runtime.cuh"
 module render.renderer;
 import std;
 import vulkan;
 namespace render {
-    Renderer::Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const headless::Domain& scene, bool particle_input, bool presentation) {
+    Renderer::Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const headless::Domain& scene, Appearance initial, bool presentation)
+        : appearance(std::move(initial)) {
         vk::ApplicationInfo application{.pApplicationName = "Pyro", .applicationVersion = 1, .pEngineName = "Pyro", .engineVersion = 1, .apiVersion = vk::ApiVersion14};
         std::array instance_extensions{"VK_KHR_surface", "VK_KHR_win32_surface", "VK_KHR_get_surface_capabilities2", "VK_KHR_surface_maintenance1"};
         instance      = vk::raii::Instance(context, {.pApplicationInfo = &application, .enabledExtensionCount = presentation ? static_cast<std::uint32_t>(instance_extensions.size()) : 0u, .ppEnabledExtensionNames = instance_extensions.data()});
@@ -59,9 +58,9 @@ namespace render {
         passes[static_cast<std::size_t>(Stage::lighting)]             = ComputePass(device, shaders / "lighting.spv",
             {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 1, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 2, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 3, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 4, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 6, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 7, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 32, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}, {.binding = 33, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute},
                 {.binding = 34, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}, {.binding = 35, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}, {.binding = 36, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}});
-        passes[static_cast<std::size_t>(Stage::scatter_x)]            = ComputePass(device, shaders / "scatter_x.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}});
-        passes[static_cast<std::size_t>(Stage::scatter_y)]            = ComputePass(device, shaders / "scatter_y.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}});
-        passes[static_cast<std::size_t>(Stage::scatter_z)]            = ComputePass(device, shaders / "scatter_z.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 2, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}});
+        passes[static_cast<std::size_t>(Stage::scatter_x)]            = ComputePass(device, shaders / "scatter-x.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}});
+        passes[static_cast<std::size_t>(Stage::scatter_y)]            = ComputePass(device, shaders / "scatter-y.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}});
+        passes[static_cast<std::size_t>(Stage::scatter_z)]            = ComputePass(device, shaders / "scatter-z.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 2, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}});
         passes[static_cast<std::size_t>(Stage::scatter_merge)]        = ComputePass(device, shaders / "scatter_merge.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 1, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 2, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 3, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 32, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}, {.binding = 33, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}, {.binding = 34, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}, {.binding = 35, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}});
         passes[static_cast<std::size_t>(Stage::volume_depth)]         = ComputePass(device, shaders / "volume_depth.spv", {{.binding = 0, .descriptorType = sampled, .descriptorCount = 1, .stageFlags = compute}, {.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 32, .descriptorType = sampler_type, .descriptorCount = 1, .stageFlags = compute}});
         passes[static_cast<std::size_t>(Stage::shape_depth)]          = ComputePass(device, shaders / "shape_depth.spv", {{.binding = 16, .descriptorType = storage, .descriptorCount = 1, .stageFlags = compute}, {.binding = 30, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 31, .descriptorType = uniform, .descriptorCount = 1, .stageFlags = compute}, {.binding = 64, .descriptorType = buffer, .descriptorCount = 1, .stageFlags = compute}, {.binding = 65, .descriptorType = buffer, .descriptorCount = 1, .stageFlags = compute}, {.binding = 66, .descriptorType = buffer, .descriptorCount = 1, .stageFlags = compute}, {.binding = 67, .descriptorType = buffer, .descriptorCount = 1, .stageFlags = compute}});
@@ -95,15 +94,7 @@ namespace render {
         vk::DescriptorSetLayout composite_set = *composite_descriptors;
         composite_layout                      = vk::raii::PipelineLayout(device, {.setLayoutCount = 1, .pSetLayouts = &composite_set});
         std::array<vk::raii::ShaderModule, 2> shaders_composite{nullptr, nullptr};
-        for (unsigned int i = 0; i < 2; ++i) {
-            std::ifstream file;
-            file.exceptions(std::ios::badbit | std::ios::failbit);
-            file.open(shaders / (i ? "composite-fragment.spv" : "composite-vertex.spv"), std::ios::binary | std::ios::ate);
-            std::vector<std::uint32_t> code(static_cast<std::size_t>(file.tellg()) / 4);
-            file.seekg(0);
-            file.read(reinterpret_cast<char*>(code.data()), code.size() * 4);
-            shaders_composite[i] = vk::raii::ShaderModule(device, {.codeSize = code.size() * 4, .pCode = code.data()});
-        }
+        for (unsigned int i = 0; i < 2; ++i) shaders_composite[i] = load_shader(device, shaders / (i ? "composite-fragment.spv" : "composite-vertex.spv"));
         std::array stages{vk::PipelineShaderStageCreateInfo{.stage = vk::ShaderStageFlagBits::eVertex, .module = *shaders_composite[0], .pName = "main"}, vk::PipelineShaderStageCreateInfo{.stage = vk::ShaderStageFlagBits::eFragment, .module = *shaders_composite[1], .pName = "main"}};
         vk::PipelineVertexInputStateCreateInfo vertex_input{};
         vk::PipelineInputAssemblyStateCreateInfo assembly{.topology = vk::PrimitiveTopology::eTriangleList};
@@ -125,20 +116,15 @@ namespace render {
             frame.fence      = vk::raii::Fence(device, {.flags = vk::FenceCreateFlagBits::eSignaled});
             frame.upload     = Upload(device, physical, frame.upload_bytes);
         }
-        set_domain(scene, particle_input);
+        set_domain(scene);
         resize(width, height);
     }
-    void Renderer::set_domain(const headless::Domain& scene, bool particle_input) {
+    void Renderer::set_domain(const headless::Domain& scene) {
         wait();
-        shared_particle_light = particle_input;
-        volume_size           = {scene.size[0] * scene.upscale, scene.size[1] * scene.upscale, scene.size[2] * scene.upscale};
-        voxel_size            = static_cast<float>(scene.voxel_size);
-        upscale               = static_cast<float>(scene.upscale);
-        minimum               = {static_cast<float>(scene.minimum[0]), static_cast<float>(scene.minimum[1]), static_cast<float>(scene.minimum[2])};
-        render_serial         = 0;
-        lighting_stride       = 1;
-        sky_palette_ready     = false;
-        last_use              = {};
+        volume_size = {scene.size[0] * scene.upscale, scene.size[1] * scene.upscale, scene.size[2] * scene.upscale};
+        voxel_size  = static_cast<float>(scene.voxel_size);
+        upscale     = static_cast<float>(scene.upscale);
+        minimum     = {static_cast<float>(scene.minimum[0]), static_cast<float>(scene.minimum[1]), static_cast<float>(scene.minimum[2])};
         vk::ExportSemaphoreCreateInfo external{.handleTypes = vk::ExternalSemaphoreHandleTypeFlagBits::eOpaqueWin32};
         vk::SemaphoreTypeCreateInfo timeline{.pNext = &external, .semaphoreType = vk::SemaphoreType::eTimeline};
         ready            = vk::raii::Semaphore(device, {.pNext = &timeline});
@@ -147,8 +133,8 @@ namespace render {
         for (auto& volume : volumes) volume.density = Texture(device, physical, volume_size, vk::Format::eR16G16B16A16Sfloat, usage, vk::ImageType::e3D, true);
         lighting_size = {scene.size[0], scene.size[1], scene.size[2]};
         for (auto& volume : volumes) volume.base_density = scene.upscale > 1 ? Texture(device, physical, lighting_size, vk::Format::eR16G16B16A16Sfloat, usage, vk::ImageType::e3D, true) : Texture{};
-        for (auto& volume : volumes) volume.particle_light = particle_input ? Texture(device, physical, lighting_size, vk::Format::eR32Uint, usage, vk::ImageType::e3D, true) : Texture{};
-        empty_particle_light = particle_input ? Texture{} : Texture(device, physical, {1, 1, 1}, vk::Format::eR32Uint, usage, vk::ImageType::e3D);
+        for (auto& volume : volumes) volume.particle_light = appearance.has_particle_input ? Texture(device, physical, lighting_size, vk::Format::eR32Uint, usage, vk::ImageType::e3D, true) : Texture{};
+        empty_particle_light = appearance.has_particle_input ? Texture{} : Texture(device, physical, {1, 1, 1}, vk::Format::eR32Uint, usage, vk::ImageType::e3D);
         lighting_scratch     = Texture(device, physical, lighting_size, vk::Format::eR16G16B16A16Sfloat, usage, vk::ImageType::e3D);
         lighting             = Texture(device, physical, lighting_size, vk::Format::eR16G16B16A16Sfloat, usage, vk::ImageType::e3D);
         for (unsigned int level = 0; level < 4; ++level) {
@@ -157,7 +143,6 @@ namespace render {
         }
         occupancy          = Texture(device, physical, {std::max(1u, volume_size.width / 2), std::max(1u, volume_size.height / 2), std::max(1u, volume_size.depth / 2)}, vk::Format::eR8Unorm, usage, vk::ImageType::e3D);
         gradients          = Texture(device, physical, {256, 1, 1}, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e1D, false, 4);
-        uploaded_gradients.reset();
         palette            = Texture(device, physical, {16, 16, 1}, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e2D);
         scattering_density = Texture(device, physical, {8, 8, 8}, vk::Format::eR16Sfloat, usage, vk::ImageType::e3D);
         opaque             = Texture(device, physical, {1, 1, 1}, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e2D);
@@ -172,7 +157,7 @@ namespace render {
             }
         }
         std::vector<const Texture*> initialized{&lighting_scratch, &lighting, &occupancy, &gradients, &palette, &scattering_density, &opaque};
-        if (!particle_input) initialized.push_back(&empty_particle_light);
+        if (!appearance.has_particle_input) initialized.push_back(&empty_particle_light);
         for (const auto& level : mips)
             for (const auto& image : level) initialized.push_back(&image);
         for (const auto* image : initialized) {
@@ -186,23 +171,28 @@ namespace render {
         vk::CommandBufferSubmitInfo command{.commandBuffer = *setup};
         queue.submit2(vk::SubmitInfo2{.commandBufferInfoCount = 1, .pCommandBufferInfos = &command}, nullptr);
         queue.waitIdle();
+        shared_particle_light = appearance.has_particle_input;
+        render_serial         = 0;
+        lighting_stride       = 1;
+        sky_palette_ready     = false;
+        last_use              = {};
+        uploaded_gradients.reset();
     }
     SharedVolume Renderer::export_volume() const {
-        std::array<std::array<void*, 3>, 2> memory{};
-        std::array<std::array<std::uint64_t, 3>, 2> allocation_bytes{};
+        SharedVolume shared;
         for (unsigned int i = 0; i < volumes.size(); ++i) {
             const auto& volume = volumes[i];
             std::array images{&volume.density, &volume.base_density, &volume.particle_light};
             for (std::size_t level = 0; level < images.size(); ++level) {
                 const auto& image = *images[level];
                 if (!*image.image) continue;
-                memory[i][level]           = device.getMemoryWin32HandleKHR({.memory = *image.memory, .handleType = vk::ExternalMemoryHandleTypeFlagBits::eOpaqueWin32});
-                allocation_bytes[i][level] = image.image.getMemoryRequirements().size;
+                shared.memory[i][level]           = device.getMemoryWin32HandleKHR({.memory = *image.memory, .handleType = vk::ExternalMemoryHandleTypeFlagBits::eOpaqueWin32});
+                shared.allocation_bytes[i][level] = image.image.getMemoryRequirements().size;
             }
         }
-        auto ready_handle    = device.getSemaphoreWin32HandleKHR({.semaphore = *ready, .handleType = vk::ExternalSemaphoreHandleTypeFlagBits::eOpaqueWin32});
-        auto consumed_handle = device.getSemaphoreWin32HandleKHR({.semaphore = *consumed, .handleType = vk::ExternalSemaphoreHandleTypeFlagBits::eOpaqueWin32});
-        return SharedVolume{memory, allocation_bytes, ready_handle, consumed_handle};
+        shared.ready    = device.getSemaphoreWin32HandleKHR({.semaphore = *ready, .handleType = vk::ExternalSemaphoreHandleTypeFlagBits::eOpaqueWin32});
+        shared.consumed = device.getSemaphoreWin32HandleKHR({.semaphore = *consumed, .handleType = vk::ExternalSemaphoreHandleTypeFlagBits::eOpaqueWin32});
+        return shared;
     }
     void Renderer::collect() {
         for (auto& frame : frames) {
@@ -223,97 +213,85 @@ namespace render {
     }
     void Renderer::resize(unsigned int width, unsigned int height) {
         wait();
-        extent           = {width, height};
+
+        // ============================================================================
+        // Allocate Screen Targets
+        // ============================================================================
         const auto usage = vk::ImageUsageFlagBits::eSampled | vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eTransferSrc;
-        hdr              = Texture(device, physical, {width, height, 1}, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e2D);
-        background       = Texture(device, physical, {width, height, 1}, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e2D);
-        for (auto& image : post) image = Texture(device, physical, {width, height, 1}, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e2D);
-        for (auto& image : depth) image = Texture(device, physical, {std::max(1u, width / 4), std::max(1u, height / 4), 1}, vk::Format::eR32G32Sfloat, usage, vk::ImageType::e2D);
-        for (unsigned int level = 0; level < 6; ++level)
-            for (auto& image : bloom[level]) image = Texture(device, physical, {std::max(1u, width >> (level + 1)), std::max(1u, height >> (level + 1)), 1}, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e2D);
-        for (auto& frame : frames) frame.color = Texture(device, physical, {width, height, 1}, vk::Format::eB8G8R8A8Unorm, vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eTransferSrc, vk::ImageType::e2D);
+        const vk::Extent3D full_size{width, height, 1};
+        Texture next_hdr(device, physical, full_size, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e2D);
+        Texture next_background(device, physical, full_size, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e2D);
+        decltype(post) next_post;
+        decltype(depth) next_depth;
+        decltype(bloom) next_bloom;
+        std::array<Texture, std::tuple_size_v<decltype(frames)>> next_colors;
+        for (auto& image : next_post) image = Texture(device, physical, full_size, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e2D);
+        for (auto& image : next_depth) image = Texture(device, physical, {std::max(1u, width / 4), std::max(1u, height / 4), 1}, vk::Format::eR32G32Sfloat, usage, vk::ImageType::e2D);
+        for (unsigned int level = 0; level < next_bloom.size(); ++level)
+            for (auto& image : next_bloom[level]) image = Texture(device, physical, {std::max(1u, width >> (level + 1)), std::max(1u, height >> (level + 1)), 1}, vk::Format::eR32G32B32A32Sfloat, usage, vk::ImageType::e2D);
+        for (auto& image : next_colors) image = Texture(device, physical, full_size, vk::Format::eB8G8R8A8Unorm, vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eTransferSrc, vk::ImageType::e2D);
+
+        // ============================================================================
+        // Initialize Screen Targets
+        // ============================================================================
         auto& setup = frames[0].commands;
         setup.reset();
         setup.begin({.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit});
-        std::vector<const Texture*> initialized{&hdr, &background, &post[0], &post[1], &depth[0], &depth[1]};
-        for (const auto& level : bloom)
+        std::vector<const Texture*> initialized{&next_hdr, &next_background, &next_post[0], &next_post[1], &next_depth[0], &next_depth[1]};
+        for (const auto& level : next_bloom)
             for (const auto& image : level) initialized.push_back(&image);
         for (const auto* image : initialized) {
             vk::ImageSubresourceRange range{.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1};
             vk::ImageMemoryBarrier2 barrier{.dstStageMask = vk::PipelineStageFlagBits2::eClear, .dstAccessMask = vk::AccessFlagBits2::eTransferWrite, .oldLayout = vk::ImageLayout::eUndefined, .newLayout = vk::ImageLayout::eGeneral, .srcQueueFamilyIndex = vk::QueueFamilyIgnored, .dstQueueFamilyIndex = vk::QueueFamilyIgnored, .image = *image->image, .subresourceRange = range};
             setup.pipelineBarrier2({.imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &barrier});
             vk::ClearColorValue clear{};
-            if (image == &background) clear.float32[3] = 1e9f;
+            if (image == &next_background) clear.float32[3] = 1e9f;
             setup.clearColorImage(*image->image, vk::ImageLayout::eGeneral, clear, range);
         }
         setup.end();
         vk::CommandBufferSubmitInfo command{.commandBuffer = *setup};
         queue.submit2(vk::SubmitInfo2{.commandBufferInfoCount = 1, .pCommandBufferInfos = &command}, nullptr);
         queue.waitIdle();
-    }
-    void Renderer::dispatch(Frame& frame, Stage stage, std::initializer_list<ImageBinding> images, std::span<const std::byte> parameters, vk::Extent3D groups) {
-        const auto& pass = passes[static_cast<std::size_t>(stage)];
-        std::array<vk::DescriptorImageInfo, 64> image_infos{};
-        std::array<vk::DescriptorBufferInfo, 8> buffer_infos{};
-        std::array<vk::WriteDescriptorSet, 64> writes{};
-        std::size_t count = 0, image_count = 0, buffer_count = 0;
-        if (!parameters.empty()) {
-            frame.cursor = (frame.cursor + 255) & ~vk::DeviceSize(255);
-            std::memcpy(static_cast<std::byte*>(frame.upload.mapped) + frame.cursor, parameters.data(), parameters.size());
-        }
-        for (const auto& binding : pass.bindings) {
-            auto& write = writes[count++];
-            write       = {.dstBinding = binding.binding, .descriptorCount = 1, .descriptorType = binding.descriptorType};
-            if (binding.binding == 31) {
-                write.pBufferInfo = &frame.scene_parameters;
-            } else if (binding.descriptorType == vk::DescriptorType::eUniformBuffer) {
-                auto& info        = buffer_infos[buffer_count++];
-                info              = {.buffer = *frame.upload.buffer, .offset = frame.cursor, .range = parameters.size()};
-                write.pBufferInfo = &info;
-            } else if (binding.descriptorType == vk::DescriptorType::eStorageBuffer) {
-                write.pBufferInfo = &frame.scene_buffers[binding.binding - 64];
-            } else {
-                const auto index = binding.descriptorType == vk::DescriptorType::eSampler ? binding.binding - 32 : binding.binding;
-                auto image       = std::ranges::find(images, index, &ImageBinding::binding);
-                auto& info       = image_infos[image_count++];
-                info             = {.sampler = image->border ? *border_sampler : *sampler, .imageView = *image->texture->view, .imageLayout = vk::ImageLayout::eGeneral};
-                write.pImageInfo = &info;
-            }
-        }
-        frame.cursor += parameters.size();
-        vk::MemoryBarrier2 barrier{.srcStageMask = vk::PipelineStageFlagBits2::eAllCommands, .srcAccessMask = vk::AccessFlagBits2::eMemoryWrite, .dstStageMask = vk::PipelineStageFlagBits2::eComputeShader, .dstAccessMask = vk::AccessFlagBits2::eShaderRead | vk::AccessFlagBits2::eShaderWrite};
-        frame.commands.pipelineBarrier2({.memoryBarrierCount = 1, .pMemoryBarriers = &barrier});
-        frame.commands.bindPipeline(vk::PipelineBindPoint::eCompute, *pass.pipeline);
-        frame.commands.pushDescriptorSet(vk::PipelineBindPoint::eCompute, *pass.layout, 0, std::span(writes.data(), count));
-        frame.commands.dispatch(groups.width, groups.height, groups.depth);
-    }
-    unsigned int Renderer::draw_frame(headless::Runtime& runtime, Interop& interop, const std::array<float, 4>& viewport, float& distance) {
+
         // ============================================================================
-        // Publish the Simulation Frame
+        // Commit the New Extent and Targets
         // ============================================================================
-        auto& core             = runtime.solver;
-        const auto& appearance = runtime.appearance;
-        const FrameView scene{appearance, std::as_bytes(std::span(core.scene.emission_shapes)), std::as_bytes(std::span(core.scene.collision_shapes)), std::as_bytes(std::span(core.scene.particles)), static_cast<float>(core.time), core.frame};
-        runtime.volume.process(core);
-        interop.publish(core.particles, appearance.particle_lights, runtime.publication, last_use);
-        for (int c = 0; c < 3; ++c) minimum[c] = static_cast<float>(runtime.domain.minimum[c]);
-        const Camera camera(appearance, runtime.domain, viewport, distance);
-        const auto volume_slot = interop.slot;
-        const auto publication = interop.version;
+        std::swap(hdr, next_hdr);
+        std::swap(background, next_background);
+        post.swap(next_post);
+        depth.swap(next_depth);
+        bloom.swap(next_bloom);
+        for (std::size_t i = 0; i < frames.size(); ++i) std::swap(frames[i].color, next_colors[i]);
+        extent = {width, height};
+    }
+    unsigned int Renderer::draw_frame(const FrameView& scene, const headless::Domain& domain, unsigned int volume_slot, std::uint64_t publication, const std::array<float, 4>& viewport, float& distance) {
+        for (int c = 0; c < 3; ++c) minimum[c] = static_cast<float>(domain.minimum[c]);
+        const Camera camera(appearance, domain, viewport, distance);
 
         // ============================================================================
         // Record the Render Commands
         // ============================================================================
-        auto index  = static_cast<unsigned int>(render_serial % frames.size());
+        auto index  = next_frame_index();
         auto& frame = frames[index];
         if (frame.in_flight) {
             static_cast<void>(device.waitForFences(*frame.fence, true, std::numeric_limits<std::uint64_t>::max()));
             collect();
         }
-        auto upload_bytes = scene.emission_shapes.size() + scene.collision_shapes.size() + scene.particles.size() + (appearance.force_masks.size() * sizeof(ForceMask)) + 512 * 1024;
+
+        // ============================================================================
+        // Size the Frame Upload Buffer
+        // The fixed passes and gradients share 512 KiB. Each light adds an aligned
+        // lighting block and, when ground shading is enabled, a ground block.
+        // ============================================================================
+        const std::array scene_data{scene.emission_shapes, scene.collision_shapes, scene.particles, std::as_bytes(std::span(appearance.force_masks))};
+        const auto light_count = std::max(std::size_t{1}, appearance.lights.size());
+        auto upload_bytes      = 512 * 1024 + light_count * Frame::aligned_offset(sizeof(LightingParameters));
+        if (appearance.ground.ground_style) upload_bytes += (light_count + 1) * Frame::aligned_offset(sizeof(GroundParameters));
+        for (auto data : scene_data) upload_bytes += Frame::aligned_offset(data.size());
         if (upload_bytes > frame.upload_bytes) {
-            frame.upload_bytes = std::bit_ceil(upload_bytes);
-            frame.upload       = Upload(device, physical, frame.upload_bytes);
+            upload_bytes       = std::bit_ceil(upload_bytes);
+            frame.upload       = Upload(device, physical, upload_bytes);
+            frame.upload_bytes = upload_bytes;
         }
         frame.cursor  = 0;
         auto& command = frame.commands;
@@ -335,30 +313,21 @@ namespace render {
         command.writeTimestamp2(vk::PipelineStageFlagBits2::eAllCommands, *frame.timestamps, 0);
         std::memset(frame.upload.mapped, 0, 256);
         frame.cursor = 256;
-        std::array<std::span<const std::byte>, 4> scene_data{scene.emission_shapes, scene.collision_shapes, scene.particles, std::as_bytes(std::span(appearance.force_masks))};
         for (std::size_t i = 0; i < scene_data.size(); ++i) {
-            frame.cursor           = (frame.cursor + 255) & ~vk::DeviceSize(255);
+            frame.cursor           = Frame::aligned_offset(frame.cursor);
             frame.scene_buffers[i] = {.buffer = *frame.upload.buffer, .offset = scene_data[i].empty() ? 0 : frame.cursor, .range = std::max(std::size_t(64), scene_data[i].size())};
             if (!scene_data[i].empty()) std::memcpy(static_cast<std::byte*>(frame.upload.mapped) + frame.cursor, scene_data[i].data(), scene_data[i].size());
             frame.cursor += scene_data[i].size();
         }
-        frame.cursor = (frame.cursor + 255) & ~vk::DeviceSize(255);
-        struct GeometryParameters {
-            std::array<SurfaceSettings, 8> emitters;
-            std::array<SurfaceSettings, 8> colliders;
-            int emitter_count;
-            int collider_count;
-            float time;
-            int force_count;
-        };
-        static_assert(sizeof(GeometryParameters) == 784);
+        frame.cursor = Frame::aligned_offset(frame.cursor);
         GeometryParameters geometry{appearance.emitter_surfaces, appearance.collider_surfaces, appearance.emitter_count, appearance.collider_count, scene.time, static_cast<int>(appearance.force_masks.size())};
         std::memcpy(static_cast<std::byte*>(frame.upload.mapped) + frame.cursor, &geometry, sizeof(geometry));
         frame.scene_parameters = {.buffer = *frame.upload.buffer, .offset = frame.cursor, .range = sizeof(geometry)};
         frame.cursor += sizeof(geometry);
         vk::MemoryBarrier2 writable{.srcStageMask = vk::PipelineStageFlagBits2::eAllCommands, .srcAccessMask = vk::AccessFlagBits2::eMemoryWrite | vk::AccessFlagBits2::eMemoryRead, .dstStageMask = vk::PipelineStageFlagBits2::eAllTransfer, .dstAccessMask = vk::AccessFlagBits2::eTransferWrite};
-        if (!uploaded_gradients || *uploaded_gradients != appearance.gradients) {
-            frame.cursor = (frame.cursor + 255) & ~vk::DeviceSize(255);
+        const bool upload_gradients = !uploaded_gradients || *uploaded_gradients != appearance.gradients;
+        if (upload_gradients) {
+            frame.cursor = Frame::aligned_offset(frame.cursor);
             std::memcpy(static_cast<std::byte*>(frame.upload.mapped) + frame.cursor, appearance.gradients.data(), sizeof(appearance.gradients));
             for (int row = 0; row < 2; ++row) {
                 std::array<float, 4> sum{};
@@ -371,30 +340,28 @@ namespace render {
             vk::BufferImageCopy gradient_copy{.bufferOffset = frame.cursor, .imageSubresource = {.aspectMask = vk::ImageAspectFlagBits::eColor, .layerCount = 4}, .imageExtent = {256, 1, 1}};
             command.copyBufferToImage(*frame.upload.buffer, *gradients.image, vk::ImageLayout::eGeneral, gradient_copy);
             frame.cursor += 256 * 4 * 16;
-            uploaded_gradients = appearance.gradients;
         }
-        auto material       = appearance.shading;
-        unsigned int stride = appearance.half_resolution_lighting ? 2 : 1;
+        const auto& material = appearance.shading;
+        unsigned int stride  = appearance.half_resolution_lighting ? 2 : 1;
         if (lighting_stride != stride) {
             command.pipelineBarrier2({.memoryBarrierCount = 1, .pMemoryBarriers = &writable});
             vk::ImageSubresourceRange range{.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1};
             command.clearColorImage(*lighting.image, vk::ImageLayout::eGeneral, vk::ClearColorValue{}, range);
             command.clearColorImage(*lighting_scratch.image, vk::ImageLayout::eGeneral, vk::ClearColorValue{}, range);
-            lighting_stride = stride;
         }
-        unsigned int light_group = 8 * lighting_stride;
+        unsigned int light_group = 8 * stride;
         auto light_groups        = vk::Extent3D{(lighting_size.width + light_group - 1) / light_group, (lighting_size.height + light_group - 1) / light_group, (lighting_size.depth + light_group - 1) / light_group};
         auto mip_groups          = [&](unsigned int level) { return vk::Extent3D{(std::max(1u, lighting_size.width >> (level + 1)) + 7) / 8, (std::max(1u, lighting_size.height >> (level + 1)) + 7) / 8, (std::max(1u, lighting_size.depth >> (level + 1)) + 7) / 8}; };
         auto image_groups        = vk::Extent3D{(extent.width + 15) / 16, (extent.height + 15) / 16, 1};
         auto half_image_groups   = vk::Extent3D{((extent.width + 1) / 2 + 15) / 16, (extent.height + 15) / 16, 1};
         if (!appearance.checkerboard) half_image_groups = image_groups;
         MipMixParameters mixed;
-        prepare_parameters(mixed, scene, material, camera, minimum, lighting_size, extent, voxel_size);
+        prepare_parameters(mixed, camera, scene.frame, lighting_size);
         dispatch(frame, Stage::mip_mix, {{0, &base_density, true}, {1, &lighting}, {2, &gradients}, {16, &mips[0][0]}, {18, &scattering_density}}, std::as_bytes(std::span{&mixed, 1}), mip_groups(0));
         dispatch(frame, Stage::occupancy, {{0, &volume.density, true}, {16, &occupancy}}, {}, {(std::max(1u, volume_size.width / 2) + 7) / 8, (std::max(1u, volume_size.height / 2) + 7) / 8, (std::max(1u, volume_size.depth / 2) + 7) / 8});
         for (unsigned int level = 1; level < 4; ++level) dispatch(frame, Stage::mip_reduce, {{0, &mips[level - 1][0], true}, {16, &mips[level][0]}}, {}, mip_groups(level));
         SkyParameters sky;
-        prepare_parameters(sky, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
+        prepare_parameters(sky, camera, scene.frame, volume_size, upscale);
         if (appearance.sun) {
             sky.has_sun         = true;
             sky.light_azimuth   = static_cast<float>(appearance.sun->azimuth);
@@ -408,7 +375,6 @@ namespace render {
         }
         bool atmosphere        = appearance.has_skybox && sky.background_style == 2;
         sky.initialize_palette = atmosphere && !sky_palette_ready;
-        sky_palette_ready      = atmosphere;
         if (appearance.has_skybox) dispatch(frame, Stage::sky, {{0, &palette}, {16, &hdr}, {17, &palette}}, std::as_bytes(std::span{&sky, 1}), half_image_groups);
         else {
             vk::MemoryBarrier2 clearable{.srcStageMask = vk::PipelineStageFlagBits2::eAllCommands, .srcAccessMask = vk::AccessFlagBits2::eMemoryRead | vk::AccessFlagBits2::eMemoryWrite, .dstStageMask = vk::PipelineStageFlagBits2::eClear, .dstAccessMask = vk::AccessFlagBits2::eTransferWrite};
@@ -416,8 +382,9 @@ namespace render {
             command.clearColorImage(*hdr.image, vk::ImageLayout::eGeneral, vk::ClearColorValue{}, vk::ImageSubresourceRange{.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1});
         }
         LightingParameters light;
-        prepare_parameters(light, scene, material, camera, minimum, lighting_size, extent, voxel_size);
+        prepare_parameters(light, camera, scene.frame, lighting_size);
         std::vector<LightingParameters> lights;
+        lights.reserve(light_count);
         for (const auto& authored : appearance.lights) {
             auto current                = light;
             current.light_mode          = authored.mode;
@@ -455,20 +422,21 @@ namespace render {
             lights[i].initial_pass = i == 0;
             dispatch(frame, Stage::lighting, {{0, &base_density, true}, {1, &mips[0][0], true}, {2, &mips[1][0], true}, {3, &mips[2][0], true}, {4, &mips[3][0], true}, {6, &lighting}, {7, &palette}, {16, &lighting}}, std::as_bytes(std::span{&lights[i], 1}), light_groups);
         }
-        if (material.advanced_shadowing_scattering > 0) {
+        const bool filter_lighting = material.advanced_shadowing_scattering > 0;
+        if (filter_lighting) {
             vk::MemoryBarrier2 clearable{.srcStageMask = vk::PipelineStageFlagBits2::eAllCommands, .srcAccessMask = vk::AccessFlagBits2::eMemoryRead | vk::AccessFlagBits2::eMemoryWrite, .dstStageMask = vk::PipelineStageFlagBits2::eClear, .dstAccessMask = vk::AccessFlagBits2::eTransferWrite};
             command.pipelineBarrier2({.memoryBarrierCount = 1, .pMemoryBarriers = &clearable});
             command.clearColorImage(*lighting_scratch.image, vk::ImageLayout::eGeneral, vk::ClearColorValue{}, vk::ImageSubresourceRange{.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1});
-            float shadow_radius = static_cast<float>(material.advanced_shadowing_scattering) / (voxel_size * static_cast<float>(lighting_stride));
+            float shadow_radius = static_cast<float>(material.advanced_shadowing_scattering) / (voxel_size * static_cast<float>(stride));
             dispatch(frame, Stage::shadow_x, {{0, &lighting}, {16, &lighting_scratch}}, std::as_bytes(std::span{&shadow_radius, 1}), light_groups);
             dispatch(frame, Stage::shadow_y, {{0, &lighting_scratch}, {16, &lighting}}, std::as_bytes(std::span{&shadow_radius, 1}), light_groups);
             dispatch(frame, Stage::shadow_z, {{0, &lighting}, {16, &lighting_scratch}}, std::as_bytes(std::span{&shadow_radius, 1}), light_groups);
-            std::swap(lighting, lighting_scratch);
         }
-        mixed.convert_mode = 2;
-        dispatch(frame, Stage::mip_mix, {{0, &base_density, true}, {1, &lighting}, {2, &gradients}, {16, &mips[0][0]}, {18, &scattering_density}}, std::as_bytes(std::span{&mixed, 1}), mip_groups(0));
+        const auto& scene_lighting = filter_lighting ? lighting_scratch : lighting;
+        mixed.convert_mode         = 2;
+        dispatch(frame, Stage::mip_mix, {{0, &base_density, true}, {1, &scene_lighting}, {2, &gradients}, {16, &mips[0][0]}, {18, &scattering_density}}, std::as_bytes(std::span{&mixed, 1}), mip_groups(0));
         ShapeInjectParameters injected;
-        prepare_parameters(injected, scene, material, camera, minimum, lighting_size, extent, voxel_size);
+        prepare_parameters(injected, camera, scene.frame, lighting_size);
         injected.shapes_emissive_intensity = 1;
         injected.particles_contribution    = appearance.has_shading && appearance.has_particle_light ? static_cast<float>(material.particles_scattering_contribution * .01) : 0.f;
         dispatch(frame, Stage::shape_inject, {{0, &mips[0][0], true}, {1, shared_particle_light ? &volume.particle_light : &empty_particle_light}, {16, &mips[0][0]}}, std::as_bytes(std::span{&injected, 1}), mip_groups(0));
@@ -487,17 +455,17 @@ namespace render {
         vk::Extent3D depth_groups{(depth_size.width + 15) / 16, (depth_size.height + 15) / 16, 1};
         if (appearance.has_shading) {
             VolumeDepthParameters accelerator;
-            prepare_parameters(accelerator, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
+            prepare_parameters(accelerator, camera, scene.frame, volume_size, upscale);
             accelerator.image_size = {static_cast<float>(depth_size.width), static_cast<float>(depth_size.height)};
             dispatch(frame, Stage::volume_depth, {{0, &occupancy, true}, {16, &depth[0]}}, std::as_bytes(std::span{&accelerator, 1}), depth_groups);
         }
         ShapeDepthParameters shapes_depth;
-        prepare_parameters(shapes_depth, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
+        prepare_parameters(shapes_depth, camera, scene.frame, volume_size, upscale);
         shapes_depth.image_size = {static_cast<float>(depth_size.width), static_cast<float>(depth_size.height)};
         dispatch(frame, Stage::shape_depth, {{16, &depth[1]}}, std::as_bytes(std::span{&shapes_depth, 1}), depth_groups);
         if (appearance.ground.ground_style) {
             GroundParameters ground;
-            prepare_parameters(ground, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
+            prepare_parameters(ground, camera, scene.frame, volume_size, upscale);
             ground.light_mode = 99;
             dispatch(frame, Stage::ground, {{0, &volume.density, true}, {1, &mips[0][0], true}, {2, &mips[1][0], true}, {3, &hdr}, {4, &palette}, {16, &hdr}}, std::as_bytes(std::span{&ground, 1}), half_image_groups);
             for (const auto& current : lights) {
@@ -516,12 +484,12 @@ namespace render {
             }
         }
         ShapesParameters shapes;
-        prepare_parameters(shapes, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
-        dispatch(frame, Stage::shapes, {{0, &lighting}, {1, &mips[0][0], true}, {2, &depth[1]}, {3, &hdr}, {12, &opaque}, {16, &background}}, std::as_bytes(std::span{&shapes, 1}), half_image_groups);
+        prepare_parameters(shapes, camera, scene.frame, volume_size, upscale);
+        dispatch(frame, Stage::shapes, {{0, &scene_lighting}, {1, &mips[0][0], true}, {2, &depth[1]}, {3, &hdr}, {12, &opaque}, {16, &background}}, std::as_bytes(std::span{&shapes, 1}), half_image_groups);
         auto render_volume = [&](auto& view, Stage stage) {
-            prepare_parameters(view, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
+            prepare_parameters(view, camera, scene.frame, volume_size, upscale);
             view.pixel_offset = {0, 0};
-            dispatch(frame, stage, {{0, &volume.density, true}, {1, &lighting}, {2, &volume.density}, {3, &mips[0][0], true}, {4, &mips[1][0], true}, {5, &occupancy, true}, {6, &depth[0]}, {7, &gradients}, {8, &background}, {9, &opaque}, {10, &opaque}, {11, &opaque}, {12, &opaque}, {16, &hdr}}, std::as_bytes(std::span{&view, 1}), half_image_groups);
+            dispatch(frame, stage, {{0, &volume.density, true}, {1, &scene_lighting}, {2, &volume.density}, {3, &mips[0][0], true}, {4, &mips[1][0], true}, {5, &occupancy, true}, {6, &depth[0]}, {7, &gradients}, {8, &background}, {9, &opaque}, {10, &opaque}, {11, &opaque}, {12, &opaque}, {16, &hdr}}, std::as_bytes(std::span{&view, 1}), half_image_groups);
         };
         if (!appearance.has_shading) {
             if (appearance.colored_smoke) {
@@ -541,12 +509,8 @@ namespace render {
             }
         }
         TonemapParameters tone;
-        prepare_parameters(tone, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
+        prepare_parameters(tone, camera, scene.frame, volume_size, upscale);
         if (tone.bloom_intensity > 0.f) {
-            struct BloomParameters {
-                int frame_oddness;
-                int level;
-            };
             BloomParameters bloom_settings{scene.frame & 1, 0};
             for (unsigned int level = 0; level < 6; ++level) {
                 bloom_settings.level = level;
@@ -558,10 +522,10 @@ namespace render {
         }
         dispatch(frame, Stage::tonemap, {{0, &hdr}, {1, &bloom[0][0]}, {2, &bloom[1][0]}, {3, &bloom[2][0]}, {4, &bloom[3][0]}, {5, &bloom[4][0]}, {6, &bloom[5][0]}, {16, &post[0]}}, std::as_bytes(std::span{&tone, 1}), image_groups);
         FxaaParameters fxaa;
-        prepare_parameters(fxaa, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
+        prepare_parameters(fxaa, camera, scene.frame, volume_size, upscale);
         dispatch(frame, Stage::fxaa, {{0, &post[0]}, {16, &post[1]}}, std::as_bytes(std::span{&fxaa, 1}), image_groups);
         ColorParameters color;
-        prepare_parameters(color, scene, material, camera, minimum, volume_size, extent, voxel_size, upscale);
+        prepare_parameters(color, camera, scene.frame, volume_size, upscale);
         dispatch(frame, Stage::color, {{0, &post[1]}, {16, &post[0]}}, std::as_bytes(std::span{&color, 1}), image_groups);
         command.writeTimestamp2(vk::PipelineStageFlagBits2::eAllCommands, *frame.timestamps, 1);
         vk::ImageMemoryBarrier2 released{.srcStageMask = vk::PipelineStageFlagBits2::eComputeShader, .srcAccessMask = vk::AccessFlagBits2::eShaderRead, .dstStageMask = vk::PipelineStageFlagBits2::eNone, .oldLayout = vk::ImageLayout::eGeneral, .newLayout = vk::ImageLayout::eGeneral, .srcQueueFamilyIndex = queue_family, .dstQueueFamilyIndex = vk::QueueFamilyExternal, .image = *volume.density.image, .subresourceRange = {.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1}};
@@ -594,17 +558,34 @@ namespace render {
         command.pipelineBarrier2({.imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &exported});
         command.writeTimestamp2(vk::PipelineStageFlagBits2::eAllCommands, *frame.timestamps, 3);
         command.end();
-        ++render_serial;
-        last_use[volume_slot] = render_serial;
+
+        // ============================================================================
+        // Submit the Frame and Commit Its State
+        // ============================================================================
+        const auto next_serial = render_serial + 1;
         vk::SemaphoreSubmitInfo ready_info{.semaphore = *ready, .value = publication, .stageMask = vk::PipelineStageFlagBits2::eComputeShader};
-        vk::SemaphoreSubmitInfo consumed_info{.semaphore = *consumed, .value = render_serial, .stageMask = vk::PipelineStageFlagBits2::eComputeShader};
+        vk::SemaphoreSubmitInfo consumed_info{.semaphore = *consumed, .value = next_serial, .stageMask = vk::PipelineStageFlagBits2::eComputeShader};
         vk::CommandBufferSubmitInfo buffer{.commandBuffer = *command};
         device.resetFences(*frame.fence);
         queue.submit2(vk::SubmitInfo2{.waitSemaphoreInfoCount = 1, .pWaitSemaphoreInfos = &ready_info, .commandBufferInfoCount = 1, .pCommandBufferInfos = &buffer, .signalSemaphoreInfoCount = 1, .pSignalSemaphoreInfos = &consumed_info}, *frame.fence);
-        frame.in_flight = true;
+        frame.in_flight       = true;
+        render_serial         = next_serial;
+        last_use[volume_slot] = next_serial;
+        lighting_stride       = stride;
+        sky_palette_ready     = atmosphere;
+        if (upload_gradients) uploaded_gradients = appearance.gradients;
+        if (filter_lighting) std::swap(lighting, lighting_scratch);
         return index;
     }
 
+    Renderer::ComputePass::ComputePass(const vk::raii::Device& device, const std::filesystem::path& source, std::initializer_list<vk::DescriptorSetLayoutBinding> entries)
+        : bindings(entries) {
+        descriptors                 = vk::raii::DescriptorSetLayout(device, {.flags = vk::DescriptorSetLayoutCreateFlagBits::ePushDescriptor, .bindingCount = static_cast<std::uint32_t>(bindings.size()), .pBindings = bindings.data()});
+        vk::DescriptorSetLayout set = *descriptors;
+        layout                      = vk::raii::PipelineLayout(device, {.setLayoutCount = 1, .pSetLayouts = &set});
+        auto shader                 = load_shader(device, source);
+        pipeline                    = vk::raii::Pipeline(device, nullptr, vk::ComputePipelineCreateInfo{.stage = {.stage = vk::ShaderStageFlagBits::eCompute, .module = *shader, .pName = "main"}, .layout = *layout});
+    }
     Renderer::Camera::Camera(const Appearance& pose, const headless::Domain& domain, const std::array<float, 4>& viewport, float& distance) {
         float aspect = viewport[2] / viewport[3];
         float cp = std::cos(pose.pitch), sp = std::sin(pose.pitch), sy = std::sin(pose.yaw), cy = std::cos(pose.yaw);
@@ -624,20 +605,65 @@ namespace render {
         up      = {-sp * sy * pose.lens, sp * cy * pose.lens, cp * pose.lens, viewport[3]};
     }
 
-    void Renderer::prepare_parameters(auto& p, const FrameView& scene, const ShadingSettings& material, const Camera& camera, const std::array<float, 3>& minimum, vk::Extent3D dimensions, vk::Extent2D resolution, float voxel_size, float upscale) {
-        const auto& appearance = scene.settings;
+    vk::raii::ShaderModule Renderer::load_shader(const vk::raii::Device& device, const std::filesystem::path& source) {
+        std::ifstream file;
+        file.exceptions(std::ios::badbit | std::ios::failbit);
+        file.open(source, std::ios::binary | std::ios::ate);
+        std::vector<std::uint32_t> code(static_cast<std::size_t>(file.tellg()) / 4);
+        file.seekg(0);
+        file.read(reinterpret_cast<char*>(code.data()), code.size() * 4);
+        return vk::raii::ShaderModule(device, {.codeSize = code.size() * 4, .pCode = code.data()});
+    }
+    void Renderer::dispatch(Frame& frame, Stage stage, std::initializer_list<ImageBinding> images, std::span<const std::byte> parameters, vk::Extent3D groups) {
+        const auto& pass = passes[static_cast<std::size_t>(stage)];
+        std::array<vk::DescriptorImageInfo, 64> image_infos{};
+        std::array<vk::DescriptorBufferInfo, 8> buffer_infos{};
+        std::array<vk::WriteDescriptorSet, 64> writes{};
+        std::size_t count = 0, image_count = 0, buffer_count = 0;
+        if (!parameters.empty()) {
+            frame.cursor = Frame::aligned_offset(frame.cursor);
+            std::memcpy(static_cast<std::byte*>(frame.upload.mapped) + frame.cursor, parameters.data(), parameters.size());
+        }
+        for (const auto& binding : pass.bindings) {
+            auto& write = writes[count++];
+            write       = {.dstBinding = binding.binding, .descriptorCount = 1, .descriptorType = binding.descriptorType};
+            if (binding.binding == 31) {
+                write.pBufferInfo = &frame.scene_parameters;
+            } else if (binding.descriptorType == vk::DescriptorType::eUniformBuffer) {
+                auto& info        = buffer_infos[buffer_count++];
+                info              = {.buffer = *frame.upload.buffer, .offset = frame.cursor, .range = parameters.size()};
+                write.pBufferInfo = &info;
+            } else if (binding.descriptorType == vk::DescriptorType::eStorageBuffer) {
+                write.pBufferInfo = &frame.scene_buffers[binding.binding - 64];
+            } else {
+                const auto index = binding.descriptorType == vk::DescriptorType::eSampler ? binding.binding - 32 : binding.binding;
+                auto image       = std::ranges::find(images, index, &ImageBinding::binding);
+                auto& info       = image_infos[image_count++];
+                info             = {.sampler = image->border ? *border_sampler : *sampler, .imageView = *image->texture->view, .imageLayout = vk::ImageLayout::eGeneral};
+                write.pImageInfo = &info;
+            }
+        }
+        frame.cursor += parameters.size();
+        vk::MemoryBarrier2 barrier{.srcStageMask = vk::PipelineStageFlagBits2::eAllCommands, .srcAccessMask = vk::AccessFlagBits2::eMemoryWrite, .dstStageMask = vk::PipelineStageFlagBits2::eComputeShader, .dstAccessMask = vk::AccessFlagBits2::eShaderRead | vk::AccessFlagBits2::eShaderWrite};
+        frame.commands.pipelineBarrier2({.memoryBarrierCount = 1, .pMemoryBarriers = &barrier});
+        frame.commands.bindPipeline(vk::PipelineBindPoint::eCompute, *pass.pipeline);
+        frame.commands.pushDescriptorSet(vk::PipelineBindPoint::eCompute, *pass.layout, 0, std::span(writes.data(), count));
+        frame.commands.dispatch(groups.width, groups.height, groups.depth);
+    }
+    void Renderer::prepare_parameters(auto& p, const Camera& camera, int frame_number, vk::Extent3D dimensions, float grid_upscale) const {
+        const auto& material = appearance.shading;
         std::array<float, 3> size{static_cast<float>(dimensions.width), static_cast<float>(dimensions.height), static_cast<float>(dimensions.depth)};
-        std::array<float, 2> image_size{static_cast<float>(resolution.width), static_cast<float>(resolution.height)};
+        std::array<float, 2> image_size{static_cast<float>(extent.width), static_cast<float>(extent.height)};
         std::array<float, 3> position{}, forward{}, right{}, up{}, viewpos{}, extinction{}, fuel_color{}, ao_em{}, ao_dl{}, sky_color{}, sky_secondary{}, atmosphere{}, ground_primary{}, ground_secondary{};
         std::array<float, 4> thin_color{}, dense_color{}, flame_color{};
-        float sx          = resolution.width / camera.right[3];
-        float sy          = resolution.height / camera.up[3];
-        float ox          = static_cast<float>((resolution.width - 2.f * camera.eye[3] - camera.right[3]) / camera.right[3]);
-        float oy          = (2.f * camera.forward[3] + camera.up[3] - resolution.height) / camera.up[3];
+        float sx          = extent.width / camera.right[3];
+        float sy          = extent.height / camera.up[3];
+        float ox          = static_cast<float>((extent.width - 2.f * camera.eye[3] - camera.right[3]) / camera.right[3]);
+        float oy          = (2.f * camera.forward[3] + camera.up[3] - extent.height) / camera.up[3];
         const auto& smoke = material.smoke_coloring_source == 0 ? material.color_single_smoke : material.color_dense_smoke;
         for (int c = 0; c < 3; ++c) {
-            position[c]         = static_cast<float>((camera.eye[c] - static_cast<double>(minimum[c])) / static_cast<double>(voxel_size) - static_cast<double>(size[c]) * .5 / upscale);
-            viewpos[c]          = position[c] + size[c] * .5f / upscale;
+            position[c]         = static_cast<float>((camera.eye[c] - static_cast<double>(minimum[c])) / static_cast<double>(voxel_size) - static_cast<double>(size[c]) * .5 / grid_upscale);
+            viewpos[c]          = position[c] + size[c] * .5f / grid_upscale;
             forward[c]          = camera.forward[c] + ox * camera.right[c] + oy * camera.up[c];
             right[c]            = sx * camera.right[c];
             up[c]               = sy * camera.up[c];
@@ -669,16 +695,16 @@ namespace render {
         if constexpr (requires { p.simulation_mode; }) p.simulation_mode = appearance.colored_smoke ? 1 : 0;
         if constexpr (requires { p.lighting_quality_multiplier; }) p.lighting_quality_multiplier = appearance.half_resolution_lighting ? 2 : 1;
         if constexpr (requires { p.quality_multiplier; }) p.quality_multiplier = appearance.half_resolution_lighting ? 2 : 1;
-        if constexpr (requires { p.upscale; }) p.upscale = upscale;
-        if constexpr (requires { p.inverse_upscale; }) p.inverse_upscale = 1.f / upscale;
+        if constexpr (requires { p.upscale; }) p.upscale = grid_upscale;
+        if constexpr (requires { p.inverse_upscale; }) p.inverse_upscale = 1.f / grid_upscale;
         if constexpr (requires { p.volume_size; }) p.volume_size = size;
-        if constexpr (requires { p.frame_oddness; }) p.frame_oddness = scene.frame & 1;
+        if constexpr (requires { p.frame_oddness; }) p.frame_oddness = frame_number & 1;
         if constexpr (requires { p.checkerboard_rendering; }) p.checkerboard_rendering = appearance.checkerboard;
         if constexpr (requires { p.enable_fxaa; }) p.enable_fxaa = appearance.fxaa;
         if constexpr (requires { p.enable_fxaa_export; }) p.enable_fxaa_export = appearance.fxaa;
         if constexpr (requires { p.camera_pixel_offset; }) p.camera_pixel_offset = std::array<float, 2>{.5f, .5f};
         if constexpr (requires { p.image_size; }) p.image_size = image_size;
-        if constexpr (requires { p.scaling; }) p.scaling = 1.f / upscale;
+        if constexpr (requires { p.scaling; }) p.scaling = 1.f / grid_upscale;
         if constexpr (requires { p.orthographic_width; }) p.orthographic_width = appearance.orthographic_width;
         if constexpr (requires { p.use_orthographic; }) p.use_orthographic = appearance.orthographic;
 

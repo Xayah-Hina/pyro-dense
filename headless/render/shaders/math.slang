@@ -98,3 +98,31 @@ float4 sample_tricubic(Texture3D<float4> tex, SamplerState _tex_sampler, float3 
     tex001                    = lerp(tex101, tex001, g0.x.xxxx);
     return lerp(tex001, tex000, g0.z.xxxx);
 }
+public uint2 texture_dimensions(Texture2D<float4> image) {
+    uint2 size;
+    image.GetDimensions(size.x, size.y);
+    return size;
+}
+public uint2 storage_dimensions(RWTexture2D<float4> image) {
+    uint2 size;
+    image.GetDimensions(size.x, size.y);
+    return size;
+}
+public uint3 texture_dimensions(Texture3D<float4> image) {
+    uint3 size;
+    image.GetDimensions(size.x, size.y, size.z);
+    return size;
+}
+public uint3 storage_dimensions(RWTexture3D<float4> image) {
+    uint3 size;
+    image.GetDimensions(size.x, size.y, size.z);
+    return size;
+}
+public float fxaa_luma_better(float4 rgba) { return dot_native(rgba.xyz, float3(0.298999995f, 0.587000012f, 0.114f)) * 2.96321082f; }
+public float3 soft_max_vec3_10(float3 a, float3 b) { return log(exp(a * 10.0f) + exp(b * 10.0f)) * 0.100000001f; }
+public float linearstep(float low, float high, float value) { return clamp((value - low) / (high - low), 0.0f, 1.0f); }
+public float smin(inout float a, inout float b, float k) {
+    a = pow(a, k);
+    b = pow(b, k);
+    return pow((a * b) / (a + b), 1.0f / k);
+}

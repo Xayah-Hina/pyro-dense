@@ -3,12 +3,35 @@
  * Last Update: 2026-11-27
  */
 
+#include "simulation.hpp"
 #include "graph/graph.hpp"
 #include "physics_bindings.hpp"
 #include <algorithm>
 #include <cmath>
 
 namespace node {
+    constexpr std::array<std::string_view, 8> projection_parameters{"pressure.projection_iterations", "pressure.multigrid_cycles", "pressure.solve_iterations", "pressure.sor_iterations", "pressure.correction_iterations", "pressure.smooth_weight", "pressure.solve_weight", "pressure.sor_weight"};
+    std::span<const ProjectionPreset> ProjectionPreset::all() {
+        static constexpr ProjectionPreset presets[]{
+            {"Fast", {1, 1, 24, 4, 2, 120, 170, 180}},
+            {"Balanced", {1, 2, 28, 8, 3, 120, 170, 180}},
+            {"Accurate", {1, 3, 32, 16, 4, 120, 170, 180}},
+            {"Extreme", {1, 4, 36, 32, 4, 120, 170, 180}},
+        };
+        return presets;
+    }
+    bool ProjectionPreset::matches(const Node& item) const {
+        for (std::size_t i = 0; i < values.size(); ++i)
+            if (Parameter::components(item.parameter(projection_parameters[i]).value)[0] != values[i]) return false;
+        return true;
+    }
+    void ProjectionPreset::apply(Node& item) const {
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            auto& value = item.parameter(projection_parameters[i]).value;
+            value       = Parameter::from_components(value, {values[i], 0, 0, 0});
+        }
+    }
+
     constexpr std::pair<std::string_view, Value> default_output_parameters[]{
         {"volume_post_process", 0},
         {"motionblur_intensity", 75.0},
@@ -233,7 +256,7 @@ namespace node {
         // ============================================================================
         // Parameter Defaults
         // ============================================================================
-        static void populate(Kind kind, ParameterSet& set) {
+        static void populate(Kind kind, NodeDefaults& set) {
             if (kind == Kind::simulation) {
                 pyro::Config config{.5f};
                 const std::pair<std::string_view, Value> parameters[]{
@@ -279,6 +302,8 @@ namespace node {
                 });
             } else {
                 set.append(default_output_parameters);
+                for (int slot = 0; slot < 4; ++slot)
+                    for (auto name : {"per_octave", "source", "mask"}) set.add_curve("modulations." + std::to_string(slot) + "." + name, 0, 1);
                 for (std::string_view channel : {"smoke", "temperature", "fuel", "flames", "colored_smoke"}) {
                     set.add(std::string(channel) + "_mb_style", 0);
                     set.add("sharpen_" + std::string(channel) + "_intensity", 100.0);
@@ -306,6 +331,26 @@ namespace node {
                     set.add(prefix + "constant_amplitude", 1.0);
                 }
             }
+        }
+
+        static void derive(const Node& item, std::span<Value> values) {
+            auto read = [&](std::string_view key) -> Value& { return values[item.parameter_index(key)]; };
+            if (std::get<bool>(read("adv_mode"))) return;
+            double smoke                                   = std::get<double>(read("master_smoke")) * .01;
+            double flame                                   = std::get<double>(read("master_flame")) * .01;
+            double expansion                               = std::get<double>(read("master_expansion")) * .01;
+            read("source.fuel_oif")                        = flame * 100.0;
+            read("source.combustion_ignition_temperature") = 2600.0;
+            read("source.combustion_temperature_gain")     = 12000.0 * flame;
+            read("source.combustion_flames_gain")          = 100.0;
+            read("source.combustion_fuel_loss")            = (60.0 - flame * 20.0) - flame * 20.0;
+            read("source.combustion_gas_release")          = expansion * 300.0;
+            read("source.extinction_smoke_temperature")    = 2160.0;
+            read("source.extinction_flames_loss")          = 100.0;
+            read("source.extinction_smoke_gain")           = smoke * 100.0;
+            read("source.combustion_prog_combustion")      = 50.0;
+            read("source.combustion_prog_extinction")      = 50.0;
+            read("source.flames_oxygen_weight")            = 100.0;
         }
 
         // ============================================================================
@@ -439,7 +484,7 @@ namespace node {
         // Node Definitions
         // ============================================================================
         static constexpr Definition nodes[]{
-            {Kind::simulation, "Simulation", "Simulation", simulation_outputs, simulation_inputs, simulation_fields, Change::simulation, populate, layout},
+            {Kind::simulation, "Simulation", "Simulation", simulation_outputs, simulation_inputs, simulation_fields, Change::simulation, populate, layout, {}, derive},
             {Kind::output, "Volume Processing", "Volume", output_outputs, output_inputs, output_fields, Change::volume, populate, layout, curve},
         };
     };

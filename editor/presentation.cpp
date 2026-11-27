@@ -24,11 +24,15 @@ namespace editor {
         resize(width, height);
     }
     Presentation::~Presentation() { wait(); }
-    void Presentation::wait() {
-        for (auto& frame : frames) {
-            if (frame.in_flight) static_cast<void>(renderer.device.waitForFences(*frame.fence, true, std::numeric_limits<std::uint64_t>::max()));
+    void Presentation::wait_for_frame(unsigned int index) {
+        auto& frame = frames[index];
+        if (frame.in_flight) {
+            static_cast<void>(renderer.device.waitForFences(*frame.fence, true, std::numeric_limits<std::uint64_t>::max()));
             frame.in_flight = false;
         }
+    }
+    void Presentation::wait() {
+        for (unsigned int i = 0; i < frames.size(); ++i) wait_for_frame(i);
         for (auto& image : images) {
             if (image.pending) static_cast<void>(renderer.device.waitForFences(*image.done, true, std::numeric_limits<std::uint64_t>::max()));
             image.pending = false;
@@ -52,9 +56,10 @@ namespace editor {
         }
         resize_requested = false;
     }
-    void Presentation::present(unsigned int frame_index) {
-        auto& frame = frames[frame_index];
-        if (frame.in_flight) static_cast<void>(renderer.device.waitForFences(*frame.fence, true, std::numeric_limits<std::uint64_t>::max()));
+    void Presentation::present(std::optional<unsigned int> frame_index) {
+        auto index = frame_index.value_or(0);
+        wait_for_frame(index);
+        auto& frame = frames[index];
         std::uint32_t image_index;
         try {
             auto acquired = swapchain.acquireNextImage(std::numeric_limits<std::uint64_t>::max(), *frame.acquired, nullptr);
@@ -74,8 +79,10 @@ namespace editor {
         command.begin({.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit});
         vk::ImageMemoryBarrier2 writable{.dstStageMask = vk::PipelineStageFlagBits2::eAllTransfer, .dstAccessMask = vk::AccessFlagBits2::eTransferWrite, .oldLayout = vk::ImageLayout::eUndefined, .newLayout = vk::ImageLayout::eTransferDstOptimal, .srcQueueFamilyIndex = vk::QueueFamilyIgnored, .dstQueueFamilyIndex = vk::QueueFamilyIgnored, .image = target.image, .subresourceRange = {.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1}};
         command.pipelineBarrier2({.imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &writable});
-        vk::ImageCopy region{.srcSubresource = {.aspectMask = vk::ImageAspectFlagBits::eColor, .layerCount = 1}, .dstSubresource = {.aspectMask = vk::ImageAspectFlagBits::eColor, .layerCount = 1}, .extent = {renderer.extent.width, renderer.extent.height, 1}};
-        command.copyImage(*renderer.frames[frame_index].color.image, vk::ImageLayout::eTransferSrcOptimal, target.image, vk::ImageLayout::eTransferDstOptimal, region);
+        if (frame_index) {
+            vk::ImageCopy region{.srcSubresource = {.aspectMask = vk::ImageAspectFlagBits::eColor, .layerCount = 1}, .dstSubresource = {.aspectMask = vk::ImageAspectFlagBits::eColor, .layerCount = 1}, .extent = {renderer.extent.width, renderer.extent.height, 1}};
+            command.copyImage(*renderer.frames[*frame_index].color.image, vk::ImageLayout::eTransferSrcOptimal, target.image, vk::ImageLayout::eTransferDstOptimal, region);
+        } else command.clearColorImage(target.image, vk::ImageLayout::eTransferDstOptimal, vk::ClearColorValue{}, writable.subresourceRange);
         vk::ImageMemoryBarrier2 overlay{.srcStageMask = vk::PipelineStageFlagBits2::eAllTransfer, .srcAccessMask = vk::AccessFlagBits2::eTransferWrite, .dstStageMask = vk::PipelineStageFlagBits2::eColorAttachmentOutput, .dstAccessMask = vk::AccessFlagBits2::eColorAttachmentRead | vk::AccessFlagBits2::eColorAttachmentWrite, .oldLayout = vk::ImageLayout::eTransferDstOptimal, .newLayout = vk::ImageLayout::eColorAttachmentOptimal, .srcQueueFamilyIndex = vk::QueueFamilyIgnored, .dstQueueFamilyIndex = vk::QueueFamilyIgnored, .image = target.image, .subresourceRange = {.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1}};
         command.pipelineBarrier2({.imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &overlay});
         vk::RenderingAttachmentInfo attachment{.imageView = *target.view, .imageLayout = vk::ImageLayout::eColorAttachmentOptimal, .loadOp = vk::AttachmentLoadOp::eLoad, .storeOp = vk::AttachmentStoreOp::eStore};

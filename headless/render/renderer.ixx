@@ -4,9 +4,9 @@
  */
 
 module;
-#include "runtime/domain.hpp"
+#include "playback/domain.hpp"
 #include "scene.hpp"
-#include "shared_volume.cuh"
+#include "shared_volume.hpp"
 export module render.renderer;
 import std;
 import vulkan;
@@ -14,6 +14,7 @@ export import render.targets;
 
 export namespace render {
     struct Renderer {
+        Appearance appearance;
         vk::raii::Context context;
         vk::raii::Instance instance{nullptr};
         vk::raii::PhysicalDevice physical{nullptr};
@@ -25,7 +26,6 @@ export namespace render {
         vk::raii::Sampler border_sampler{nullptr};
         vk::raii::Semaphore ready{nullptr};
         vk::raii::Semaphore consumed{nullptr};
-        std::array<ComputePass, static_cast<std::size_t>(Stage::count)> passes;
         Texture hdr;
         Texture background;
         std::array<Texture, 2> post;
@@ -61,18 +61,34 @@ export namespace render {
         float timestamp_period{};
         std::uint64_t timestamp_mask{};
         std::array<std::uint64_t, 2> last_use{};
-        Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const headless::Domain& scene, bool particle_input, bool presentation = false);
+        Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const headless::Domain& scene, Appearance appearance, bool presentation = false);
         Renderer(const Renderer&)            = delete;
         Renderer& operator=(const Renderer&) = delete;
-        void set_domain(const headless::Domain& scene, bool particle_input);
+        void set_domain(const headless::Domain& scene);
         SharedVolume export_volume() const;
         void collect();
         void wait();
         void resize(unsigned int width, unsigned int height);
-        void dispatch(Frame& frame, Stage stage, std::initializer_list<ImageBinding> images, std::span<const std::byte> parameters, vk::Extent3D groups);
-        unsigned int draw_frame(headless::Runtime& runtime, Interop& interop, const std::array<float, 4>& viewport, float& distance);
+        unsigned int next_frame_index() const { return static_cast<unsigned int>(render_serial % frames.size()); }
+        unsigned int draw_frame(const FrameView& scene, const headless::Domain& domain, unsigned int volume_slot, std::uint64_t publication, const std::array<float, 4>& viewport, float& distance);
 
     private:
+        enum struct Stage { mip_reduce, mip_mix, occupancy, lighting, scatter_x, scatter_y, scatter_z, scatter_merge, volume_depth, shape_depth, sky, ground, shapes, volume, tonemap, fxaa, color, bloom_downsample, bloom_horizontal, bloom_vertical, volume_colored, volume_unlit, volume_unlit_colored, shape_inject, shadow_x, shadow_y, shadow_z, count };
+        struct ComputePass {
+            std::vector<vk::DescriptorSetLayoutBinding> bindings;
+            vk::raii::DescriptorSetLayout descriptors{nullptr};
+            vk::raii::PipelineLayout layout{nullptr};
+            vk::raii::Pipeline pipeline{nullptr};
+            ComputePass() = default;
+            ComputePass(const vk::raii::Device& device, const std::filesystem::path& source, std::initializer_list<vk::DescriptorSetLayoutBinding> bindings);
+        };
+        struct ImageBinding {
+            unsigned int binding;
+            const Texture* texture;
+            bool border{};
+        };
+        std::array<ComputePass, static_cast<std::size_t>(Stage::count)> passes;
+
         struct Camera {
             std::array<double, 4> eye;
             std::array<float, 4> forward;
@@ -81,6 +97,8 @@ export namespace render {
             Camera(const Appearance& pose, const headless::Domain& domain, const std::array<float, 4>& viewport, float& distance);
         };
 
-        static void prepare_parameters(auto& p, const FrameView& scene, const ShadingSettings& material, const Camera& camera, const std::array<float, 3>& minimum, vk::Extent3D dimensions, vk::Extent2D resolution, float voxel_size, float upscale = 1.f);
+        static vk::raii::ShaderModule load_shader(const vk::raii::Device& device, const std::filesystem::path& source);
+        void dispatch(Frame& frame, Stage stage, std::initializer_list<ImageBinding> images, std::span<const std::byte> parameters, vk::Extent3D groups);
+        void prepare_parameters(auto& p, const Camera& camera, int frame_number, vk::Extent3D dimensions, float grid_upscale = 1.f) const;
     };
 }

@@ -67,7 +67,7 @@ if (WIN32)
                 shadow-x shadow-y shadow-z
                 volume_colored volume_unlit volume_unlit_colored
                 shape_inject mip_reduce mip_mix occupancy lighting
-                scatter_x scatter_y scatter_z scatter_merge
+                scatter-x scatter-y scatter-z scatter_merge
                 volume_depth shape_depth sky ground shapes volume tonemap fxaa color
                 bloom-downsample bloom-horizontal bloom-vertical
                 composite-vertex composite-fragment
@@ -82,9 +82,9 @@ if (WIN32)
             elseif (shader MATCHES "^bloom-(.+)$")
                 set(source bloom)
                 set(entry "${CMAKE_MATCH_1}")
-            elseif (shader MATCHES "^shadow-(.+)$")
-                set(source shadow)
-                set(entry "${CMAKE_MATCH_1}_main")
+            elseif (shader MATCHES "^(shadow|scatter)-([xyz])$")
+                set(source "${CMAKE_MATCH_1}")
+                set(entry "${CMAKE_MATCH_2}_main")
             endif ()
             set(shader_output "${CMAKE_CURRENT_BINARY_DIR}/headless/render/shaders/${shader}.spv")
             add_custom_command(OUTPUT "${shader_output}"
@@ -106,7 +106,7 @@ if (WIN32)
         # Build the Headless Library
         # ============================================================================
         set(CMAKE_CXX_SCAN_FOR_MODULES ON)
-        set_source_files_properties(headless/runtime/volume_process.cu PROPERTIES COMPILE_OPTIONS --use_fast_math)
+        set_source_files_properties(headless/volume_process.cu PROPERTIES COMPILE_OPTIONS --use_fast_math)
         configure_file("${CUDAToolkit_BIN_DIR}/x64/cudart64_${CUDAToolkit_VERSION_MAJOR}.dll" "${PROJECT_BINARY_DIR}" COPYONLY)
         add_library(pyro_headless_core STATIC
                 headless/graph/curve.cpp
@@ -124,17 +124,17 @@ if (WIN32)
                 headless/graph/math.cpp
                 headless/graph/modulation.cpp
                 headless/graph/scene_file.cpp
-                headless/runtime/burst.cu
-                headless/runtime/domain.cpp
-                headless/runtime/particle_sources.cu
-                headless/runtime/runtime.cu
-                headless/runtime/scene_inputs.cu
-                headless/runtime/shape_inputs.cu
-                headless/runtime/shape_particles.cu
-                headless/runtime/volume_process.cu
+                headless/playback/burst.cu
+                headless/playback/domain.cpp
+                headless/playback/particle_sources.cu
+                headless/playback/playback.cu
+                headless/playback/shape_inputs.cu
+                headless/playback/shape_particles.cu
+                headless/volume_process.cu
                 headless/render/image_output.cpp
                 headless/render/interop.cu
                 headless/render/renderer.cpp
+                headless/render/shared_volume.cpp
                 headless/render/targets.cpp
                 headless/session.cpp
                 ${render_shaders}

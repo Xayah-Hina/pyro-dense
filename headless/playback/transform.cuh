@@ -3,19 +3,19 @@
  * Last Update: 2026-11-27
  */
 
-#ifndef PYRO_HEADLESS_RUNTIME_TRANSFORM_CUH
-#define PYRO_HEADLESS_RUNTIME_TRANSFORM_CUH
+#ifndef PYRO_HEADLESS_PLAYBACK_TRANSFORM_CUH
+#define PYRO_HEADLESS_PLAYBACK_TRANSFORM_CUH
 #include "graph/evaluation.hpp"
 #include <array>
 #include <cmath>
 #include <cuda_runtime.h>
 #include <numbers>
-namespace node {
+namespace headless {
     struct Pose {
         float3 position{};
         float4 rotation{0.f, 0.f, 0.f, 1.f};
 
-        static Pose from_transform(const Transform& transform) {
+        static Pose from_transform(const node::Transform& transform) {
             const auto& p = transform.position;
             return {make_float3(static_cast<float>(p[0]), static_cast<float>(p[1]), static_cast<float>(p[2])), rotation_from_degrees(transform.rotation)};
         }

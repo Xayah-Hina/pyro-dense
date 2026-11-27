@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 module;
@@ -201,6 +201,12 @@ namespace editor {
             ImGui::End();
         }
         ImGui::PopStyleVar(2);
+        if (!document_error.empty()) {
+            bool visible = true;
+            if (ImGui::Begin("Scene File Error", &visible, ImGuiWindowFlags_AlwaysAutoResize)) ImGui::TextUnformatted(document_error.c_str());
+            ImGui::End();
+            if (!visible) document_error.clear();
+        }
         nodes.draw(project, layout.nodes, dpi, title, error);
         inspector.draw(project, nodes, evaluated, layout.details, dpi, title, timeline_time);
         auto* canvas     = ImGui::GetBackgroundDrawList();

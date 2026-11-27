@@ -5,6 +5,7 @@
 
 #include "graph/graph.hpp"
 #include "render/scene.hpp"
+#include <algorithm>
 
 namespace node {
     // ============================================================================
@@ -179,134 +180,134 @@ namespace node {
         // ============================================================================
         // Parameter Defaults
         // ============================================================================
-        static void populate(Kind kind, ParameterSet& set) {
+        static void populate(Kind kind, NodeDefaults& set) {
             switch (kind) {
             case Kind::shading:
                 set.append(default_shading_parameters);
                 {
                     const render::ShadingSettings defaults{};
-                    set.defaults.push_back({"adv_parameters.shadowing_intensity", defaults.advanced_shadowing_intensity, {}, false, {0, 500}, 1});
-                    set.defaults.push_back({"adv_parameters.shapes_shadowing_intensity", defaults.advanced_shapes_shadowing_intensity, {}, false, {0, 500}, 1});
-                    set.defaults.push_back({"adv_parameters.shadowing_scattering", defaults.advanced_shadowing_scattering, {}, false, {0, 2.5}, 1});
-                    set.defaults.push_back({"adv_parameters.max_shadow_density", defaults.advanced_max_shadow_density, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"adv_parameters.extinction_color", defaults.advanced_extinction_color, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"adv_parameters.mopf_attenuation", defaults.advanced_mopf_attenuation, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"adv_parameters.mopf_contribution", defaults.advanced_mopf_contribution, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"adv_parameters.mopf_phase_attenuation", defaults.advanced_mopf_phase_attenuation, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"adv_parameters.mopf_octaves", defaults.advanced_mopf_octaves, {}, false, {1, 50}, 1});
-                    set.defaults.push_back({"adv_parameters.mopf_phase_excentricity", defaults.advanced_mopf_phase_excentricity, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"adv_parameters.scattering_intensity", defaults.advanced_scattering_intensity, {}, false, {0, 400}, 1});
-                    set.defaults.push_back({"adv_parameters.scattering_intensity_shapes", defaults.advanced_scattering_intensity_shapes, {}, false, {0, 400}, 1});
-                    set.defaults.push_back({"adv_parameters.scattering_intensity_ground", defaults.advanced_scattering_intensity_ground, {}, false, {0, 400}, 1});
-                    set.defaults.push_back({"adv_parameters.scattering_attenuation", defaults.advanced_scattering_attenuation, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"adv_parameters.scattering_tinting", defaults.advanced_scattering_tinting, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"adv_parameters.powder_intensity", defaults.advanced_powder_intensity, {}, false, {0, 500}, 1});
-                    set.defaults.push_back({"adv_parameters.ao_active", defaults.advanced_ao_active, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"adv_parameters.ao_intensity", defaults.advanced_ao_intensity, {}, false, {0, 150}, 1});
-                    set.defaults.push_back({"adv_parameters.ao_intensity_dl", defaults.advanced_ao_intensity_dl, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"adv_parameters.ao_intensity_em", defaults.advanced_ao_intensity_em, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"adv_parameters.ao_max_attenuation_em", defaults.advanced_ao_max_attenuation_em, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"adv_parameters.ao_max_attenuation_dl", defaults.advanced_ao_max_attenuation_dl, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"adv_parameters.ao_radius", defaults.advanced_ao_radius, {}, false, {0.5, 3}, 1});
-                    set.defaults.push_back({"adv_parameters.ao_extinction", defaults.advanced_ao_extinction, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"adv_mode", true, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"direct_scattering_contribution", defaults.direct_scattering_contribution, {}, false, {0, 200}, 1});
-                    set.defaults.push_back({"flames_scattering_contribution_intensity", defaults.flames_scattering_contribution_intensity, {}, false, {0, 1000}, 1});
-                    set.defaults.push_back({"scattering_radius", defaults.scattering_radius, {}, false, {1, 20}, 1});
-                    set.defaults.push_back({"particles_scattering_contribution", defaults.particles_scattering_contribution, {}, false, {0, 1000}, 1});
-                    set.defaults.push_back({"scattering_occlusion", defaults.scattering_occlusion, {}, false, {0, 10}, 1});
-                    set.defaults.push_back({"master_extinction_color", std::array<double, 3>{0.5354760502169074, 0.535451335937667, 0.5354225026118857}, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"master_shadowing_intensity", 81.66666666666684, {}, false, {0, 500}, 1});
-                    set.defaults.push_back({"master_shadowing_sharpness", 100.0, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"master_smoke_thickness", 100.0, {}, false, {0, 100}, 4});
-                    set.defaults.push_back({"master_lighting_anisotropy", 50.0, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"master_ao", 0.0, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"raymarch_sharpening", defaults.raymarch_sharpening, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"raymarch_sharpening_intensityS", defaults.raymarch_sharpening_intensity_s, {}, false, {0, 500}, 1});
-                    set.defaults.push_back({"raymarch_sharpening_intensityF", defaults.raymarch_sharpening_intensity_f, {}, false, {0, 500}, 1});
-                    set.defaults.push_back({"raymarch_sharpening_intensityT", defaults.raymarch_sharpening_intensity_t, {}, false, {0, 500}, 1});
-                    set.defaults.push_back({"masking_active", defaults.masking_active, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"masking_reference", defaults.masking_reference, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"masking_width", defaults.masking_width, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"masking_low_freq", defaults.masking_low_freq, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"masking_med_freq", defaults.masking_med_freq, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"masking_hi_freq", defaults.masking_hi_freq, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"masking_ramp", defaults.masking_ramp, {}, false, {0.01, 1}, 1});
-                    set.defaults.push_back({"masking_intensity", defaults.masking_intensity, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"flames_coloring_source", defaults.flames_coloring_source, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"flames_remap_range", defaults.flames_remap_range, {}, false, {0, 10000}, 1});
-                    set.defaults.push_back({"flames_remap_ramp", defaults.flames_remap_ramp, {}, false, {0.01, 15}, 1});
-                    set.defaults.push_back({"flames_remap_clamp", defaults.flames_remap_clamp, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"flames_masking_by_flames", defaults.flames_masking_by_flames, {}, false, {0, 5000}, 1});
-                    set.defaults.push_back({"flames_masking_by_density", defaults.flames_masking_by_density, {}, false, {0, 5000}, 1});
-                    set.defaults.push_back({"flames_Ramp_color", defaults.flames_ramp_color, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"flames_R_ramp", defaults.flames_r_ramp, {}, false, {0.01, 15}, 4});
-                    set.defaults.push_back({"flames_G_ramp", defaults.flames_g_ramp, {}, false, {0.01, 15}, 4});
-                    set.defaults.push_back({"flames_B_ramp", defaults.flames_b_ramp, {}, false, {0.01, 15}, 4});
-                    set.defaults.push_back({"flames_translucency_active", defaults.flames_translucency_active, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"flames_translucency_level", defaults.flames_translucency_level, {}, false, {0, 10000}, 1});
-                    set.defaults.push_back({"flames_translucency_width", defaults.flames_translucency_width, {}, false, {0, 2000}, 1});
-                    set.defaults.push_back({"blackbody_scale", defaults.blackbody_scale, {}, false, {20, 500}, 1});
-                    set.defaults.push_back({"flames_scattering_contribution", defaults.flames_scattering_contribution, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"flames_alpha", defaults.flames_alpha, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"color_single_smoke", defaults.color_single_smoke, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"color_dense_smoke", defaults.color_dense_smoke, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"color_thin_smoke", defaults.color_thin_smoke, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"smoke_R_ramp", defaults.smoke_r_ramp, {}, false, {0.01, 15}, 4});
-                    set.defaults.push_back({"smoke_G_ramp", defaults.smoke_g_ramp, {}, false, {0.01, 15}, 4});
-                    set.defaults.push_back({"smoke_B_ramp", defaults.smoke_b_ramp, {}, false, {0.01, 15}, 4});
-                    set.defaults.push_back({"smoke_coloring_source", defaults.smoke_coloring_source, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"smoke_remap_range", defaults.smoke_remap_range, {}, false, {0, 2}, 1});
-                    set.defaults.push_back({"smoke_remap_range_temp", defaults.smoke_remap_range_temp, {}, false, {0, 10000}, 1});
-                    set.defaults.push_back({"smoke_remap_ramp", defaults.smoke_remap_ramp, {}, false, {0.01, 15}, 1});
-                    set.defaults.push_back({"smoke_remap_by_temp", defaults.smoke_remap_by_temp, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"color_fuel", defaults.color_fuel, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"adv_parameters.shadowing_intensity", defaults.advanced_shadowing_intensity, {}, false, {0, 500}, 1});
+                    set.parameters.push_back({"adv_parameters.shapes_shadowing_intensity", defaults.advanced_shapes_shadowing_intensity, {}, false, {0, 500}, 1});
+                    set.parameters.push_back({"adv_parameters.shadowing_scattering", defaults.advanced_shadowing_scattering, {}, false, {0, 2.5}, 1});
+                    set.parameters.push_back({"adv_parameters.max_shadow_density", defaults.advanced_max_shadow_density, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"adv_parameters.extinction_color", defaults.advanced_extinction_color, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"adv_parameters.mopf_attenuation", defaults.advanced_mopf_attenuation, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"adv_parameters.mopf_contribution", defaults.advanced_mopf_contribution, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"adv_parameters.mopf_phase_attenuation", defaults.advanced_mopf_phase_attenuation, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"adv_parameters.mopf_octaves", defaults.advanced_mopf_octaves, {}, false, {1, 50}, 1});
+                    set.parameters.push_back({"adv_parameters.mopf_phase_excentricity", defaults.advanced_mopf_phase_excentricity, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"adv_parameters.scattering_intensity", defaults.advanced_scattering_intensity, {}, false, {0, 400}, 1});
+                    set.parameters.push_back({"adv_parameters.scattering_intensity_shapes", defaults.advanced_scattering_intensity_shapes, {}, false, {0, 400}, 1});
+                    set.parameters.push_back({"adv_parameters.scattering_intensity_ground", defaults.advanced_scattering_intensity_ground, {}, false, {0, 400}, 1});
+                    set.parameters.push_back({"adv_parameters.scattering_attenuation", defaults.advanced_scattering_attenuation, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"adv_parameters.scattering_tinting", defaults.advanced_scattering_tinting, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"adv_parameters.powder_intensity", defaults.advanced_powder_intensity, {}, false, {0, 500}, 1});
+                    set.parameters.push_back({"adv_parameters.ao_active", defaults.advanced_ao_active, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"adv_parameters.ao_intensity", defaults.advanced_ao_intensity, {}, false, {0, 150}, 1});
+                    set.parameters.push_back({"adv_parameters.ao_intensity_dl", defaults.advanced_ao_intensity_dl, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"adv_parameters.ao_intensity_em", defaults.advanced_ao_intensity_em, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"adv_parameters.ao_max_attenuation_em", defaults.advanced_ao_max_attenuation_em, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"adv_parameters.ao_max_attenuation_dl", defaults.advanced_ao_max_attenuation_dl, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"adv_parameters.ao_radius", defaults.advanced_ao_radius, {}, false, {0.5, 3}, 1});
+                    set.parameters.push_back({"adv_parameters.ao_extinction", defaults.advanced_ao_extinction, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"adv_mode", true, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"direct_scattering_contribution", defaults.direct_scattering_contribution, {}, false, {0, 200}, 1});
+                    set.parameters.push_back({"flames_scattering_contribution_intensity", defaults.flames_scattering_contribution_intensity, {}, false, {0, 1000}, 1});
+                    set.parameters.push_back({"scattering_radius", defaults.scattering_radius, {}, false, {1, 20}, 1});
+                    set.parameters.push_back({"particles_scattering_contribution", defaults.particles_scattering_contribution, {}, false, {0, 1000}, 1});
+                    set.parameters.push_back({"scattering_occlusion", defaults.scattering_occlusion, {}, false, {0, 10}, 1});
+                    set.parameters.push_back({"master_extinction_color", std::array<double, 3>{0.5354760502169074, 0.535451335937667, 0.5354225026118857}, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"master_shadowing_intensity", 81.66666666666684, {}, false, {0, 500}, 1});
+                    set.parameters.push_back({"master_shadowing_sharpness", 100.0, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"master_smoke_thickness", 100.0, {}, false, {0, 100}, 4});
+                    set.parameters.push_back({"master_lighting_anisotropy", 50.0, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"master_ao", 0.0, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"raymarch_sharpening", defaults.raymarch_sharpening, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"raymarch_sharpening_intensityS", defaults.raymarch_sharpening_intensity_s, {}, false, {0, 500}, 1});
+                    set.parameters.push_back({"raymarch_sharpening_intensityF", defaults.raymarch_sharpening_intensity_f, {}, false, {0, 500}, 1});
+                    set.parameters.push_back({"raymarch_sharpening_intensityT", defaults.raymarch_sharpening_intensity_t, {}, false, {0, 500}, 1});
+                    set.parameters.push_back({"masking_active", defaults.masking_active, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"masking_reference", defaults.masking_reference, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"masking_width", defaults.masking_width, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"masking_low_freq", defaults.masking_low_freq, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"masking_med_freq", defaults.masking_med_freq, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"masking_hi_freq", defaults.masking_hi_freq, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"masking_ramp", defaults.masking_ramp, {}, false, {0.01, 1}, 1});
+                    set.parameters.push_back({"masking_intensity", defaults.masking_intensity, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"flames_coloring_source", defaults.flames_coloring_source, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"flames_remap_range", defaults.flames_remap_range, {}, false, {0, 10000}, 1});
+                    set.parameters.push_back({"flames_remap_ramp", defaults.flames_remap_ramp, {}, false, {0.01, 15}, 1});
+                    set.parameters.push_back({"flames_remap_clamp", defaults.flames_remap_clamp, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"flames_masking_by_flames", defaults.flames_masking_by_flames, {}, false, {0, 5000}, 1});
+                    set.parameters.push_back({"flames_masking_by_density", defaults.flames_masking_by_density, {}, false, {0, 5000}, 1});
+                    set.parameters.push_back({"flames_Ramp_color", defaults.flames_ramp_color, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"flames_R_ramp", defaults.flames_r_ramp, {}, false, {0.01, 15}, 4});
+                    set.parameters.push_back({"flames_G_ramp", defaults.flames_g_ramp, {}, false, {0.01, 15}, 4});
+                    set.parameters.push_back({"flames_B_ramp", defaults.flames_b_ramp, {}, false, {0.01, 15}, 4});
+                    set.parameters.push_back({"flames_translucency_active", defaults.flames_translucency_active, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"flames_translucency_level", defaults.flames_translucency_level, {}, false, {0, 10000}, 1});
+                    set.parameters.push_back({"flames_translucency_width", defaults.flames_translucency_width, {}, false, {0, 2000}, 1});
+                    set.parameters.push_back({"blackbody_scale", defaults.blackbody_scale, {}, false, {20, 500}, 1});
+                    set.parameters.push_back({"flames_scattering_contribution", defaults.flames_scattering_contribution, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"flames_alpha", defaults.flames_alpha, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"color_single_smoke", defaults.color_single_smoke, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"color_dense_smoke", defaults.color_dense_smoke, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"color_thin_smoke", defaults.color_thin_smoke, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"smoke_R_ramp", defaults.smoke_r_ramp, {}, false, {0.01, 15}, 4});
+                    set.parameters.push_back({"smoke_G_ramp", defaults.smoke_g_ramp, {}, false, {0.01, 15}, 4});
+                    set.parameters.push_back({"smoke_B_ramp", defaults.smoke_b_ramp, {}, false, {0.01, 15}, 4});
+                    set.parameters.push_back({"smoke_coloring_source", defaults.smoke_coloring_source, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"smoke_remap_range", defaults.smoke_remap_range, {}, false, {0, 2}, 1});
+                    set.parameters.push_back({"smoke_remap_range_temp", defaults.smoke_remap_range_temp, {}, false, {0, 10000}, 1});
+                    set.parameters.push_back({"smoke_remap_ramp", defaults.smoke_remap_ramp, {}, false, {0.01, 15}, 1});
+                    set.parameters.push_back({"smoke_remap_by_temp", defaults.smoke_remap_by_temp, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"color_fuel", defaults.color_fuel, {}, false, {0, 1}, 1});
                     break;
                 }
             case Kind::skybox:
                 {
                     const render::SkySettings defaults{};
-                    set.defaults.push_back({"background_style", defaults.background_style, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"background_color", defaults.background_color, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"background_secondary_color", defaults.background_secondary_color, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"background_intensity", defaults.background_intensity, {}, false, {0, 500}, 1});
-                    set.defaults.push_back({"background_atm_MIE", defaults.background_atm_mie, {}, false, {0.01, 100}, 1});
-                    set.defaults.push_back({"background_atm_RAYLEIGH", defaults.background_atm_rayleigh, {}, false, {0.01, 100}, 1});
-                    set.defaults.push_back({"background_atm_color", defaults.background_atm_color, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"background_shade_min", defaults.background_shade_min, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"background_shade_max", defaults.background_shade_max, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"background_style", defaults.background_style, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"background_color", defaults.background_color, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"background_secondary_color", defaults.background_secondary_color, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"background_intensity", defaults.background_intensity, {}, false, {0, 500}, 1});
+                    set.parameters.push_back({"background_atm_MIE", defaults.background_atm_mie, {}, false, {0.01, 100}, 1});
+                    set.parameters.push_back({"background_atm_RAYLEIGH", defaults.background_atm_rayleigh, {}, false, {0.01, 100}, 1});
+                    set.parameters.push_back({"background_atm_color", defaults.background_atm_color, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"background_shade_min", defaults.background_shade_min, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"background_shade_max", defaults.background_shade_max, {}, false, {0, 100}, 1});
                     break;
                 }
             case Kind::ground:
                 {
                     const render::GroundSettings defaults{};
-                    set.defaults.push_back({"ground_style", defaults.ground_style, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"ground_distance", defaults.ground_distance, {}, false, {-50, 50}, 1});
-                    set.defaults.push_back({"ground_lit_radius", defaults.ground_lit_radius, {}, false, {0, 50000}, 4});
-                    set.defaults.push_back({"ground_shadow", defaults.ground_shadow, {}, false, {0, 250}, 1});
-                    set.defaults.push_back({"ground_scale", defaults.ground_scale, {}, false, {0.05, 2}, 1});
-                    set.defaults.push_back({"ground_primary", defaults.ground_primary, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"ground_secondary", defaults.ground_secondary, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"ground_style", defaults.ground_style, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"ground_distance", defaults.ground_distance, {}, false, {-50, 50}, 1});
+                    set.parameters.push_back({"ground_lit_radius", defaults.ground_lit_radius, {}, false, {0, 50000}, 4});
+                    set.parameters.push_back({"ground_shadow", defaults.ground_shadow, {}, false, {0, 250}, 1});
+                    set.parameters.push_back({"ground_scale", defaults.ground_scale, {}, false, {0.05, 2}, 1});
+                    set.parameters.push_back({"ground_primary", defaults.ground_primary, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"ground_secondary", defaults.ground_secondary, {}, false, {0, 1}, 1});
                     break;
                 }
             case Kind::scene:
                 {
                     const render::SceneSettings defaults{};
-                    set.defaults.push_back({"real_gamma", defaults.real_gamma, {}, false, {0.5, 4}, 1});
-                    set.defaults.push_back({"exposure", defaults.exposure, {}, false, {0.1, 5}, 1});
-                    set.defaults.push_back({"color_vibrance", defaults.color_vibrance, {}, false, {-1, 1}, 1});
-                    set.defaults.push_back({"hdr_tonemapping_mode", defaults.hdr_tonemapping_mode, {}, false, {0, 0}, 1});
-                    set.defaults.push_back({"contrast", defaults.contrast, {}, false, {-1, 1}, 1});
-                    set.defaults.push_back({"brightness", defaults.brightness, {}, false, {-1, 1}, 1});
-                    set.defaults.push_back({"saturation", defaults.saturation, {}, false, {-1, 1}, 1});
-                    set.defaults.push_back({"bloom_intensity", defaults.bloom_intensity, {}, false, {0, 5}, 1});
-                    set.defaults.push_back({"bloom_radius", defaults.bloom_radius, {}, false, {0.01, 1}, 1});
-                    set.defaults.push_back({"translucency_limit", defaults.translucency_limit, {}, false, {0, 1}, 1});
-                    set.defaults.push_back({"translucency_sharpen", defaults.translucency_sharpen, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"vignette_width", defaults.vignette_width, {}, false, {1, 400}, 1});
-                    set.defaults.push_back({"vignette_offset", defaults.vignette_offset, {}, false, {0, 1500}, 1});
-                    set.defaults.push_back({"vignette_roundness", defaults.vignette_roundness, {}, false, {0, 100}, 1});
-                    set.defaults.push_back({"vignette_intensity", defaults.vignette_intensity, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"real_gamma", defaults.real_gamma, {}, false, {0.5, 4}, 1});
+                    set.parameters.push_back({"exposure", defaults.exposure, {}, false, {0.1, 5}, 1});
+                    set.parameters.push_back({"color_vibrance", defaults.color_vibrance, {}, false, {-1, 1}, 1});
+                    set.parameters.push_back({"hdr_tonemapping_mode", defaults.hdr_tonemapping_mode, {}, false, {0, 0}, 1});
+                    set.parameters.push_back({"contrast", defaults.contrast, {}, false, {-1, 1}, 1});
+                    set.parameters.push_back({"brightness", defaults.brightness, {}, false, {-1, 1}, 1});
+                    set.parameters.push_back({"saturation", defaults.saturation, {}, false, {-1, 1}, 1});
+                    set.parameters.push_back({"bloom_intensity", defaults.bloom_intensity, {}, false, {0, 5}, 1});
+                    set.parameters.push_back({"bloom_radius", defaults.bloom_radius, {}, false, {0.01, 1}, 1});
+                    set.parameters.push_back({"translucency_limit", defaults.translucency_limit, {}, false, {0, 1}, 1});
+                    set.parameters.push_back({"translucency_sharpen", defaults.translucency_sharpen, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"vignette_width", defaults.vignette_width, {}, false, {1, 400}, 1});
+                    set.parameters.push_back({"vignette_offset", defaults.vignette_offset, {}, false, {0, 1500}, 1});
+                    set.parameters.push_back({"vignette_roundness", defaults.vignette_roundness, {}, false, {0, 100}, 1});
+                    set.parameters.push_back({"vignette_intensity", defaults.vignette_intensity, {}, false, {0, 100}, 1});
                     break;
                 }
             case Kind::light: set.append(default_light_parameters); break;
@@ -317,7 +318,7 @@ namespace node {
             case Kind::camera: set.append(default_camera_parameters); break;
             default: std::unreachable();
             }
-            for (auto& value : set.defaults) {
+            for (auto& value : set.parameters) {
                 if (kind == Kind::shading && value.key == "flames_coloring_source") value.choices = 3;
                 if (kind == Kind::shading && value.key == "smoke_coloring_source") value.choices = 3;
                 if (kind == Kind::skybox && value.key == "background_style") value.choices = 4;
@@ -326,6 +327,37 @@ namespace node {
                 if (kind == Kind::light && value.key == "light_dir_definition") value.choices = 2;
                 if (kind == Kind::light_spot && value.key == "light_dir_definition") value.choices = 2;
             }
+        }
+
+        static void derive(const Node& item, std::span<Value> values) {
+            auto read = [&](std::string_view key) -> Value& { return values[item.parameter_index(key)]; };
+            if (std::get<bool>(read("adv_mode"))) return;
+            double sharpness                                   = std::max(0.0, 1.0 - std::get<double>(read("master_shadowing_sharpness")) * .01);
+            double ao                                          = std::get<double>(read("master_ao")) * .01;
+            read("adv_parameters.shadowing_intensity")         = std::get<double>(read("master_shadowing_intensity"));
+            read("adv_parameters.shapes_shadowing_intensity")  = 100.0;
+            read("adv_parameters.shadowing_scattering")        = sharpness * 2.5;
+            read("adv_parameters.max_shadow_density")          = std::get<double>(read("master_smoke_thickness")) * .005 + .01;
+            read("adv_parameters.extinction_color")            = std::get<std::array<double, 3>>(read("master_extinction_color"));
+            read("adv_parameters.scattering_tinting")          = std::get<std::array<double, 3>>(read("master_extinction_color"));
+            read("adv_parameters.ao_extinction")               = std::get<std::array<double, 3>>(read("master_extinction_color"));
+            read("adv_parameters.mopf_attenuation")            = 95.0;
+            read("adv_parameters.mopf_contribution")           = 85.0;
+            read("adv_parameters.mopf_phase_attenuation")      = 10.0;
+            read("adv_parameters.mopf_octaves")                = 15.0;
+            read("adv_parameters.mopf_phase_excentricity")     = std::get<double>(read("master_lighting_anisotropy"));
+            read("adv_parameters.scattering_intensity")        = 150.0;
+            read("adv_parameters.scattering_intensity_shapes") = 100.0;
+            read("adv_parameters.scattering_intensity_ground") = 25.0;
+            read("adv_parameters.scattering_attenuation")      = 0.0;
+            read("adv_parameters.powder_intensity")            = 0.0;
+            read("adv_parameters.ao_active")                   = ao > 0;
+            read("adv_parameters.ao_intensity")                = ao * 100;
+            read("adv_parameters.ao_intensity_dl")             = 100.0;
+            read("adv_parameters.ao_intensity_em")             = 100.0;
+            read("adv_parameters.ao_max_attenuation_dl")       = 35 + 60 * ao * ao;
+            read("adv_parameters.ao_max_attenuation_em")       = 35 + 60 * ao * ao;
+            read("adv_parameters.ao_radius")                   = 1.0;
         }
 
         // ============================================================================
@@ -477,7 +509,7 @@ namespace node {
         static constexpr Definition nodes[]{
             {Kind::camera, "Camera", "Rendering", camera_outputs, {}, camera_fields, Change::rendering, populate, layout},
             {Kind::light, "Light: Directional", "Rendering", light_outputs, {}, {}, Change::rendering, populate, layout},
-            {Kind::shading, "Shading", "Rendering", shading_outputs, shading_inputs, shading_fields, Change::rendering, populate, layout},
+            {Kind::shading, "Shading", "Rendering", shading_outputs, shading_inputs, shading_fields, Change::rendering, populate, layout, {}, derive},
             {Kind::scene, "Scene", "Rendering", scene_outputs, scene_inputs, scene_fields, Change::rendering, populate, layout},
             {Kind::render, "Render", "Rendering", {}, render_inputs, render_fields, Change::rendering, populate, layout},
             {Kind::light_ambient, "Light: Ambient", "Rendering", light_ambient_outputs, {}, {}, Change::rendering, populate, layout},

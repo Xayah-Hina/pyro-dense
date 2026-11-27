@@ -5,6 +5,8 @@
 
 static const int render_layer = 0;
 import math;
+import volume_sampling;
+import volume_color;
 [[vk::binding(30, 0)]]
 cbuffer NativeParameters : register(b30, space0) {
     uint enable_fxaa_export : packoffset(c0);
@@ -74,113 +76,22 @@ static float3 volume_size;
 static float3 ambient_size;
 static float3 shadow_size;
 static float eps;
-uint2 texture_size(Texture2D<float4> tex, uint level, out uint param) {
-    uint2 ret;
-    tex.GetDimensions(level, ret.x, ret.y, param);
-    return ret;
-}
-uint3 texture_size(Texture3D<float4> tex, uint level, out uint param) {
-    uint3 ret;
-    tex.GetDimensions(level, ret.x, ret.y, ret.z, param);
-    return ret;
-}
-float4 get_sample_tricubic(float3 tex_coord, float3 texture_resolution) {
-    float3 param   = tex_coord;
-    float3 param_1 = texture_resolution;
-    return sample_tricubic(voxel_sampler, _voxel_sampler_sampler, param, param_1);
-}
-float3 hash_in3_d_out3_d_symmetrical(inout float3 p) {
-    p = float3(dot_native(p, float3(127.099998f, 311.700012f, 74.6999969f)), dot_native(p, float3(269.5f, 183.300003f, 246.100006f)), dot_native(p, float3(113.5f, 271.899994f, 124.599998f)));
-    return (-1.0f).xxx + (frac(sin(p) * 43758.5469f) * 2.0f);
-}
-float4 sample_voxel_data(float3 p, float3 size) {
-    float3 uvw             = p / size;
-    float3 _noise          = 0.0f.xxx;
-    float4 data            = voxel_sampler.SampleLevel(_voxel_sampler_sampler, uvw - (_noise * 0.0500000007f), 0.0f);
-    float4 inv_volume_size = float4(1.0f.xxx / volume_size, 0.0f);
-    if (raymarch_sharpening != 0u) {
-        float3 param         = uvw;
-        float3 param_1       = volume_size;
-        data                 = get_sample_tricubic(param, param_1);
-        float3 pixel_size    = 1.25f.xxx / volume_size;
-        float4 blurred       = data * 3.0f;
-        float3 adj_uvw       = uvw;
-        float3 param_2       = p;
-        float3 _730          = hash_in3_d_out3_d_symmetrical(param_2);
-        float3 random_vector = (_730 + 1.0f.xxx) * 0.5f;
-        float theta          = random_vector.x * 6.28318548f;
-        float phi            = random_vector.y * 6.28318548f;
-        float z              = random_vector.z * 2.0f;
-        float r              = sqrt(z);
-        float vx             = sin(phi) * r;
-        float vy             = cos(phi) * r;
-        float vz             = sqrt(2.0f - z);
-        float st             = sin(theta);
-        float ct             = cos(theta);
-        float sx             = (vx * ct) - (vy * st);
-        float sy             = (vx * st) + (vy * ct);
-        float3 axis1         = float3((vx * sx) - ct, (vx * sy) - st, vx * vz) * pixel_size;
-        float3 axis2         = float3((vy * sx) + st, (vy * sy) - ct, vy * vz) * pixel_size;
-        float3 axis3         = float3(vz * sx, vz * sy, 1.0f - z) * pixel_size;
-        blurred += (voxel_sampler.SampleLevel(_voxel_sampler_sampler, adj_uvw + axis1, 0.0f) * 1.75f);
-        blurred += (voxel_sampler.SampleLevel(_voxel_sampler_sampler, adj_uvw - axis1, 0.0f) * 1.75f);
-        blurred += (voxel_sampler.SampleLevel(_voxel_sampler_sampler, adj_uvw + axis2, 0.0f) * 1.75f);
-        blurred += (voxel_sampler.SampleLevel(_voxel_sampler_sampler, adj_uvw - axis2, 0.0f) * 1.75f);
-        blurred += (voxel_sampler.SampleLevel(_voxel_sampler_sampler, adj_uvw + axis3, 0.0f) * 1.75f);
-        blurred += (voxel_sampler.SampleLevel(_voxel_sampler_sampler, adj_uvw - axis3, 0.0f) * 1.75f);
-        blurred /= 13.5f.xxxx;
-        data = lerp(data, blurred, -float4(raymarch_sharpening_intensity_s, 0.0f, 0.0f, 0.0f));
-        data = max(data, 0.0f.xxxx);
-    } else if ((raymarch_tricubic != 0u) || (raymarch_tricubic_smoke != 0u)) {
-        float3 param_3 = uvw;
-        float3 param_4 = volume_size;
-        data           = get_sample_tricubic(param_3, param_4);
-    }
-    return data;
-}
-float4 get_shadow_tricubic(float3 tex_coord, float3 texture_resolution) {
-    float3 param   = tex_coord;
-    float3 param_1 = texture_resolution;
-    return sample_tricubic(shadow_sampler, _shadow_sampler_sampler, param, param_1);
-}
-float4 sample_voxel_shadow(float3 p, float3 size) {
-    if (raymarch_tricubic_shadows != 0u) {
-        float3 param   = (p + (0.5f.xxx * float(lighting_quality_multiplier))) / (size * float(lighting_quality_multiplier));
-        float3 param_1 = shadow_size * float(lighting_quality_multiplier);
-        return get_shadow_tricubic(param, param_1);
-    } else {
-        return shadow_sampler.SampleLevel(_shadow_sampler_sampler, (p + (0.5f.xxx * float(lighting_quality_multiplier))) / (size * float(lighting_quality_multiplier)), 0.0f);
-    }
-}
-float apply_render_style_smoke(float smoke) { return lerp(smoke, smoothstep(0.00999999978f, 0.0299999993f + (0.25f * (1.0f - translucency_limit)), smoke), translucency_sharpen); }
 float4 get_color_smoke(float3 color, inout float density, float3 shadow, float3 emissive, float4 feature_mask) {
     float3 smoke_color = shadow * max(feature_mask.x, feature_mask.y);
     smoke_color += (emissive * scattering_intensity);
     float param = density;
-    density     = apply_render_style_smoke(param);
+    density     = shape_smoke_density(param, translucency_limit, translucency_sharpen);
     density *= element_smoke_level;
     float4 output_color = float4(color * smoke_color, density);
     output_color.w      = clamp(output_color.w, 0.0f, 1.0f);
     return output_color;
 }
-float4 get_ambient_tricubic(float3 tex_coord, float3 texture_resolution) {
-    float3 param   = tex_coord;
-    float3 param_1 = texture_resolution;
-    return sample_tricubic(mip0_sampler, _mip0_sampler_sampler, param, param_1);
-}
-float4 sample_ambient(float3 p, float3 size) {
-    if (raymarch_tricubic_ambient != 0u) {
-        float3 param   = p;
-        float3 param_1 = size;
-        return get_ambient_tricubic(param, param_1);
-    } else {
-        return mip0_sampler.SampleLevel(_mip0_sampler_sampler, p, 0.0f);
-    }
-}
-float ao_sampling(float3 sample_position, float3 cam_r, float3 cam_u, float3 cam_f, float3 uvw_base) { return voxel_sampler.SampleLevel(_voxel_sampler_sampler, ((uvw_base + (cam_r * sample_position.x)) + (cam_u * sample_position.y)) + (cam_f * sample_position.z), 0.0f).x; }
-float3 soft_max_vec3_10(float3 a, float3 b) { return log(exp(a * 10.0f) + exp(b * 10.0f)) * 0.100000001f; }
-float linearstep(float low, float high, float value) { return clamp((value - low) / (high - low), 0.0f, 1.0f); }
 float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, inout float2 accelerator, float max_distance) {
+    VolumeSampling sampling = {
+        voxel_sampler, _voxel_sampler_sampler, shadow_sampler, _shadow_sampler_sampler, mip0_sampler, _mip0_sampler_sampler,
+        volume_size, shadow_size, float(lighting_quality_multiplier), float4(raymarch_sharpening_intensity_s, 0.0f, 0.0f, 0.0f),
+        raymarch_sharpening != 0u, raymarch_tricubic != 0u || raymarch_tricubic_smoke != 0u, raymarch_tricubic_shadows != 0u, raymarch_tricubic_ambient != 0u
+    };
     float3 param         = dir;
     float3 offset_dither = get_offset_dither(dispatch_pixel, param, raymarch_dithering, checkerboard_rendering, raymarch_dithering_intensity);
     float3 orig          = ray_pos + ((volume_size * 0.5f) * scaling);
@@ -210,7 +121,7 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, inout float2 a
     float3 pos_prev         = pos;
     float3 param_1          = pos_prev + offset_dither;
     float3 param_2          = size;
-    float4 d_prev           = sample_voxel_data(param_1, param_2);
+    float4 d_prev           = sampling.sample_voxels(param_1, param_2);
     float4 sample_prev      = 0.0f.xxxx;
     float2 s_mask_prev      = 0.0f.xx;
     float4 no_emissive_prev = 0.0f.xxxx;
@@ -218,7 +129,7 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, inout float2 a
     float4 shadow_prev      = 0.0f.xxxx;
     float3 param_3          = pos_prev;
     float3 param_4          = size;
-    shadow_prev             = sample_voxel_shadow(param_3, param_4);
+    shadow_prev             = sampling.sample_shadow(param_3, param_4);
     float4 feature_mask     = 1.0f.xxxx;
     float3 param_5          = d_prev.yzw;
     float param_6           = d_prev.x;
@@ -284,10 +195,10 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, inout float2 a
         if (mip0 == 0.0f) {
             float3 param_11     = mid;
             float3 param_12     = size;
-            float4 shadow2      = sample_voxel_shadow(param_11, param_12);
+            float4 shadow2      = sampling.sample_shadow(param_11, param_12);
             float3 param_13     = pos;
             float3 param_14     = size;
-            float4 shadow3      = sample_voxel_shadow(param_13, param_14);
+            float4 shadow3      = sampling.sample_shadow(param_13, param_14);
             s_mask2.x           = shadow2.w;
             s_mask2.y           = 0.0f;
             s_mask3.x           = shadow3.w;
@@ -307,11 +218,11 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, inout float2 a
         }
         float3 param_15 = mid + offset_dither;
         float3 param_16 = size;
-        float4 data2    = sample_voxel_data(param_15, param_16);
+        float4 data2    = sampling.sample_voxels(param_15, param_16);
         accumulated_density += (real_step_len * data2.x);
         float3 param_17          = pos + offset_dither;
         float3 param_18          = size;
-        float4 data3             = sample_voxel_data(param_17, param_18);
+        float4 data3             = sampling.sample_voxels(param_17, param_18);
         float3 emissive2         = 0.0f.xxx;
         float3 emissive3         = 0.0f.xxx;
         float ambient_shadow     = 0.0f;
@@ -319,7 +230,7 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, inout float2 a
         float3 uvw3              = ((pos + 1.0f.xxx) + offset_dither) / size;
         float3 param_19          = uvw3;
         float3 param_20          = ambient_size;
-        float4 full_scatter_data = sample_ambient(param_19, param_20);
+        float4 full_scatter_data = sampling.sample_ambient(param_19, param_20);
         emissive3                = full_scatter_data.yzw;
         emissive2                = emissive3;
         ambient_shadow           = full_scatter_data.x * 2.0f;
@@ -328,10 +239,10 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, inout float2 a
         float4 feature_mask_1    = 1.0f.xxxx;
         float3 param_21          = mid;
         float3 param_22          = size;
-        float4 shadow2_1         = sample_voxel_shadow(param_21, param_22);
+        float4 shadow2_1         = sampling.sample_shadow(param_21, param_22);
         float3 param_23          = pos;
         float3 param_24          = size;
-        float4 shadow3_1         = sample_voxel_shadow(param_23, param_24);
+        float4 shadow3_1         = sampling.sample_shadow(param_23, param_24);
         if (ao_active != 0u) {
             float3 inv_volume_size = 1.25f.xxx / volume_size;
             float3 uvw_base        = ((pos + offset_dither) - (dir * 1.5f)) / size;
@@ -344,73 +255,73 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, inout float2 a
             float3 param_27        = cam_u;
             float3 param_28        = cam_f;
             float3 param_29        = uvw_base;
-            ao_data += ao_sampling(param_25, param_26, param_27, param_28, param_29);
+            ao_data += sampling.sample_occlusion(param_25, param_26, param_27, param_28, param_29);
             float3 param_30 = float3(-0.993449986f, -0.486799985f, -0.582520008f);
             float3 param_31 = cam_r;
             float3 param_32 = cam_u;
             float3 param_33 = cam_f;
             float3 param_34 = uvw_base;
-            ao_data += ao_sampling(param_30, param_31, param_32, param_33, param_34);
+            ao_data += sampling.sample_occlusion(param_30, param_31, param_32, param_33, param_34);
             float3 param_35 = float3(0.918489993f, 0.693910003f, -0.575929999f);
             float3 param_36 = cam_r;
             float3 param_37 = cam_u;
             float3 param_38 = cam_f;
             float3 param_39 = uvw_base;
-            ao_data += ao_sampling(param_35, param_36, param_37, param_38, param_39);
+            ao_data += sampling.sample_occlusion(param_35, param_36, param_37, param_38, param_39);
             float3 param_40 = float3(-0.910570025f, 0.710309982f, -0.872770011f);
             float3 param_41 = cam_r;
             float3 param_42 = cam_u;
             float3 param_43 = cam_f;
             float3 param_44 = uvw_base;
-            ao_data += ao_sampling(param_40, param_41, param_42, param_43, param_44);
+            ao_data += sampling.sample_occlusion(param_40, param_41, param_42, param_43, param_44);
             float3 param_45 = float3(-0.0324399993f, -0.218710005f, -0.0374299996f);
             float3 param_46 = cam_r;
             float3 param_47 = cam_u;
             float3 param_48 = cam_f;
             float3 param_49 = uvw_base;
-            ao_data += ao_sampling(param_45, param_46, param_47, param_48, param_49);
+            ao_data += sampling.sample_occlusion(param_45, param_46, param_47, param_48, param_49);
             float3 param_50 = float3(0.453099996f, -0.803049982f, -0.506250024f);
             float3 param_51 = cam_r;
             float3 param_52 = cam_u;
             float3 param_53 = cam_f;
             float3 param_54 = uvw_base;
-            ao_data += ao_sampling(param_50, param_51, param_52, param_53, param_54);
+            ao_data += sampling.sample_occlusion(param_50, param_51, param_52, param_53, param_54);
             float3 param_55 = float3(0.193159997f, 0.550629973f, -0.880020022f);
             float3 param_56 = cam_r;
             float3 param_57 = cam_u;
             float3 param_58 = cam_f;
             float3 param_59 = uvw_base;
-            ao_data += ao_sampling(param_55, param_56, param_57, param_58, param_59);
+            ao_data += sampling.sample_occlusion(param_55, param_56, param_57, param_58, param_59);
             float3 param_60 = float3(0.0708800033f, 0.498670012f, -0.0309200007f);
             float3 param_61 = cam_r;
             float3 param_62 = cam_u;
             float3 param_63 = cam_f;
             float3 param_64 = uvw_base;
-            ao_data += ao_sampling(param_60, param_61, param_62, param_63, param_64);
+            ao_data += sampling.sample_occlusion(param_60, param_61, param_62, param_63, param_64);
             float3 param_65 = float3(0.729669988f, -0.680119991f, -0.530539989f);
             float3 param_66 = cam_r;
             float3 param_67 = cam_u;
             float3 param_68 = cam_f;
             float3 param_69 = uvw_base;
-            ao_data += ao_sampling(param_65, param_66, param_67, param_68, param_69);
+            ao_data += sampling.sample_occlusion(param_65, param_66, param_67, param_68, param_69);
             float3 param_70 = float3(0.508599997f, -0.659489989f, -0.524909973f);
             float3 param_71 = cam_r;
             float3 param_72 = cam_u;
             float3 param_73 = cam_f;
             float3 param_74 = uvw_base;
-            ao_data += ao_sampling(param_70, param_71, param_72, param_73, param_74);
+            ao_data += sampling.sample_occlusion(param_70, param_71, param_72, param_73, param_74);
             float3 param_75 = float3(-0.468109995f, 0.880509973f, -0.507200003f);
             float3 param_76 = cam_r;
             float3 param_77 = cam_u;
             float3 param_78 = cam_f;
             float3 param_79 = uvw_base;
-            ao_data += ao_sampling(param_75, param_76, param_77, param_78, param_79);
+            ao_data += sampling.sample_occlusion(param_75, param_76, param_77, param_78, param_79);
             float3 param_80 = float3(0.957750022f, -0.806079984f, -0.292849988f);
             float3 param_81 = cam_r;
             float3 param_82 = cam_u;
             float3 param_83 = cam_f;
             float3 param_84 = uvw_base;
-            ao_data += ao_sampling(param_80, param_81, param_82, param_83, param_84);
+            ao_data += sampling.sample_occlusion(param_80, param_81, param_82, param_83, param_84);
             float delta_1    = max(0.0f, ao_data);
             float3 param_85  = (1.0f - ao_max_attenuation_em).xxx;
             float3 param_86  = exp(ao_intensity_em * (-delta_1));
@@ -534,19 +445,10 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, inout float2 a
     c = clamp(c, 0.0f.xxxx, float4(1000.0f, 1000.0f, 1000.0f, 1.0f));
     return c;
 }
-float smin(inout float a, inout float b, float k) {
-    a = pow(a, k);
-    b = pow(b, k);
-    return pow((a * b) / (a + b), 1.0f / k);
-}
-float fxaa_luma_better(float4 rgba) { return dot_native(rgba.xyz, float3(0.298999995f, 0.587000012f, 0.114f)) * 2.96321082f; }
 [numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
-    uint _132_dummy_parameter;
-    volume_size = float3(int3(texture_size(voxel_sampler, uint(0), _132_dummy_parameter)));
-    uint _138_dummy_parameter;
-    ambient_size = float3(int3(texture_size(mip0_sampler, uint(0), _138_dummy_parameter)));
-    uint _144_dummy_parameter;
-    shadow_size = float3(int3(texture_size(shadow_sampler, uint(0), _144_dummy_parameter)));
+    volume_size = float3(int3(texture_dimensions(voxel_sampler)));
+    ambient_size = float3(int3(texture_dimensions(mip0_sampler)));
+    shadow_size = float3(int3(texture_dimensions(shadow_sampler)));
     eps         = 9.99999975e-05f;
     int2 index  = pixel_offset + int2(dispatch_index.xy);
     if (checkerboard_rendering != 0u) {
@@ -619,8 +521,7 @@ float fxaa_luma_better(float4 rgba) { return dot_native(rgba.xyz, float3(0.29899
     color.z                     = _2999.z;
     float sdf_depth_range_final = 0.0f;
     if (enable_fxaa_export != 0u) {
-        uint _3015_dummy_parameter;
-        float2 tex_size = float2(int2(texture_size(background_sampler, uint(0), _3015_dummy_parameter)));
+        float2 tex_size = float2(int2(texture_dimensions(background_sampler)));
         int2 tex_size_i = int2(tex_size);
         int2 index0     = clamp(index + int2(0, -1), int2(0, 0), tex_size_i - int2(1, 1));
         int2 index1     = clamp(index + int2(0, 1), int2(0, 0), tex_size_i - int2(1, 1));

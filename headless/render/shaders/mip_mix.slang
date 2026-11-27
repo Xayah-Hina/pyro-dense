@@ -4,6 +4,7 @@
  */
 
 import math;
+import volume_color;
 import geometry;
 [[vk::binding(18, 0)]]
 RWTexture3D<float4> ext_image;
@@ -40,79 +41,13 @@ Texture3D<float4> x_sampler : register(t0, space0);
 Texture3D<float4> x_shadows : register(t1, space0);
 [[vk::binding(16, 0)]]
 RWTexture3D<float4> x_image : register(u16, space0);
-float3 blackbody_color(float temperature) {
-    float t = temperature;
-    return float3(938.666687f, 3168.0f, 7509.3335f) / (exp(float3(18857.1426f, 28285.7148f, 37714.2852f) / t.xxx) - 1.0f.xxx);
-}
-float3 direct_sample_fire_color(float temperature) {
-    if ((gradient_flags & 2u) != 0u) return gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(temperature, 1.0f), 0.0f).xyz;
-    float param = temperature;
-    return blackbody_color(param);
-}
-float4 get_fire_color(float previous_temperature, float temperature, bool hq_gradients, float smoke, float flames, float ignore_translucency) {
-    float adj_temperature = flames_remap_offset + (flames_remap_scale * temperature);
-    adj_temperature       = max(adj_temperature, 0.0f);
-    if (flames_remap_clamp != 0u) {
-        adj_temperature = min(adj_temperature, 1.0f);
-    }
-    adj_temperature   = pow(adj_temperature, flames_remap_ramp);
-    float4 fire_color = 0.0f.xxxx;
-    switch (flames_coloring_source) {
-    case 0:
-        {
-            float adj_black_body = (adj_temperature * 4500.0f) * blackbody_scale;
-            float param          = adj_black_body;
-            fire_color           = float4(direct_sample_fire_color(param), 1.0f);
-            break;
-        }
-    case 1:
-        {
-            fire_color = lerp(float4(0.0f, 0.0f, 0.0f, 1.0f), flames_ramp_color, pow(adj_temperature.xxxx, float4(flames_r_ramp, flames_g_ramp, flames_b_ramp, 1.0f))) * 5.0f;
-            break;
-        }
-    case 2:
-        {
-            if ((gradient_flags & 2u) != 0u) {
-                if (!hq_gradients) {
-                    fire_color = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(adj_temperature, 1.0f), 0.0f);
-                    break;
-                }
-                float adj_prev_temperature = flames_remap_offset + (flames_remap_scale * previous_temperature);
-                adj_prev_temperature       = max(adj_prev_temperature, 0.0f);
-                if (flames_remap_clamp != 0u) {
-                    adj_prev_temperature = min(adj_prev_temperature, 1.0f);
-                }
-                adj_prev_temperature   = pow(adj_prev_temperature, flames_remap_ramp);
-                float lo_val           = min(adj_temperature, adj_prev_temperature);
-                float hi_val           = max(adj_temperature, adj_prev_temperature);
-                lo_val                 = clamp(lo_val, 0.001953125f, 0.994140625f);
-                hi_val                 = clamp(hi_val, 0.005859375f, 0.998046875f);
-                float delta            = max(hi_val - lo_val, 0.00390625f);
-                float4 in_smoke_color  = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val, 3.0f), 0.0f);
-                float4 out_smoke_color = gradients_sampler.SampleLevel(_gradients_sampler_sampler, float2(lo_val + delta, 3.0f), 0.0f);
-                fire_color             = (out_smoke_color - in_smoke_color) / (delta * 256.0f).xxxx;
-            } else {
-                fire_color = 0.0f.xxxx;
-            }
-            break;
-        }
-    }
-    fire_color *= lerp(clamp((temperature - translucency_min) * (-translucency_scale), 0.0f, 1.0f), max(0.0f, translucency_min * 9.99999975e-05f), ignore_translucency);
-    fire_color *= ((flames_masking_by_density * clamp(smoke, 0.0f, 1.0f)) + (flames_masking_by_flames * clamp(flames, 0.0f, 1.0f)));
-    return fire_color;
-}
 float3 get_emissive(float4 data) {
     if (simulation_mode == 1) return 0.0f.xxx;
     float smoke       = data.x;
     float temperature = data.y;
     float flames      = data.w;
-    float param       = temperature;
-    float param_1     = temperature;
-    bool param_2      = false;
-    float param_3     = smoke;
-    float param_4     = flames;
-    float param_5     = 1.0f;
-    float3 fire_color = get_fire_color(param, param_1, param_2, param_3, param_4, param_5).xyz;
+    FireColor fire_settings = {flames_coloring_source, (gradient_flags & 2u) != 0u, float2(flames_remap_offset, flames_remap_scale), flames_remap_ramp, flames_remap_clamp != 0u, flames_ramp_color, float3(flames_r_ramp, flames_g_ramp, flames_b_ramp), blackbody_scale, float2(translucency_min, translucency_scale), float2(flames_masking_by_density, flames_masking_by_flames)};
+    float3 fire_color = fire_settings.evaluate(gradients_sampler, _gradients_sampler_sampler, temperature, temperature, false, smoke, flames, 1.0f).xyz;
     return (fire_color * clamp(1.0f - smoke, 0.0f, 1.0f)) * flames_contribution_scattering;
 }
 float math_linear(float edge0, float edge1, inout float x) {

@@ -38,12 +38,6 @@ RWTexture2D<float4> skypalette_image : register(u17, space0);
 static float hr;
 static float hm;
 static float3 b_r;
-uint2 image_size(RWTexture2D<float4> tex, out uint param) {
-    uint2 ret;
-    tex.GetDimensions(ret.x, ret.y);
-    param = 0u;
-    return ret;
-}
 float escape(float3 p, float3 d, float r) {
     float3 v   = p - float3(0.0f, 0.0f, -600000.0f);
     float b    = dot_native(v, d);
@@ -161,8 +155,7 @@ float4 get_background(float3 ray_position, float3 ray_direction, float3 light_di
     hm         = 20000.0f * background_atm_mie;
     b_r        = background_atm_color * 3.30000003e-05f;
     int2 index = pixel_offset + int2(dispatch_index.xy);
-    uint _596_dummy_parameter;
-    float2 image_size = float2(int2(image_size(raytrace_image, _596_dummy_parameter)));
+    float2 image_size = float2(int2(storage_dimensions(raytrace_image)));
     float2 invdim     = 1.0f.xx / image_size;
     if (checkerboard_rendering != 0u) {
         int checker = int((dispatch_index.y + uint(frame_oddness)) % 2u);

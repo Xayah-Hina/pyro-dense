@@ -9,10 +9,10 @@
 #include <bit>
 #include <cmath>
 #include <numbers>
-namespace node {
-    ShapeParticlesConfig ShapeParticlesConfig::from_node(const Node& item, std::span<const Value> values, const Transform& transform) {
+namespace headless {
+    ShapeParticlesConfig ShapeParticlesConfig::from_node(const node::Node& item, std::span<const node::Value> values, const node::Transform& transform) {
         ShapeParticlesConfig result;
-        auto read = [&](std::string_view key) -> const Value& { return values[item.parameter_index(key)]; };
+        auto read = [&](std::string_view key) -> const node::Value& { return values[item.parameter_index(key)]; };
 
         // ============================================================================
         // Read Node Parameters
@@ -69,7 +69,7 @@ namespace node {
         }
         return result;
     }
-    void ShapeParticlesState::advance(const ShapeParticlesConfig& config, double time, float timestep, float3 minimum, float3 maximum, bool first_frame) {
+    void ShapeParticlesState::advance(const ShapeParticlesConfig& config, double time, float timestep, float3 minimum, float3 maximum) {
         auto shape_random = [](std::uint64_t& state) {
             std::uint64_t product = state * 0x8088405ull;
             auto adjusted         = static_cast<std::int64_t>(product + 1) >= 0 ? product + 1 : product + 0x100000000ull;
@@ -86,11 +86,6 @@ namespace node {
             this->emission_accum = 0;
             this->next_burst     = -timestep;
         } else {
-            if (first_frame) {
-                this->has_bursted    = false;
-                this->emission_accum = 0;
-                this->next_burst     = 0;
-            }
             this->next_burst -= timestep;
             if (config.shape_active) {
                 if (config.spawn_type == 2) {
@@ -292,6 +287,16 @@ namespace node {
             std::array<double, 3> angles{particle.rotational_speed.x * .5, particle.rotational_speed.y * .5, particle.rotational_speed.z * .5};
             float impact_size = particle.impact_stored_size * (particle.impact_intensity * static_cast<float>(config.impact_scale * .01));
             destination.push_back({make_float3((particle.position.x + grid_offset.x) / voxel_size, (particle.position.y + grid_offset.y) / voxel_size, (particle.position.z + grid_offset.z) / voxel_size), particle.init_lifetime <= particle.current_life ? -10000.f : particle.size / voxel_size, make_float3(particle.velocity.x * voxel_size, particle.velocity.y * voxel_size, particle.velocity.z * voxel_size), particle.current_life, Pose::rotation_from_half_angles(angles), make_float3((particle.impact_position.x + grid_offset.x) / voxel_size, (particle.impact_position.y + grid_offset.y) / voxel_size, (particle.impact_position.z + grid_offset.z) / voxel_size), std::max(0.f, impact_size) / voxel_size});
+        }
+    }
+    void ShapeParticlesState::apply_feedback(std::span<const pyro::ShapeParticleFeedback> feedback, float voxel_size, const std::array<double, 3>& minimum) {
+        for (std::size_t i = 0; i < particles.size(); ++i) {
+            auto& particle              = particles[i];
+            const auto& value           = feedback[i];
+            particle.feedback_collision = value.collision > 0;
+            particle.feedback_velocity  = make_float3(voxel_size * value.velocity.x, voxel_size * value.velocity.y, voxel_size * value.velocity.z);
+            particle.feedback_normal    = value.normal;
+            particle.feedback_position  = make_float3(voxel_size * value.position.x + static_cast<float>(minimum[0]), voxel_size * value.position.y + static_cast<float>(minimum[1]), voxel_size * value.position.z + static_cast<float>(minimum[2]));
         }
     }
 }

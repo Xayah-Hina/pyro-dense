@@ -1,9 +1,10 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 module;
+#include "graph/definitions/simulation.hpp"
 #include "graph/evaluation.hpp"
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
@@ -59,7 +60,7 @@ namespace editor {
         } else {
             auto& item             = graph.nodes[graph.node_index(nodes.selection.front())];
             const auto& definition = node::Definition::for_kind(item.kind);
-            const auto& defaults   = node::Definition::parameters(item.kind).defaults;
+            const auto& defaults   = node::Definition::defaults(item.kind).parameters;
             bool node_changed      = inspected_id != item.id;
             if (node_changed) {
                 inspected_id         = item.id;
@@ -348,13 +349,8 @@ namespace editor {
                     ImGui::TextDisabled("Current Size   %d x %d x %d", (size[0] + 31) / 32 * 32, (size[1] + 31) / 32 * 32, (size[2] + 31) / 32 * 32);
                 }
                 if (item.kind == node::Kind::simulation && group_name == "Projection") {
-                    constexpr std::array<const char*, 4> names{"Fast", "Balanced", "Accurate", "Extreme"};
-                    int selected = -1;
-                    for (int preset = 0; preset < 4; ++preset) {
-                        bool matches = true;
-                        for (int field = 0; field < 8; ++field) matches &= node::Parameter::components(item.parameter(node::projection_parameters[field]).value)[0] == node::projection_presets[preset][field];
-                        if (matches) selected = preset;
-                    }
+                    auto presets  = node::ProjectionPreset::all();
+                    auto selected = std::ranges::find_if(presets, [&](const auto& preset) { return preset.matches(item); });
                     ImGui::TextDisabled("QUALITY");
                     auto origin = ImGui::GetCursorScreenPos();
                     if (!stacked) ImGui::AlignTextToFramePadding();
@@ -362,11 +358,12 @@ namespace editor {
                     if (!stacked) ImGui::SameLine(0, 0);
                     ImGui::SetCursorScreenPos({origin.x + label_width, stacked ? ImGui::GetCursorScreenPos().y : origin.y});
                     ImGui::SetNextItemWidth(row_width - label_width - 64 * dpi);
-                    if (ImGui::BeginCombo("##projection_quality", selected == -1 ? "Custom" : names[selected])) {
-                        for (int preset = 0; preset < 4; ++preset)
-                            if (ImGui::Selectable(names[preset], selected == preset)) {
+                    if (ImGui::BeginCombo("##projection_quality", selected == presets.end() ? "Custom" : selected->name)) {
+                        for (auto preset = presets.begin(); preset != presets.end(); ++preset)
+                            if (ImGui::Selectable(preset->name, selected == preset)) {
                                 project.remember();
-                                graph.apply_projection_preset(item.id, preset);
+                                preset->apply(item);
+                                graph.touch(node::Change::simulation);
                             }
                         ImGui::EndCombo();
                     }
@@ -551,11 +548,10 @@ namespace editor {
                             else deferred->value = edited;
                         } else {
                             project.edit(std::format("{}/{}", item.id, parameter.key), impact);
-                            if ((item.kind == node::Kind::simulation || item.kind == node::Kind::shading) && parameter.key == "adv_mode" && std::get<bool>(edited)) {
+                            if (auto derive = node::Definition::for_kind(item.kind).derive; derive && parameter.key == "adv_mode" && std::get<bool>(edited)) {
                                 std::vector<node::Value> values;
                                 for (const auto& entry : item.parameters) values.push_back(entry.value);
-                                if (item.kind == node::Kind::simulation) item.evaluate_combustion(values);
-                                else item.evaluate_shading(values);
+                                derive(item, values);
                                 for (std::size_t index = 0; index < values.size(); ++index) item.parameters[index].value = values[index];
                             }
                             parameter.value = edited;

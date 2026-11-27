@@ -3,11 +3,11 @@
  * Last Update: 2026-11-27
  */
 
-#ifndef PYRO_HEADLESS_RUNTIME_SHAPE_PARTICLES_CUH
-#define PYRO_HEADLESS_RUNTIME_SHAPE_PARTICLES_CUH
+#ifndef PYRO_HEADLESS_PLAYBACK_SHAPE_PARTICLES_CUH
+#define PYRO_HEADLESS_PLAYBACK_SHAPE_PARTICLES_CUH
 #include "graph/evaluation.hpp"
 #include <scene.cuh>
-namespace node {
+namespace headless {
     struct ShapeParticle {
         float init_lifetime{};
         float init_size{};
@@ -68,8 +68,8 @@ namespace node {
         std::array<int, 7> collision_modes;
         std::array<bool, 5> curve_enabled;
         std::array<int, 5> curve_modes;
-        Transform transform;
-        static ShapeParticlesConfig from_node(const Node& item, std::span<const Value> values, const Transform& transform);
+        node::Transform transform;
+        static ShapeParticlesConfig from_node(const node::Node& item, std::span<const node::Value> values, const node::Transform& transform);
 
     private:
         ShapeParticlesConfig() = default;
@@ -83,8 +83,9 @@ namespace node {
         std::size_t offset{};
         std::array<int, 5> curve_modes{-1, -1, -1, -1, -1};
         std::array<std::array<float, 256>, 5> curves{};
-        void advance(const ShapeParticlesConfig& config, double time, float timestep, float3 minimum, float3 maximum, bool first_frame);
+        void advance(const ShapeParticlesConfig& config, double time, float timestep, float3 minimum, float3 maximum);
         void append(const ShapeParticlesConfig& config, float voxel_size, float3 grid_offset, std::vector<pyro::Particle>& destination);
+        void apply_feedback(std::span<const pyro::ShapeParticleFeedback> feedback, float voxel_size, const std::array<double, 3>& minimum);
     };
 }
 #endif

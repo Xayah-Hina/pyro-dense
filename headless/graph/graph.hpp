@@ -39,9 +39,12 @@ namespace node {
         static Value from_components(const Value& original, const std::array<double, 4>& values);
         double from_normalized(double normalized) const;
     };
-    struct ParameterSet {
-        std::vector<Parameter> defaults;
+    struct NodeDefaults {
+        std::vector<Parameter> parameters;
+        std::vector<Curve> curves;
+        Gradient gradient;
         std::unordered_map<std::string_view, std::size_t> slots;
+        void add_curve(std::string name, double first, double last, int interpolation = 2);
         void add(std::string_view key, Value value);
         void append(std::span<const std::pair<std::string_view, Value>> values);
     };
@@ -57,7 +60,6 @@ namespace node {
         Payload payload;
     };
     struct Node;
-    struct Evaluation;
     enum struct Widget { number, toggle, choice, color, boundaries };
     struct ParameterLayout {
         std::string_view label;
@@ -88,14 +90,15 @@ namespace node {
         std::span<const PortDefinition> inputs;
         std::span<const ParameterSpec> fields;
         Change impact;
-        void (*populate)(Kind, ParameterSet&);
+        void (*populate)(Kind, NodeDefaults&);
         ParameterLayout (*layout)(const Node&, std::string_view, ParameterLayout);
         ParameterLayout (*curve)(const Node&, std::size_t){};
+        void (*derive)(const Node&, std::span<Value>){};
         static std::span<const Definition> all();
         static const Definition& for_kind(Kind kind);
         static ParameterLayout parameter_layout(const Node& item, std::string_view key);
         static ParameterLayout curve_layout(const Node& item, std::size_t index);
-        static const ParameterSet& parameters(Kind kind);
+        static const NodeDefaults& defaults(Kind kind);
         static Change parameter_change(Kind kind, std::string_view key);
         static bool accepts_input(Kind source, std::size_t output, Kind target, Port port, std::string_view key = {});
 
@@ -119,8 +122,6 @@ namespace node {
         std::size_t parameter_index(std::string_view key) const;
         Parameter& parameter(std::string_view key);
         const Parameter& parameter(std::string_view key) const;
-        void evaluate_shading(std::span<Value> values) const;
-        void evaluate_combustion(std::span<Value> values) const;
     };
     struct Link {
         std::uint64_t source{};
@@ -145,7 +146,6 @@ namespace node {
         std::size_t simulation;
         std::size_t fps_slot;
         std::size_t freeze_slot;
-        std::size_t advection_offset_slot;
         std::uint64_t topology_revision;
         bool animated_simulation;
         bool animated_rendering;
@@ -166,10 +166,7 @@ namespace node {
         void erase(std::span<const std::uint64_t> ids);
         void connect(Link link);
         void disconnect(std::size_t index);
-        void apply_projection_preset(std::uint64_t id, int preset);
         Plan compile() const;
     };
-    inline constexpr std::array<std::array<double, 8>, 4> projection_presets{{{1, 1, 24, 4, 2, 120, 170, 180}, {1, 2, 28, 8, 3, 120, 170, 180}, {1, 3, 32, 16, 4, 120, 170, 180}, {1, 4, 36, 32, 4, 120, 170, 180}}};
-    inline constexpr std::array<std::string_view, 8> projection_parameters{"pressure.projection_iterations", "pressure.multigrid_cycles", "pressure.solve_iterations", "pressure.sor_iterations", "pressure.correction_iterations", "pressure.smooth_weight", "pressure.solve_weight", "pressure.sor_weight"};
 }
 #endif

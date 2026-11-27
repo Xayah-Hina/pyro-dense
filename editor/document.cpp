@@ -10,9 +10,9 @@ import std;
 import headless.scene_file;
 namespace editor {
     void Document::create() {
-        graph = {};
+        node::Graph initial;
         auto add_node = [&](node::Kind kind, std::initializer_list<std::pair<std::string_view, node::Value>> parameters) {
-            auto& item = graph.add(kind);
+            auto& item = initial.add(kind);
             for (const auto& [key, value] : parameters) item.parameter(key).value = value;
             return item.id;
         };
@@ -35,8 +35,8 @@ namespace editor {
             {"voxel_size", 0.25},
             {"vorticity.vorticity", 12.0},
         });
-        graph.connect({.source = sphere, .target = emitter, .port = node::Port::shapes});
-        graph.connect({.source = emitter, .target = simulation, .port = node::Port::emitters});
+        initial.connect({.source = sphere, .target = emitter, .port = node::Port::shapes});
+        initial.connect({.source = emitter, .target = simulation, .port = node::Port::emitters});
 
         // ============================================================================
         // Lighting and Camera
@@ -57,21 +57,17 @@ namespace editor {
             {"background_color", std::array{0.06, 0.06, 0.06}},
         });
         const auto camera = add_node(node::Kind::camera, {{"target", std::array{0.f, 0.f, 20.f}}});
-        const auto scene  = graph.add(node::Kind::scene).id;
-        graph.output      = graph.add(node::Kind::render).id;
-        graph.connect({.source = light, .target = shading, .port = node::Port::lights});
-        graph.connect({.source = shading, .target = scene, .port = node::Port::shading});
-        graph.connect({.source = sky, .target = scene, .port = node::Port::skybox});
-        graph.connect({.source = simulation, .target = scene, .port = node::Port::simulation});
-        graph.connect({.source = scene, .target = graph.output, .port = node::Port::scene});
-        graph.connect({.source = camera, .target = graph.output, .port = node::Port::camera});
-        path.clear();
-        undo.clear();
-        redo.clear();
-        pending.clear();
-        finish_edit();
-        modified = false;
+        const auto scene   = initial.add(node::Kind::scene).id;
+        initial.output     = initial.add(node::Kind::render).id;
+        initial.connect({.source = light, .target = shading, .port = node::Port::lights});
+        initial.connect({.source = shading, .target = scene, .port = node::Port::shading});
+        initial.connect({.source = sky, .target = scene, .port = node::Port::skybox});
+        initial.connect({.source = simulation, .target = scene, .port = node::Port::simulation});
+        initial.connect({.source = scene, .target = initial.output, .port = node::Port::scene});
+        initial.connect({.source = camera, .target = initial.output, .port = node::Port::camera});
+        replace(std::move(initial), {});
     }
+    void Document::open(const std::filesystem::path& source) { replace(node::SceneFile::load(source), source); }
     void Document::remember(std::optional<node::Change> impact, bool topology) {
         undo.push_back({graph, pending, impact, topology});
         if (undo.size() > 32) undo.erase(undo.begin());
@@ -157,6 +153,15 @@ namespace editor {
             node::SceneFile::save(document, destination);
         }
         path     = destination;
+        modified = false;
+    }
+    void Document::replace(node::Graph next, std::filesystem::path source) {
+        graph = std::move(next);
+        path  = std::move(source);
+        undo.clear();
+        redo.clear();
+        pending.clear();
+        finish_edit();
         modified = false;
     }
 }

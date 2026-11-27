@@ -4,13 +4,12 @@
  */
 
 module;
-#include "runtime/runtime.cuh"
+#include "playback/playback.cuh"
 #include <Windows.h>
 #include <imgui.h>
 #include <shobjidl.h>
 module editor.workspace;
 import std;
-import headless.scene_file;
 import vulkan;
 import headless.session;
 import editor.presentation;
@@ -30,12 +29,10 @@ namespace editor {
     void Workspace::run(const std::filesystem::path& scene) {
         if (scene.empty()) project.create();
         else {
-            project.graph = node::SceneFile::load(scene);
-            project.path  = scene;
+            project.open(scene);
             SetWindowTextW(window.handle, (L"Pyro | " + scene.filename().wstring()).c_str());
         }
         session.emplace(project.graph, vk::Extent2D{window.width, window.height}, true);
-        auto& runtime  = session->runtime;
         auto& renderer = *session->renderer;
         viewport.emplace(renderer, window.handle, window.width, window.height);
         ui.emplace(renderer, *viewport, window.handle, window.dpi);
@@ -56,7 +53,7 @@ namespace editor {
         constexpr auto frame_period = std::chrono::nanoseconds(16666667);
         auto previous = std::chrono::steady_clock::now(), next_frame = previous, next_statistics = previous + std::chrono::milliseconds(250);
         auto next_stage_sample = previous + std::chrono::milliseconds(250);
-        ViewportStatistics statistics{.domain = runtime->domain};
+        ViewportStatistics statistics{.domain = session->playback.domain};
         double accumulator               = 0;
         std::uint64_t attempted_topology = 0, attempted_simulation = 0, attempted_rendering = 0;
         std::optional<unsigned int> rendered_frame;
@@ -71,8 +68,8 @@ namespace editor {
             }
             if (!window.running) break;
             renderer.collect();
-            bool profile_pending = runtime->collect();
-            if (ui->performance_details && statistics.stage_frame != runtime->stage_frame) window.redraw = true;
+            bool profile_pending = session->collect();
+            if (ui->performance_details && statistics.stage_frame != session->stage_frame) window.redraw = true;
             bool sample_pending = window.paused && ui->performance_details && profile_pending;
             if (!window.width || !window.height || (window.paused && !window.redraw && !viewport->resize_requested && !sample_pending)) {
                 WaitMessage();
@@ -107,10 +104,11 @@ namespace editor {
             controls.reset_requested = false;
             if (controls.new_requested) {
                 project.create();
+                controls.document_error.clear();
                 window.paused = false;
                 SetWindowTextW(window.handle, L"Pyro | Untitled");
-                controls.nodes     = {};
-                controls.inspector = {};
+                controls.nodes         = {};
+                controls.inspector     = {};
                 controls.new_requested = false;
                 rebuild                = true;
             }
@@ -121,9 +119,9 @@ namespace editor {
                 if (save && !save_as && !project.path.empty()) {
                     try {
                         project.save(project.path);
-                        controls.nodes.error.clear();
+                        controls.document_error.clear();
                     } catch (const std::exception& error) {
-                        controls.nodes.error = error.what();
+                        controls.document_error = error.what();
                     }
                 } else {
                     IFileDialog* dialog{};
@@ -143,21 +141,14 @@ namespace editor {
                         try {
                             if (save) project.save(path);
                             else {
-                                auto loaded        = node::SceneFile::load(path);
-                                project.graph      = std::move(loaded);
+                                project.open(path);
                                 controls.nodes     = {};
                                 controls.inspector = {};
-                                project.undo.clear();
-                                project.redo.clear();
-                                project.pending.clear();
-                                project.finish_edit();
-                                project.path     = path;
-                                project.modified = false;
-                                rebuild = true;
+                                rebuild          = true;
                             }
-                            controls.nodes.error.clear();
+                            controls.document_error.clear();
                         } catch (const std::exception& error) {
-                            controls.nodes.error = error.what();
+                            controls.document_error = error.what();
                         }
                     }
                     dialog->Release();
@@ -205,12 +196,12 @@ namespace editor {
                         next_frame      = begin + frame_period;
                         samples.clear();
                         accumulator       = 0;
-                        statistics        = ViewportStatistics{.domain = runtime->domain};
+                        statistics        = ViewportStatistics{.domain = session->playback.domain};
                         next_stage_sample = begin + std::chrono::milliseconds(250);
                     }
                     graph_error.clear();
                 } catch (const std::exception& error) {
-                    if (!runtime) throw;
+                    if (!session->solver) throw;
                     graph_error   = error.what();
                     window.paused = true;
                 }
@@ -221,7 +212,7 @@ namespace editor {
             // ============================================================================
             double elapsed   = std::chrono::duration<double>(begin - previous).count();
             previous         = begin;
-            double timestep  = runtime->domain.timestep;
+            double timestep  = session->playback.domain.timestep;
             accumulator      = window.paused || !graph_error.empty() ? 0 : std::min(accumulator + elapsed, 2 * timestep);
             auto steps       = static_cast<unsigned int>(accumulator / timestep);
             bool single_step = controls.step_requested;
@@ -254,7 +245,7 @@ namespace editor {
             samples.push_back({now, renderer.total_gpu_ms, renderer.completed_frames, presented_frames});
             while (samples.size() > 2 && now - samples[1].time >= std::chrono::seconds(1)) samples.pop_front();
             if (now >= next_statistics) {
-                statistics.simulation_ms = runtime->gpu_ms;
+                statistics.simulation_ms = session->gpu_ms;
                 if (samples.size() > 1) {
                     const auto& first = samples.front();
                     const auto& last  = samples.back();
@@ -264,13 +255,13 @@ namespace editor {
                 }
                 next_statistics = now + std::chrono::milliseconds(250);
             }
-            statistics.domain            = runtime->domain;
-            statistics.stage_frame       = runtime->stage_frame;
-            statistics.stage_ms          = runtime->stage_ms;
-            statistics.stage_step_ms     = runtime->stage_step_ms;
-            statistics.pressure_residual = {runtime->pressure_residual.x, runtime->pressure_residual.y};
-            if (statistics.stage_frame) statistics.stage_age = std::chrono::duration<double>(now - runtime->stage_sampled_at).count();
-            statistics.viewport_idle = window.paused && !window.dragging && rendered_frame && rendered_publication == runtime->publication && rendered_revision == runtime->render_revision && rendered_viewport == controls.layout.viewport;
+            statistics.domain            = session->playback.domain;
+            statistics.stage_frame       = session->stage_frame;
+            statistics.stage_ms          = session->stage_ms;
+            statistics.stage_step_ms     = session->stage_step_ms;
+            statistics.pressure_residual = {session->pressure_residual.x, session->pressure_residual.y};
+            if (statistics.stage_frame) statistics.stage_age = std::chrono::duration<double>(now - session->stage_sampled_at).count();
+            statistics.viewport_idle = window.paused && !window.dragging && rendered_frame && rendered_publication == session->publication && rendered_revision == session->render_revision && rendered_viewport == controls.layout.viewport;
             window.redraw            = false;
 
             // ============================================================================
@@ -280,27 +271,23 @@ namespace editor {
             std::string_view project_name = project.path.empty() ? std::string_view("Untitled") : std::string_view(reinterpret_cast<const char*>(utf8_name.data()), utf8_name.size());
             auto pending_count            = project.pending.size();
             auto previous_cursor          = ImGui::GetMouseCursor();
-            ui->draw(project, graph_error.empty() ? &runtime->values : nullptr, window.dpi, window.paused, statistics, runtime->timeline_time, graph_error, project_name);
+            ui->draw(project, graph_error.empty() ? &session->playback.values : nullptr, window.dpi, window.paused, statistics, session->playback.timeline_time, graph_error, project_name);
             if (pending_count != project.pending.size() || attempted_topology != project.graph.topology_revision || attempted_simulation != project.graph.simulation_revision || attempted_rendering != project.graph.render_revision || controls.open_requested || controls.save_requested || controls.save_as_requested || controls.new_requested || controls.reset_requested || controls.step_requested) window.redraw = true;
             if (controls.inspector.scrolling || controls.nodes.reveal_requested || ImGui::GetMouseCursor() != previous_cursor || ImGui::IsAnyItemActive() || ImGui::IsAnyMouseDown() || ImGui::IsMouseReleased(ImGuiMouseButton_Left) || ImGui::IsMouseReleased(ImGuiMouseButton_Middle) || ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) window.redraw = true;
-            const auto& pose      = runtime->appearance;
+            const auto& pose      = renderer.appearance;
             window.yaw            = pose.yaw;
             window.pitch          = pose.pitch;
             lens                  = pose.lens;
-            window.domain_scale   = static_cast<float>(std::ranges::max(runtime->domain.size)) * runtime->domain.voxel_size;
+            window.domain_scale   = static_cast<float>(std::ranges::max(session->playback.domain.size)) * session->playback.domain.voxel_size;
             const auto& rectangle = controls.layout.viewport;
-            if (!rendered_frame || rendered_publication != runtime->publication || rendered_revision != runtime->render_revision || rendered_viewport != rectangle) {
-                auto& presentation = viewport->frames[renderer.render_serial % renderer.frames.size()];
-                if (presentation.in_flight) {
-                    static_cast<void>(renderer.device.waitForFences(*presentation.fence, true, std::numeric_limits<std::uint64_t>::max()));
-                    presentation.in_flight = false;
-                }
+            if (graph_error.empty() && (!rendered_frame || rendered_publication != session->publication || rendered_revision != session->render_revision || rendered_viewport != rectangle)) {
+                viewport->wait_for_frame(renderer.next_frame_index());
                 rendered_frame       = session->draw({rectangle.x, rectangle.y, rectangle.width, rectangle.height}, window.distance);
-                rendered_publication = runtime->publication;
-                rendered_revision    = runtime->render_revision;
+                rendered_publication = session->publication;
+                rendered_revision    = session->render_revision;
                 rendered_viewport    = rectangle;
             }
-            viewport->present(*rendered_frame);
+            viewport->present(rendered_frame);
             if (!viewport->resize_requested) ++presented_frames;
         }
     }

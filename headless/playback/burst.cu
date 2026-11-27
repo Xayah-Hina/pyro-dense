@@ -9,8 +9,8 @@
 #include <bit>
 #include <cmath>
 #include <numbers>
-namespace node {
-    void BurstState::append(const BurstConfig& config, const std::array<float, 256>& growth, double time, float fps, float voxel_size, const Pose& parent, std::vector<pyro::DistanceOp>& destination) {
+namespace headless {
+    void BurstState::append(const node::BurstConfig& config, const std::array<float, 256>& growth, double time, float fps, float voxel_size, const Pose& parent, std::vector<pyro::DistanceOp>& destination) {
         if (time < this->last_time) {
             this->previous_trigger = false;
             this->trigger_time     = 0;

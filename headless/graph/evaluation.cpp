@@ -10,55 +10,6 @@
 #include <stdexcept>
 
 namespace node {
-    void Node::evaluate_shading(std::span<Value> values) const {
-        auto read = [&](std::string_view key) -> Value& { return values[parameter_index(key)]; };
-        if (std::get<bool>(read("adv_mode"))) return;
-        double sharpness                                   = std::max(0.0, 1.0 - std::get<double>(read("master_shadowing_sharpness")) * .01);
-        double ao                                          = std::get<double>(read("master_ao")) * .01;
-        read("adv_parameters.shadowing_intensity")         = std::get<double>(read("master_shadowing_intensity"));
-        read("adv_parameters.shapes_shadowing_intensity")  = 100.0;
-        read("adv_parameters.shadowing_scattering")        = sharpness * 2.5;
-        read("adv_parameters.max_shadow_density")          = std::get<double>(read("master_smoke_thickness")) * .005 + .01;
-        read("adv_parameters.extinction_color")            = std::get<std::array<double, 3>>(read("master_extinction_color"));
-        read("adv_parameters.scattering_tinting")          = std::get<std::array<double, 3>>(read("master_extinction_color"));
-        read("adv_parameters.ao_extinction")               = std::get<std::array<double, 3>>(read("master_extinction_color"));
-        read("adv_parameters.mopf_attenuation")            = 95.0;
-        read("adv_parameters.mopf_contribution")           = 85.0;
-        read("adv_parameters.mopf_phase_attenuation")      = 10.0;
-        read("adv_parameters.mopf_octaves")                = 15.0;
-        read("adv_parameters.mopf_phase_excentricity")     = std::get<double>(read("master_lighting_anisotropy"));
-        read("adv_parameters.scattering_intensity")        = 150.0;
-        read("adv_parameters.scattering_intensity_shapes") = 100.0;
-        read("adv_parameters.scattering_intensity_ground") = 25.0;
-        read("adv_parameters.scattering_attenuation")      = 0.0;
-        read("adv_parameters.powder_intensity")            = 0.0;
-        read("adv_parameters.ao_active")                   = ao > 0;
-        read("adv_parameters.ao_intensity")                = ao * 100;
-        read("adv_parameters.ao_intensity_dl")             = 100.0;
-        read("adv_parameters.ao_intensity_em")             = 100.0;
-        read("adv_parameters.ao_max_attenuation_dl")       = 35 + 60 * ao * ao;
-        read("adv_parameters.ao_max_attenuation_em")       = 35 + 60 * ao * ao;
-        read("adv_parameters.ao_radius")                   = 1.0;
-    }
-    void Node::evaluate_combustion(std::span<Value> values) const {
-        auto read = [&](std::string_view key) -> Value& { return values[parameter_index(key)]; };
-        if (std::get<bool>(read("adv_mode"))) return;
-        double smoke                                   = std::get<double>(read("master_smoke")) * .01;
-        double flame                                   = std::get<double>(read("master_flame")) * .01;
-        double expansion                               = std::get<double>(read("master_expansion")) * .01;
-        read("source.fuel_oif")                        = flame * 100.0;
-        read("source.combustion_ignition_temperature") = 2600.0;
-        read("source.combustion_temperature_gain")     = 12000.0 * flame;
-        read("source.combustion_flames_gain")          = 100.0;
-        read("source.combustion_fuel_loss")            = (60.0 - flame * 20.0) - flame * 20.0;
-        read("source.combustion_gas_release")          = expansion * 300.0;
-        read("source.extinction_smoke_temperature")    = 2160.0;
-        read("source.extinction_flames_loss")          = 100.0;
-        read("source.extinction_smoke_gain")           = smoke * 100.0;
-        read("source.combustion_prog_combustion")      = 50.0;
-        read("source.combustion_prog_extinction")      = 50.0;
-        read("source.flames_oxygen_weight")            = 100.0;
-    }
     namespace {
         struct EvaluationContext {
             const Graph& graph;
@@ -383,8 +334,7 @@ namespace node {
                 default: state.level = 0.0;
                 }
             }
-            if (item.kind == Kind::simulation) item.evaluate_combustion(values);
-            if (item.kind == Kind::shading) item.evaluate_shading(values);
+            if (auto derive = Definition::for_kind(item.kind).derive) derive(item, values);
             if ((item.kind == Kind::shape || item.kind == Kind::collider || item.kind == Kind::emitter || item.kind == Kind::emitter_particles) && plan.simulation < graph.nodes.size() && graph.nodes[plan.simulation].kind == Kind::simulation && index < plan.simulation_nodes.size() && plan.simulation_nodes[index]) {
                 auto entry             = std::ranges::find(this->transforms, item.id, &TransformState::id);
                 bool initial_transform = entry == this->transforms.end();

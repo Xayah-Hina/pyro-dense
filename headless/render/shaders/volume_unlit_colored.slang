@@ -40,16 +40,6 @@ Texture2D<float4> background_sampler : register(t8, space0);
 RWTexture2D<float4> raytrace_image : register(u16, space0);
 static float3 volume_size;
 static float eps;
-uint3 texture_size(Texture3D<float4> tex, uint level, out uint param) {
-    uint3 ret;
-    tex.GetDimensions(level, ret.x, ret.y, ret.z, param);
-    return ret;
-}
-float4 sample_voxel_data(float3 p, float3 size) {
-    float3 uvw  = p / size;
-    float4 data = voxel_sampler.SampleLevel(_voxel_sampler_sampler, uvw, 0.0f);
-    return data;
-}
 float4 get_color_smoke(float3 color, inout float density, float4 feature_mask, float light) {
     float3 shadow = (20.0f.xxx * light) * max(feature_mask.x, feature_mask.y);
     density *= element_smoke_level;
@@ -57,7 +47,6 @@ float4 get_color_smoke(float3 color, inout float density, float4 feature_mask, f
     output_color.w      = clamp(output_color.w, 0.0f, 1.0f);
     return output_color;
 }
-float linearstep(float low, float high, float value) { return clamp((value - low) / (high - low), 0.0f, 1.0f); }
 float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float max_distance) {
     float3 param         = dir;
     float3 offset_dither = get_offset_dither(dispatch_pixel, param, raymarch_dithering, checkerboard_rendering, raymarch_dithering_intensity);
@@ -85,7 +74,7 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float max_dist
     float3 pos_prev            = pos;
     float3 param_1             = pos_prev + offset_dither;
     float3 param_2             = size;
-    float4 d_prev              = sample_voxel_data(param_1, param_2);
+    float4 d_prev              = voxel_sampler.SampleLevel(_voxel_sampler_sampler, param_1 / param_2, 0.0f);
     float4 sample_prev         = 0.0f.xxxx;
     float2 s_mask_prev         = 0.0f.xx;
     float flames_prev          = 0.0f;
@@ -135,7 +124,7 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float max_dist
         float dt       = length_native(pos - pos_prev);
         float3 param_7 = mid + offset_dither;
         float3 param_8 = size;
-        float4 data2   = sample_voxel_data(param_7, param_8);
+        float4 data2   = voxel_sampler.SampleLevel(_voxel_sampler_sampler, param_7 / param_8, 0.0f);
         accumulated_density += (real_step_len * data2.x);
         accumulated_distance += real_step_len;
         float4 data3          = data2;
@@ -217,14 +206,8 @@ float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, float max_dist
     c                = clamp(c, 0.0f.xxxx, float4(1000.0f, 1000.0f, 1000.0f, 1.0f));
     return c;
 }
-float smin(inout float a, inout float b, float k) {
-    a = pow(a, k);
-    b = pow(b, k);
-    return pow((a * b) / (a + b), 1.0f / k);
-}
 [numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
-    uint _77_dummy_parameter;
-    volume_size = float3(int3(texture_size(voxel_sampler, uint(0), _77_dummy_parameter)));
+    volume_size = float3(int3(texture_dimensions(voxel_sampler)));
     eps         = 9.99999975e-05f;
     int2 index  = pixel_offset + int2(dispatch_index.xy);
     if (checkerboard_rendering != 0u) {

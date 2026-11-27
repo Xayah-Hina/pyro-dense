@@ -69,17 +69,6 @@ float mod(float x, float y) { return x - y * floor(x / y); }
 float2 mod(float2 x, float2 y) { return x - y * floor(x / y); }
 float3 mod(float3 x, float3 y) { return x - y * floor(x / y); }
 float4 mod(float4 x, float4 y) { return x - y * floor(x / y); }
-uint3 texture_size(Texture3D<float4> tex, uint level, out uint param) {
-    uint3 ret;
-    tex.GetDimensions(level, ret.x, ret.y, ret.z, param);
-    return ret;
-}
-uint2 image_size(RWTexture2D<float4> tex, out uint param) {
-    uint2 ret;
-    tex.GetDimensions(ret.x, ret.y);
-    param = 0u;
-    return ret;
-}
 float2 box_intersection(float3 ro, float3 rd, float3 rad) {
     float3 m       = 1.0f.xxx / rd;
     float3 n       = m * ro;
@@ -353,13 +342,10 @@ float4 get_background(uint2 dispatch_pixel, float2 ndc, float3 ray_position, flo
     return float4(background_color + max(0.0f.xxx, ground_color * light_intensity), 1.0f);
 }
 [numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
-    uint _112_dummy_parameter;
-    volume_size = float3(int3(texture_size(voxel_sampler, uint(0), _112_dummy_parameter)));
-    uint _118_dummy_parameter;
-    ambient_size = float3(int3(texture_size(mip0_sampler, uint(0), _118_dummy_parameter)));
+    volume_size = float3(int3(texture_dimensions(voxel_sampler)));
+    ambient_size = float3(int3(texture_dimensions(mip0_sampler)));
     int2 index   = pixel_offset + int2(dispatch_index.xy);
-    uint _2440_dummy_parameter;
-    float2 image_size = float2(int2(image_size(raytrace_image, _2440_dummy_parameter)));
+    float2 image_size = float2(int2(storage_dimensions(raytrace_image)));
     float2 invdim     = 1.0f.xx / image_size;
     if (checkerboard_rendering != 0u) {
         int checker = int((dispatch_index.y + uint(frame_oddness)) % 2u);

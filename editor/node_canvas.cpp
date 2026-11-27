@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 module;
@@ -489,7 +489,7 @@ namespace editor {
                         if (node::Definition::accepts_input(kind, creation_connection->output, definition.kind, input.port)) node_choices.emplace_back(definition.kind, node::Link{creation_connection->source, 0, input.port, {}, creation_connection->output});
                     auto payload = node::Definition::for_kind(kind).outputs[creation_connection->output].payload;
                     if (payload == node::Payload::signal || payload == node::Payload::color || payload == node::Payload::gradient)
-                        for (const auto& parameter : node::Definition::parameters(definition.kind).defaults)
+                        for (const auto& parameter : node::Definition::defaults(definition.kind).parameters)
                             if (parameter.modulatable && node::Definition::parameter_change(definition.kind, parameter.key) != node::Change::reset && node::Definition::accepts_input(kind, creation_connection->output, definition.kind, {}, parameter.key)) node_choices.emplace_back(definition.kind, node::Link{creation_connection->source, 0, {}, parameter.key, creation_connection->output});
                 } else {
                     auto kind = graph.nodes[graph.node_index(creation_connection->target)].kind;
@@ -661,7 +661,7 @@ namespace editor {
                     }
                     if (expandable && expanded && !requested_node) {
                         std::optional<node::Node> prototype;
-                        if (creation_connection->source && std::ranges::any_of(std::span(node_choices).subspan(begin, end - begin), [](const auto& entry) { return !entry.second.parameter.empty(); })) prototype = node::Node{.kind = kind, .parameters = node::Definition::parameters(kind).defaults};
+                        if (creation_connection->source && std::ranges::any_of(std::span(node_choices).subspan(begin, end - begin), [](const auto& entry) { return !entry.second.parameter.empty(); })) prototype = node::Node{.kind = kind, .parameters = node::Definition::defaults(kind).parameters};
                         ImGui::Indent(18 * dpi);
                         ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {0, .5f});
                         for (auto index = begin; index < end; ++index) {

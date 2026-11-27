@@ -4,15 +4,12 @@
  */
 
 #include "particle_sources.cuh"
-#include "runtime.cuh"
 #include "transform.cuh"
 #include <algorithm>
 #include <numbers>
 
 namespace headless {
-    void ParticleSources::prepare(const node::Graph& graph, Runtime& runtime, InputPhase phase) {
-        const auto& values = runtime.values;
-        auto& particles    = runtime.solver.particles;
+    void ParticleSources::prepare(const node::Graph& graph, const node::Evaluation& values, pyro::Particles& particles, bool advancing) {
         std::erase_if(transforms, [&](const auto& state) { return std::ranges::none_of(graph.nodes, [&](const auto& item) { return item.id == state.id && (item.kind == node::Kind::shape || item.kind == node::Kind::emitter_particles); }); });
         for (std::size_t index = 0; index < graph.nodes.size(); ++index) {
             const auto& item = graph.nodes[index];
@@ -21,7 +18,7 @@ namespace headless {
             auto state     = std::ranges::find(transforms, item.id, &ParticleTransformState::id);
             if (state == transforms.end()) state = transforms.emplace(transforms.end(), ParticleTransformState{item.id, transform, transform, transform});
             else state->current = transform;
-            if (phase == InputPhase::advance) {
+            if (advancing) {
                 auto motion = std::ranges::find(values.transforms, item.id, &node::TransformState::id);
                 if (motion != values.transforms.end()) {
                     if (motion->position_animated) state->previous.position = motion->previous.position;
@@ -30,16 +27,18 @@ namespace headless {
             }
         }
 
-        nodes.clear();
-        particles.sources.clear();
+        for (std::size_t i = 0; i < slots.size(); ++i) {
+            slots[i].node.reset();
+            auto& source              = particles.sources[i];
+            source.active             = false;
+            source.burst              = false;
+            source.physics.num_shapes = 0;
+        }
         particles.shapes.clear();
-        particles.inject = false;
     }
-    void ParticleSources::append(const node::Graph& graph, Runtime& runtime, InputPhase phase, std::size_t index) {
+    void ParticleSources::append(const node::Graph& graph, const node::Plan& plan, const node::Evaluation& values, pyro::Particles& particles, std::size_t index, std::pair<int, int> masks) {
         const auto& item           = graph.nodes[index];
-        const auto& values         = runtime.values;
-        auto& particles            = runtime.solver.particles;
-        const auto emitter_pose    = node::Pose::from_transform(values.evaluate_transform(graph, index));
+        const auto emitter_pose    = Pose::from_transform(values.evaluate_transform(graph, index));
         const auto emitter_history = std::ranges::find(transforms, item.id, &ParticleTransformState::id);
         auto read                  = [&](std::string_view key) -> const node::Value& { return values.parameters[index][item.parameter_index(key)]; };
         auto number                = [&](std::string_view key) { return std::get<double>(read(key)); };
@@ -59,7 +58,7 @@ namespace headless {
         // Find Emission Shapes
         // ============================================================================
         std::vector<std::size_t> source_shapes;
-        for (const auto& shape : runtime.plan.incoming[index])
+        for (const auto& shape : plan.incoming[index])
             if (!shape.is_parameter && shape.port == node::Port::first && graph.nodes[shape.source].enabled) source_shapes.push_back(shape.source);
         unsigned int count = static_cast<unsigned int>(std::max(std::size_t(1), source_shapes.size()));
         for (unsigned int source_index = 0; source_index < count; ++source_index) {
@@ -139,7 +138,7 @@ namespace headless {
                     spawn.emission_spiral_pinching    = shape_real("spiral_pinching") * .01f;
                     break;
                 }
-                const auto pose      = emitter_pose.compose(node::Pose::from_transform(shape_transform));
+                const auto pose      = emitter_pose.compose(Pose::from_transform(shape_transform));
                 spawn.spawn_position = pose.position;
                 spawn.spawn_rotation = pose.rotation;
                 if (!std::get<bool>(shape_read("shape_active"))) rate = burst_size = 0.f;
@@ -228,7 +227,6 @@ namespace headless {
             // ============================================================================
             // Attach Masks, Motion History, and Curves
             // ============================================================================
-            auto masks          = runtime.inputs.shapes.append(graph, runtime, phase, index, particles.shapes);
             spawn.start_shapes  = masks.first;
             spawn.num_shapes    = masks.second;
             physics.start_shape = masks.first;
@@ -239,49 +237,58 @@ namespace headless {
             float3* positions[]{&spawn.spawn_previous_position, &spawn.spawn_penultimate_position};
             float4* rotations[]{&spawn.spawn_previous_rotation, &spawn.spawn_penultimate_rotation};
             for (int history = 0; history < 2; ++history) {
-                auto pose = node::Pose::from_transform(*emitter_poses[history]);
-                if (shape_poses[history]) pose = pose.compose(node::Pose::from_transform(*shape_poses[history]));
+                auto pose = Pose::from_transform(*emitter_poses[history]);
+                if (shape_poses[history]) pose = pose.compose(Pose::from_transform(*shape_poses[history]));
                 else if (!shape) pose.rotation = make_float4(0, 0, 0, 0);
                 *positions[history] = pose.position;
                 *rotations[history] = pose.rotation;
             }
-            int curve                          = static_cast<int>(particles.sources.size()) * 7;
+            std::pair<std::uint64_t, std::uint64_t> identity{item.id, shape ? shape->id : 0};
+            auto slot                          = std::ranges::find_if(slots, [&](const auto& source) { return source.identity == identity && !source.node; });
+            auto i                             = static_cast<std::size_t>(slot - slots.begin());
+            int curve                          = static_cast<int>(i) * 7;
             physics.size_curve                 = curve;
             spawn.part_inject_temperature_ramp = curve + 1;
             physics.curve_fade_id              = curve + 2;
-            particles.inject |= spawn.inject_components;
-            particles.sources.emplace_back(spawn, physics, rate, burst_size, active, burst);
-            nodes.push_back(index);
+            pyro::ParticleSource source{spawn, physics, rate, burst_size, active, burst};
+            if (slot == slots.end()) {
+                slots.push_back({identity, index});
+                particles.sources.push_back(source);
+            } else {
+                slot->node           = index;
+                particles.sources[i] = source;
+            }
         }
     }
 
-    void ParticleSources::upload_curves(const node::Graph& graph, Runtime& runtime, InputPhase phase, bool changed) {
-        auto& core         = runtime.solver;
-        const auto& values = runtime.values;
-        const auto& plan   = runtime.plan;
-
+    void ParticleSources::upload_curves(const node::Graph& graph, const node::Plan& plan, const node::Evaluation& values, pyro::Particles& particles, pyro::CurveTable& curves, ::cuda::stream_ref stream, bool advancing, bool changed) {
         // ============================================================================
         // Bake and Upload Curves and Particle Gradients
         // ============================================================================
-        if ((!curves_pending || phase == InputPhase::advance) && (curves_pending || changed)) {
-            int height = static_cast<int>(nodes.size()) * 7;
-            std::vector<float> samples(256 * height);
-            for (std::size_t i = 0; i < nodes.size(); ++i) {
-                const auto& item = graph.nodes[nodes[i]];
+        changed |= curve_topology != graph.topology_revision;
+        if ((!curves_pending || advancing) && (curves_pending || changed)) {
+            int height = static_cast<int>(slots.size()) * 7;
+            curve_samples.resize(256ull * height);
+            for (std::size_t i = 0; i < slots.size(); ++i) {
+                if (!slots[i].node) continue;
+                const auto& item = graph.nodes[*slots[i].node];
                 for (std::size_t curve = 0; curve < item.curves.size(); ++curve) {
                     auto row = item.curves[curve].samples();
-                    std::copy(row.begin(), row.end(), samples.begin() + (i * 7 + curve) * 256);
+                    std::copy(row.begin(), row.end(), curve_samples.begin() + (i * 7 + curve) * 256);
                 }
             }
-            if (height) core.scene.curves.upload(make_int2(256, height), samples, core.stream);
+            if (height) curves.upload(make_int2(256, height), curve_samples, stream);
             curves_pending = false;
+            curve_topology = graph.topology_revision;
         }
         std::vector<std::pair<std::size_t, int>> gradients;
-        for (std::size_t i = 0; i < nodes.size(); ++i) {
-            for (const auto& edge : plan.incoming[nodes[i]]) {
+        for (std::size_t i = 0; i < slots.size(); ++i) {
+            if (!slots[i].node) continue;
+            const auto index = *slots[i].node;
+            for (const auto& edge : plan.incoming[index]) {
                 const auto& source = graph.nodes[edge.source];
-                if (!edge.is_parameter || graph.nodes[nodes[i]].parameters[edge.parameter].key != "particles_initial_color" || source.kind != node::Kind::color_gradient || !source.enabled) continue;
-                core.particles.sources[i].spawn.gradient_row = static_cast<int>(gradients.size());
+                if (!edge.is_parameter || graph.nodes[index].parameters[edge.parameter].key != "particles_initial_color" || source.kind != node::Kind::color_gradient || !source.enabled) continue;
+                particles.sources[i].spawn.gradient_row = static_cast<int>(gradients.size());
                 gradients.emplace_back(edge.source, std::get<int>(values.parameters[edge.source][source.parameter_index("color_gradient.color_space")]));
                 break;
             }
@@ -290,18 +297,25 @@ namespace headless {
             std::vector<float4> samples(gradients.size() * 256);
             for (std::size_t i = 0; i < gradients.size(); ++i) {
                 const auto [source, mode] = gradients[i];
-                const auto row = graph.nodes[source].gradient.bake(mode);
+                const auto row            = graph.nodes[source].gradient.bake(mode);
                 for (std::size_t x = 0; x < row.size(); ++x) samples[i * 256 + x] = make_float4(row[x][0], row[x][1], row[x][2], row[x][3]);
             }
-            if (!gradients.empty()) core.particles.upload_gradients(make_int2(256, static_cast<int>(gradients.size())), samples);
+            if (!gradients.empty()) particles.upload_gradients(make_int2(256, static_cast<int>(gradients.size())), samples);
             gradient_sources = std::move(gradients);
         }
     }
 
-    void ParticleSources::commit_transforms() {
+    void ParticleSources::commit_transforms(pyro::Particles& particles) {
         for (auto& history : transforms) {
             history.penultimate = history.previous;
             history.previous    = history.current;
+        }
+        for (auto& source : particles.sources) {
+            auto& spawn                      = source.spawn;
+            spawn.spawn_penultimate_position = spawn.spawn_previous_position;
+            spawn.spawn_penultimate_rotation = spawn.spawn_previous_rotation;
+            spawn.spawn_previous_position    = spawn.spawn_position;
+            spawn.spawn_previous_rotation    = spawn.spawn_rotation;
         }
     }
 }

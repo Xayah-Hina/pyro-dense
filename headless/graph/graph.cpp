@@ -10,44 +10,6 @@
 #include <stdexcept>
 
 namespace node {
-    namespace {
-        // ============================================================================
-        // Curve and Gradient Defaults
-        // ============================================================================
-        constexpr std::array<GradientStop, 2> default_gradient_stops{{
-            {{0, 0, 0, 1}, 0},
-            {{1, 1, 1, 1}, 1},
-        }};
-        constexpr CurveKey default_rising_curve_keys[]{
-            {{2, {}}, {2, {}}, 2, 0, 0},
-            {{2, {}}, {2, {}}, 2, 1, 1},
-        };
-        constexpr CurveKey default_flat_curve_keys[]{
-            {{2, {}}, {2, {}}, 2, 1, 0},
-            {{2, {}}, {2, {}}, 2, 1, 1},
-        };
-        constexpr CurveKey default_falling_curve_keys[]{
-            {{2, {}}, {2, {}}, 2, 1, 0},
-            {{2, {}}, {2, {}}, 2, 0, 1},
-        };
-        constexpr CurveKey default_waveform_curve_keys[]{
-            {{3, {}}, {3, {}}, 2, 0, 0},
-            {{3, {}}, {3, {}}, 2, 1, 1},
-        };
-
-        constexpr std::string_view default_shape_particle_curves[]{"size", "advection", "tightness", "drag", "chaos"};
-        constexpr std::pair<std::string_view, std::span<const CurveKey>> default_particle_emitter_curves[]{
-            {"size", default_flat_curve_keys},
-            {"temperature", default_rising_curve_keys},
-            {"temperature_fade", default_falling_curve_keys},
-            {"smoke_fade", default_falling_curve_keys},
-            {"fuel_fade", default_falling_curve_keys},
-            {"flames_fade", default_falling_curve_keys},
-            {"velocity_fade", default_falling_curve_keys},
-        };
-        constexpr std::string_view default_output_modulation_curves[]{"per_octave", "source", "mask"};
-
-    }
     std::array<double, 4> Parameter::components(const Value& value) {
         return std::visit(
             [](const auto& item) {
@@ -86,7 +48,7 @@ namespace node {
         if (normalized == zero) return 0.0;
         return bounds[1] * std::pow((normalized - zero) / (1.0 - zero), power);
     }
-    std::size_t Node::parameter_index(std::string_view key) const { return Definition::parameters(kind).slots.at(key); }
+    std::size_t Node::parameter_index(std::string_view key) const { return Definition::defaults(kind).slots.at(key); }
     Parameter& Node::parameter(std::string_view key) { return parameters[parameter_index(key)]; }
     const Parameter& Node::parameter(std::string_view key) const { return parameters[parameter_index(key)]; }
     std::size_t Graph::node_index(std::uint64_t id) const {
@@ -101,23 +63,8 @@ namespace node {
         ++this->render_revision;
     }
     Node& Graph::add(Kind kind) {
-        this->nodes.push_back({.id = this->next_id++, .kind = kind, .name = std::string(Definition::for_kind(kind).name), .parameters = Definition::parameters(kind).defaults});
-        if (kind == Kind::math)
-            for (auto& p : this->nodes.back().parameters)
-                if (p.key.starts_with("ins.")) p.exposed = true;
-        auto& curves   = this->nodes.back().curves;
-        auto add_curve = [&](std::string name, std::span<const CurveKey> keys) { curves.push_back({std::move(name), {keys.begin(), keys.end()}}); };
-        if (kind == Kind::color_gradient) this->nodes.back().gradient.stops.assign(default_gradient_stops.begin(), default_gradient_stops.end());
-        if (kind == Kind::shape_particles)
-            for (auto name : default_shape_particle_curves) add_curve(std::string(name), default_rising_curve_keys);
-        if (kind == Kind::emitter_particles)
-            for (const auto& [name, keys] : default_particle_emitter_curves) add_curve(std::string(name), keys);
-        if (kind == Kind::oscillator) add_curve("custom_waveform", default_waveform_curve_keys);
-        if (kind == Kind::shape_burst) add_curve("growth", default_rising_curve_keys);
-        if (kind == Kind::output)
-            for (int slot = 0; slot < 4; ++slot)
-                for (auto name : default_output_modulation_curves) add_curve("modulations." + std::to_string(slot) + "." + std::string(name), default_rising_curve_keys);
-        for (auto& curve : curves) curve.update_handles();
+        const auto& defaults = Definition::defaults(kind);
+        this->nodes.push_back({.id = this->next_id++, .kind = kind, .name = std::string(Definition::for_kind(kind).name), .parameters = defaults.parameters, .curves = defaults.curves, .gradient = defaults.gradient});
         ++this->topology_revision;
         this->touch(Change::simulation);
         return this->nodes.back();
@@ -163,15 +110,6 @@ namespace node {
         ++this->topology_revision;
         this->touch(Change::simulation);
     }
-    void Graph::apply_projection_preset(std::uint64_t id, int preset) {
-        auto& item = this->nodes[this->node_index(id)];
-        for (std::size_t field = 0; field < projection_parameters.size(); ++field) {
-            auto& value = item.parameter(projection_parameters[field]).value;
-            value       = Parameter::from_components(value, {projection_presets[preset][field], 0, 0, 0});
-        }
-        this->touch(Change::simulation);
-    }
-
     Plan Graph::compile() const {
         std::vector<std::size_t> order;
         std::vector<Connection> connections;
@@ -250,6 +188,6 @@ namespace node {
         }
         animated_simulation |= std::ranges::any_of(this->nodes, [](const auto& item) { return item.kind == Kind::shape_particles; });
         const auto& sim = nodes[simulation];
-        return {.order = std::move(order), .connections = std::move(connections), .incoming = std::move(incoming), .simulation_nodes = std::move(simulation_nodes), .simulation = simulation, .fps_slot = sim.parameter_index("simulation_fps"), .freeze_slot = sim.parameter_index("freeze"), .advection_offset_slot = sim.parameter_index("advection.advection_offset"), .topology_revision = topology_revision, .animated_simulation = animated_simulation, .animated_rendering = animated_rendering};
+        return {.order = std::move(order), .connections = std::move(connections), .incoming = std::move(incoming), .simulation_nodes = std::move(simulation_nodes), .simulation = simulation, .fps_slot = sim.parameter_index("simulation_fps"), .freeze_slot = sim.parameter_index("freeze"), .topology_revision = topology_revision, .animated_simulation = animated_simulation, .animated_rendering = animated_rendering};
     }
 }

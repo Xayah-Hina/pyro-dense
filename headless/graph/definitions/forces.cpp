@@ -274,11 +274,11 @@ namespace node {
         // ============================================================================
         // Parameter Defaults
         // ============================================================================
-        static void populate(Kind kind, ParameterSet& set) {
+        static void populate(Kind kind, NodeDefaults& set) {
             set.add("force_active", true);
             if (kind != Kind::force_vorticles) {
                 set.add("mode", 0);
-                set.defaults.back().choices = 3;
+                set.parameters.back().choices = 3;
             }
             switch (kind) {
             case Kind::force_vorticles: set.append(default_vorticle_parameters); break;

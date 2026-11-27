@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 module render.targets;
@@ -31,19 +31,5 @@ namespace render {
         memory = vk::raii::DeviceMemory(device, {.allocationSize = requirements.size, .memoryTypeIndex = type});
         buffer.bindMemory(*memory, 0);
         mapped = memory.mapMemory(0, bytes);
-    }
-    ComputePass::ComputePass(const vk::raii::Device& device, const std::filesystem::path& source, std::initializer_list<vk::DescriptorSetLayoutBinding> entries)
-        : bindings(entries) {
-        descriptors                 = vk::raii::DescriptorSetLayout(device, {.flags = vk::DescriptorSetLayoutCreateFlagBits::ePushDescriptor, .bindingCount = static_cast<std::uint32_t>(bindings.size()), .pBindings = bindings.data()});
-        vk::DescriptorSetLayout set = *descriptors;
-        layout                      = vk::raii::PipelineLayout(device, {.setLayoutCount = 1, .pSetLayouts = &set});
-        std::ifstream file;
-        file.exceptions(std::ios::badbit | std::ios::failbit);
-        file.open(source, std::ios::binary | std::ios::ate);
-        std::vector<std::uint32_t> code(static_cast<std::size_t>(file.tellg()) / 4);
-        file.seekg(0);
-        file.read(reinterpret_cast<char*>(code.data()), code.size() * 4);
-        vk::raii::ShaderModule shader(device, {.codeSize = code.size() * 4, .pCode = code.data()});
-        pipeline = vk::raii::Pipeline(device, nullptr, vk::ComputePipelineCreateInfo{.stage = {.stage = vk::ShaderStageFlagBits::eCompute, .module = *shader, .pName = "main"}, .layout = *layout});
     }
 }

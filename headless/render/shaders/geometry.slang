@@ -28,23 +28,21 @@ public
 public
     bool is_moving;
 };
-public
-struct Particle_GPU {
-public
-    float3 position;
-public
-    float size;
-public
-    float3 velocity;
-public
-    float current_life;
-public
-    float4 rotational_speed;
-public
-    float3 impact_position;
-public
-    float impact_size;
-};
+DistanceOp load_distance_op(ByteAddressBuffer source, uint index) {
+    uint offset = index * 112;
+    DistanceOp op;
+    op.rot = asfloat(source.Load4(offset));
+    op.pos = asfloat(source.Load3(offset + 16));
+    op.scale = asfloat(source.Load(offset + 28));
+    op.previous_rot = asfloat(source.Load4(offset + 32));
+    op.previous_pos = asfloat(source.Load3(offset + 48));
+    op.previous_scale = asfloat(source.Load(offset + 60));
+    op.type = int(source.Load(offset + 64));
+    [unroll] for (int i = 0; i < 7; ++i) op.params[i] = asfloat(source.Load(offset + 68 + 4 * i));
+    op.particles_info = int(source.Load(offset + 104));
+    op.is_moving = source.Load(offset + 108) != 0u;
+    return op;
+}
 public
 struct Surface {
 public
@@ -57,29 +55,6 @@ public
     int num_shapes;
 public
     uint flags;
-};
-public
-struct DistanceOp_1 {
-public
-    float4 rot;
-public
-    float3 pos;
-public
-    float scale;
-public
-    float4 previous_rot;
-public
-    float3 previous_pos;
-public
-    float previous_scale;
-public
-    int type;
-public
-    float params[7];
-public
-    int particles_info;
-public
-    uint is_moving;
 };
 public
 struct ForceMask {
@@ -732,40 +707,13 @@ float get_collider_mask(float3 p, int col_id, out float extra_mask_weight) {
     e              = collider[col_id];
     uint stack_len = 0u;
     float dist_all = 1e+09f;
-    DistanceOp op;
     float3 extra_speed;
     float3 param_3;
     float param_4;
     uint stack_dist[2] = {0u, 0u};
     float3 param_8;
     for (int i = e.start_shapes; i < (e.start_shapes + e.num_shapes); i++) {
-        DistanceOp_1 _2805;
-        _2805.rot            = asfloat(collision_shapes.Load4(i * 112 + 0));
-        _2805.pos            = asfloat(collision_shapes.Load3(i * 112 + 16));
-        _2805.scale          = asfloat(collision_shapes.Load(i * 112 + 28));
-        _2805.previous_rot   = asfloat(collision_shapes.Load4(i * 112 + 32));
-        _2805.previous_pos   = asfloat(collision_shapes.Load3(i * 112 + 48));
-        _2805.previous_scale = asfloat(collision_shapes.Load(i * 112 + 60));
-        _2805.type           = int(collision_shapes.Load(i * 112 + 64));
-        [unroll] for (int _12ident = 0; _12ident < 7; _12ident++) { _2805.params[_12ident] = asfloat(collision_shapes.Load(_12ident * 4 + i * 112 + 68)); }
-        _2805.particles_info = int(collision_shapes.Load(i * 112 + 104));
-        _2805.is_moving      = collision_shapes.Load(i * 112 + 108);
-        op.rot               = _2805.rot;
-        op.pos               = _2805.pos;
-        op.scale             = _2805.scale;
-        op.previous_rot      = _2805.previous_rot;
-        op.previous_pos      = _2805.previous_pos;
-        op.previous_scale    = _2805.previous_scale;
-        op.type              = _2805.type;
-        op.params[0]         = _2805.params[0];
-        op.params[1]         = _2805.params[1];
-        op.params[2]         = _2805.params[2];
-        op.params[3]         = _2805.params[3];
-        op.params[4]         = _2805.params[4];
-        op.params[5]         = _2805.params[5];
-        op.params[6]         = _2805.params[6];
-        op.particles_info    = _2805.particles_info;
-        op.is_moving         = _2805.is_moving != 0u;
+        DistanceOp op = load_distance_op(collision_shapes, i);
         if (op.type < 99) {
             float local_extra_mask_weight = 1.0f;
             float3 param                  = p;
@@ -808,40 +756,13 @@ float get_emitter_mask_noramp(float3 p, int emit_id, out float extra_mask_weight
     e              = emitter[emit_id];
     uint stack_len = 0u;
     float dist_all = 1e+09f;
-    DistanceOp op;
     float3 extra_speed;
     float3 param_3;
     float param_4;
     float stack_dist[2] = {0.0f, 0.0f};
     float3 param_8;
     for (int i = e.start_shapes; i < (e.start_shapes + e.num_shapes); i++) {
-        DistanceOp_1 _3056;
-        _3056.rot            = asfloat(emission_shapes.Load4(i * 112 + 0));
-        _3056.pos            = asfloat(emission_shapes.Load3(i * 112 + 16));
-        _3056.scale          = asfloat(emission_shapes.Load(i * 112 + 28));
-        _3056.previous_rot   = asfloat(emission_shapes.Load4(i * 112 + 32));
-        _3056.previous_pos   = asfloat(emission_shapes.Load3(i * 112 + 48));
-        _3056.previous_scale = asfloat(emission_shapes.Load(i * 112 + 60));
-        _3056.type           = int(emission_shapes.Load(i * 112 + 64));
-        [unroll] for (int _14ident = 0; _14ident < 7; _14ident++) { _3056.params[_14ident] = asfloat(emission_shapes.Load(_14ident * 4 + i * 112 + 68)); }
-        _3056.particles_info = int(emission_shapes.Load(i * 112 + 104));
-        _3056.is_moving      = emission_shapes.Load(i * 112 + 108);
-        op.rot               = _3056.rot;
-        op.pos               = _3056.pos;
-        op.scale             = _3056.scale;
-        op.previous_rot      = _3056.previous_rot;
-        op.previous_pos      = _3056.previous_pos;
-        op.previous_scale    = _3056.previous_scale;
-        op.type              = _3056.type;
-        op.params[0]         = _3056.params[0];
-        op.params[1]         = _3056.params[1];
-        op.params[2]         = _3056.params[2];
-        op.params[3]         = _3056.params[3];
-        op.params[4]         = _3056.params[4];
-        op.params[5]         = _3056.params[5];
-        op.params[6]         = _3056.params[6];
-        op.particles_info    = _3056.particles_info;
-        op.is_moving         = _3056.is_moving != 0u;
+        DistanceOp op = load_distance_op(emission_shapes, i);
         if (op.type < 99) {
             float local_extra_mask_weight = 1.0f;
             float3 param                  = p;
@@ -882,40 +803,13 @@ public
 float get_force_mask_noramp(float3 p, int start, int num) {
     uint stack_len = 0u;
     float dist_all = 1e+09f;
-    DistanceOp op;
     float3 extra_speed;
     float3 param_3;
     float param_4;
     float stack_dist[2] = {0.0f, 0.0f};
     float3 param_8;
     for (int i = 0; i < num; i++) {
-        DistanceOp_1 _3213;
-        _3213.rot            = asfloat(emission_shapes.Load4((start + i) * 112 + 0));
-        _3213.pos            = asfloat(emission_shapes.Load3((start + i) * 112 + 16));
-        _3213.scale          = asfloat(emission_shapes.Load((start + i) * 112 + 28));
-        _3213.previous_rot   = asfloat(emission_shapes.Load4((start + i) * 112 + 32));
-        _3213.previous_pos   = asfloat(emission_shapes.Load3((start + i) * 112 + 48));
-        _3213.previous_scale = asfloat(emission_shapes.Load((start + i) * 112 + 60));
-        _3213.type           = int(emission_shapes.Load((start + i) * 112 + 64));
-        [unroll] for (int _16ident = 0; _16ident < 7; _16ident++) { _3213.params[_16ident] = asfloat(emission_shapes.Load(_16ident * 4 + (start + i) * 112 + 68)); }
-        _3213.particles_info = int(emission_shapes.Load((start + i) * 112 + 104));
-        _3213.is_moving      = emission_shapes.Load((start + i) * 112 + 108);
-        op.rot               = _3213.rot;
-        op.pos               = _3213.pos;
-        op.scale             = _3213.scale;
-        op.previous_rot      = _3213.previous_rot;
-        op.previous_pos      = _3213.previous_pos;
-        op.previous_scale    = _3213.previous_scale;
-        op.type              = _3213.type;
-        op.params[0]         = _3213.params[0];
-        op.params[1]         = _3213.params[1];
-        op.params[2]         = _3213.params[2];
-        op.params[3]         = _3213.params[3];
-        op.params[4]         = _3213.params[4];
-        op.params[5]         = _3213.params[5];
-        op.params[6]         = _3213.params[6];
-        op.particles_info    = _3213.particles_info;
-        op.is_moving         = _3213.is_moving != 0u;
+        DistanceOp op = load_distance_op(emission_shapes, start + i);
         if (op.type < 99) {
             float local_extra_mask_weight = 1.0f;
             float3 param                  = p;

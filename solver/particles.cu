@@ -3,6 +3,7 @@
  * Last Update: 2026-11-27
  */
 
+#include "grid_device.cuh"
 #include "particles.cuh"
 #include "scene_device.cuh"
 #include <algorithm>
@@ -798,11 +799,12 @@ namespace pyro {
         }
 
         // ============================================================================
-        // Pack Emitter and Contact State
-        // Store emitter ID in the low byte, control flags in bits 13..15, and contact coefficients in the upper two bytes.
-        // Negative lifetime marks a rejected spawn. Give each trail slot its own ID.
+        // Store Particle Spawn State
+        // Store the emitter slot in emitter_index. Pack control flags in bits 13..15 and contact coefficients in the upper two bytes.
+        // Negative lifetime marks a rejected spawn. Give each trail slot its own ID. TODO: REVIEW
         // ============================================================================
-        unsigned int packed_data_tmp = params.config.emitter_index & 0xFF | ((random_init2.x >= params.config.particles_fading_probability) ? (1 << 13) : 0) | ((params.config.inject_components) ? (1 << 14) : 0) | ((params.config.emit_frozen) ? (1 << 15) : 0);
+        pt.emitter_index             = params.config.emitter_index;
+        unsigned int packed_data_tmp = ((random_init2.x >= params.config.particles_fading_probability) ? (1 << 13) : 0) | ((params.config.inject_components) ? (1 << 14) : 0) | ((params.config.emit_frozen) ? (1 << 15) : 0);
         pt.packed_bounciness_sliding = (pt.packed_bounciness_sliding & 0xFFFF0000) | packed_data_tmp;
         pt.lifetime                  = keepit ? __fmaf_rn(__fmul_rn(per_particle_random1.x, params.config.particles_lifetime_rnd), params.config.particles_lifetime, params.config.particles_lifetime) : -1.0f;
         pt.current_lifetime          = 0;
@@ -877,9 +879,8 @@ namespace pyro {
             pt.previous_position = pt.position;
         }
         if (pt.lifetime > 0) {
-            unsigned int emitter_index   = (pt.packed_bounciness_sliding & 0xFF);
             bool frozen                  = (((pt.packed_bounciness_sliding >> 15) & 1) != 0);
-            ParticleEmitter emitter_data = params.emitters[emitter_index];
+            ParticleEmitter emitter_data = params.emitters[pt.emitter_index];
             int index_rand               = index + int(particle_hash_uint(int(params.config.time_in_seconds * 999) + emitter_data.seed * 7151));
             float mass;
             float physics;
@@ -1316,7 +1317,7 @@ namespace pyro {
         // Estimate path length in base voxels, cap at 10, and step from current toward previous position.
         // Map each retained sample to the nearest cell. Concurrent particles store directly to the same cell words.
         // ============================================================================
-        const ParticleEmitter& emitter      = params.emitters[flags & 255u];
+        const ParticleEmitter& emitter      = params.emitters[particle.emitter_index];
         float steps                         = min(10.f, (length(particle.position - particle.previous_position) / (params.maximum - params.minimum).x) * params.size.x);
         float ratio                         = clamp(1.f / steps, 0.f, 1.f);
         volatile unsigned int* accumulation = params.accumulation;

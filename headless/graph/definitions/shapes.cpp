@@ -214,11 +214,12 @@ namespace node {
         // ============================================================================
         // Parameter Defaults
         // ============================================================================
-        static void populate(Kind kind, ParameterSet& set) {
+        static void populate(Kind kind, NodeDefaults& set) {
             set.add("shape_active", true);
             switch (kind) {
             case Kind::shape_burst:
                 {
+                    set.add_curve("growth", 0, 1);
                     BurstConfig value{};
                     PhysicsBindings::bind_parameters(value, [&](std::string_view key, const auto& field) { set.add(key, PhysicsBindings::native_value(field)); });
                     break;

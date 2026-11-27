@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-27
  */
 
 export module editor.presentation;
@@ -26,14 +26,17 @@ export namespace editor {
         vk::raii::SurfaceKHR surface{nullptr};
         vk::raii::SwapchainKHR swapchain{nullptr};
         std::vector<SwapImage> images;
-        std::array<PresentFrame, 2> frames;
         bool resize_requested{};
         Presentation(render::Renderer& renderer, void* window, unsigned int width, unsigned int height);
         Presentation(const Presentation&)            = delete;
         Presentation& operator=(const Presentation&) = delete;
         ~Presentation();
+        void wait_for_frame(unsigned int index);
         void wait();
         void resize(unsigned int width, unsigned int height);
-        void present(unsigned int frame_index);
+        void present(std::optional<unsigned int> frame_index);
+
+    private:
+        std::array<PresentFrame, 2> frames;
     };
 }

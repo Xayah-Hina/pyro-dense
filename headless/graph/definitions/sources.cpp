@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "graph/graph.hpp"
@@ -101,7 +101,7 @@ namespace node {
         // ============================================================================
         // Parameter Defaults
         // ============================================================================
-        static void populate(Kind kind, ParameterSet& set) {
+        static void populate(Kind kind, NodeDefaults& set) {
             if (kind == Kind::emitter) {
                 pyro::Emitter value{
                     .emit_pulse_cycle    = 1.f,

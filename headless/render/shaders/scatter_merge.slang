@@ -22,16 +22,9 @@ SamplerState _mip2_sampler_sampler : register(s2, space0);
 Texture3D<float4> mip3_sampler : register(t3, space0);
 [[vk::binding(35, 0)]]
 SamplerState _mip3_sampler_sampler : register(s3, space0);
-uint3 image_size(RWTexture3D<float4> tex, out uint param) {
-    uint3 ret;
-    tex.GetDimensions(ret.x, ret.y, ret.z);
-    param = 0u;
-    return ret;
-}
 [numthreads(8, 8, 8)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int3 index = int3(dispatch_index);
-    uint _251_dummy_parameter;
-    int3 image_size  = int3(image_size(x_image, _251_dummy_parameter));
+    int3 image_size  = int3(storage_dimensions(x_image));
     float density    = mip0_sampler.Load(int4(index, 0)).x;
     float3 uvw       = float3(float(index.x), float(index.y), float(index.z)) / float3(image_size);
     float3 param     = uvw;

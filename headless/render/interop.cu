@@ -4,9 +4,7 @@
  */
 
 #include "interop.cuh"
-#include <Windows.h>
 #include <algorithm>
-#include <cstring>
 #include <cuda/algorithm>
 #include <cuda/launch>
 #include <math.cuh>
@@ -22,7 +20,7 @@ namespace render {
         unsigned int index = blockIdx.x * 256 + threadIdx.x;
         if (index >= count) return;
         const auto& particle       = particles[index];
-        unsigned int emitter_index = particle.packed_bounciness_sliding & 255u;
+        unsigned int emitter_index = particle.emitter_index;
         if (particle.lifetime <= 0.f || emitter_index >= emitter_count) return;
         const auto& emitter = emitters[emitter_index];
         if (!emitter.enabled) return;
@@ -54,11 +52,8 @@ namespace render {
         unsigned int packed      = red | (green << 8) | (packed_blue << 16) | (alpha << 24);
         surf3Dwrite(packed, image, x * sizeof(unsigned int), y, z, cudaBoundaryModeZero);
     }
-    Interop::Interop(const pyro::Grid& grid, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool, SharedVolume&& volume)
-        : grid(grid),
-          stream(stream),
-          pool(pool),
-          particle_emitters(stream, pool.as_ref()) {
+    Interop::Interop(const pyro::Grid& grid, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool, const SharedVolume& volume)
+        : Interop(grid, stream, pool) {
         for (int i = 0; i < 2; ++i) {
             for (int level = 0; level < 3; ++level) {
                 if (!volume.memory[i][level]) continue;
@@ -77,8 +72,7 @@ namespace render {
                 memory_info.size                = volume.allocation_bytes[i][level];
                 memory_info.flags               = cudaExternalMemoryDedicated;
                 if (auto error = cudaImportExternalMemory(&memory[i][level], &memory_info); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
-                CloseHandle(volume.memory[i][level]);
-                volume.memory[i][level] = nullptr;
+
                 cudaExternalMemoryMipmappedArrayDesc array_info{};
                 array_info.extent     = make_cudaExtent(size.x, size.y, size.z);
                 array_info.formatDesc = level == 2 ? cudaChannelFormatDesc{32, 0, 0, 0, cudaChannelFormatKindUnsigned} : cudaChannelFormatDesc{16, 16, 16, 16, cudaChannelFormatKindFloat};
@@ -100,12 +94,9 @@ namespace render {
         semaphore.type                = cudaExternalSemaphoreHandleTypeTimelineSemaphoreWin32;
         semaphore.handle.win32.handle = volume.ready;
         if (auto error = cudaImportExternalSemaphore(&ready, &semaphore); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
-        CloseHandle(volume.ready);
-        volume.ready                  = nullptr;
+
         semaphore.handle.win32.handle = volume.consumed;
         if (auto error = cudaImportExternalSemaphore(&consumed, &semaphore); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
-        CloseHandle(volume.consumed);
-        volume.consumed = nullptr;
     }
     Interop::~Interop() {
         stream.sync();
@@ -126,32 +117,41 @@ namespace render {
     }
     void Interop::publish(const pyro::Particles& particles, std::span<const ParticleLight> lights, std::uint64_t volume_version, const std::array<std::uint64_t, 2>& last_use) {
         if (version && publication == volume_version) return;
-        publication = volume_version;
-        ++version;
-        slot = static_cast<unsigned int>(version % 2);
+        const auto next_version = version + 1;
+        const auto next_slot    = static_cast<unsigned int>(next_version % 2);
         cudaExternalSemaphoreWaitParams wait{};
-        wait.params.fence.value = last_use[slot];
+        wait.params.fence.value = last_use[next_slot];
         if (auto error = cudaWaitExternalSemaphoresAsync(&consumed, &wait, 1, stream.get()); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
         for (int level = 0; level < (grid.upscale > 1 ? 2 : 1); ++level) {
             cudaMemcpy3DParms copy{};
             auto field    = !level && grid.upscale > 1 ? grid.upscaled_scalars[1] : grid.next.scalars;
             copy.srcArray = source[field.surface != first_surface[level]][level];
-            copy.dstArray = destination[slot][level];
+            copy.dstArray = destination[next_slot][level];
             copy.extent   = make_cudaExtent(field.size.x, field.size.y, field.size.z);
             copy.kind     = cudaMemcpyDeviceToDevice;
             if (auto error = cudaMemcpy3DAsync(&copy, stream.get()); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
         }
-        if (std::ranges::any_of(lights, [](const auto& source) { return source.enabled; })) {
-            if (particle_emitters.size() < lights.size()) particle_emitters = ::cuda::make_buffer<ParticleLight>(stream, pool.as_ref(), lights.size(), ::cuda::no_init);
-            ::cuda::copy_bytes(stream, ::cuda::std::span(lights.data(), lights.size()), ::cuda::std::span(particle_emitters.data(), lights.size()), {.src_access_order = ::cuda::source_access_order::during_api_call});
+        if (particle_light[next_slot]) {
             auto size  = grid.size;
             auto clear = ::cuda::make_config(::cuda::grid_dims(dim3((size.x + 7) / 8, (size.y + 7) / 8, (size.z + 3) / 4)), ::cuda::block_dims<8, 8, 4>());
-            ::cuda::launch(stream, clear, clear_particle_light_kernel, particle_light[slot], size);
-            auto scatter = ::cuda::make_config(::cuda::grid_dims(dim3((particles.capacity + 255) / 256)), ::cuda::block_dims<256>());
-            ::cuda::launch(stream, scatter, scatter_particle_light_kernel, particle_light[slot], size, particles.minimum, particles.maximum, particles.storage.data(), particles.capacity, particle_emitters.data(), static_cast<unsigned int>(lights.size()));
+            ::cuda::launch(stream, clear, clear_particle_light_kernel, particle_light[next_slot], size);
+            if (particles.capacity && std::ranges::any_of(lights, [](const auto& source) { return source.enabled; })) {
+                if (particle_emitters.size() < lights.size()) particle_emitters = ::cuda::make_buffer<ParticleLight>(stream, pool.as_ref(), lights.size(), ::cuda::no_init);
+                ::cuda::copy_bytes(stream, ::cuda::std::span(lights.data(), lights.size()), ::cuda::std::span(particle_emitters.data(), lights.size()), {.src_access_order = ::cuda::source_access_order::during_api_call});
+                auto scatter = ::cuda::make_config(::cuda::grid_dims(dim3((particles.capacity + 255) / 256)), ::cuda::block_dims<256>());
+                ::cuda::launch(stream, scatter, scatter_particle_light_kernel, particle_light[next_slot], size, particles.minimum, particles.maximum, particles.storage.data(), particles.capacity, particle_emitters.data(), static_cast<unsigned int>(lights.size()));
+            }
         }
         cudaExternalSemaphoreSignalParams signal{};
-        signal.params.fence.value = version;
+        signal.params.fence.value = next_version;
         if (auto error = cudaSignalExternalSemaphoresAsync(&ready, &signal, 1, stream.get()); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
+        publication = volume_version;
+        version     = next_version;
+        slot        = next_slot;
     }
+    Interop::Interop(const pyro::Grid& grid, ::cuda::stream_ref stream, ::cuda::device_memory_pool& pool)
+        : grid(grid),
+          stream(stream),
+          pool(pool),
+          particle_emitters(stream, pool.as_ref()) {}
 }

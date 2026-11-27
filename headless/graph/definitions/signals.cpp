@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "graph/graph.hpp"
@@ -164,15 +164,19 @@ namespace node {
         // ============================================================================
         // Parameter Defaults
         // ============================================================================
-        static void populate(Kind kind, ParameterSet& set) {
+        static void populate(Kind kind, NodeDefaults& set) {
             switch (kind) {
             case Kind::color_constant: set.add("RGBA", std::array<double, 4>{1.0, 1.0, 1.0, 1.0}); break;
-            case Kind::color_gradient: set.add("color_gradient.color_space", 1); break;
+            case Kind::color_gradient:
+                set.add("color_gradient.color_space", 1);
+                set.gradient.stops = {{{0, 0, 0, 1}, 0}, {{1, 1, 1, 1}, 1}};
+                break;
             case Kind::color_selector: set.add("position", 0.0); break;
             case Kind::constant: set.append(default_constant_parameters); break;
             case Kind::oscillator:
                 for (int c = 0; c < 3; ++c) set.add("waveforms." + std::to_string(c), 1);
                 set.append(default_oscillator_parameters);
+                set.add_curve("custom_waveform", 0, 1, 3);
                 break;
             case Kind::cycle:
                 for (int c = 0; c < 3; ++c) set.add("modes." + std::to_string(c), 1);
@@ -181,7 +185,10 @@ namespace node {
             case Kind::combine: set.append(default_combine_parameters); break;
             case Kind::adsr: set.append(default_adsr_parameters); break;
             case Kind::math:
-                for (int c = 0; c < 3; ++c) set.add("ins." + std::to_string(c), std::array<double, 3>{});
+                for (int c = 0; c < 3; ++c) {
+                    set.add("ins." + std::to_string(c), std::array<double, 3>{});
+                    set.parameters.back().exposed = true;
+                }
                 for (int c = 0; c < 3; ++c) set.add("expressions." + std::to_string(c), std::string("a"));
                 break;
             case Kind::time_shift: set.append(default_time_shift_parameters); break;

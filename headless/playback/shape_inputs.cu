@@ -4,7 +4,6 @@
  */
 
 #include "graph/definitions/physics_bindings.hpp"
-#include "runtime.cuh"
 #include "shape_inputs.cuh"
 #include "transform.cuh"
 #include <algorithm>
@@ -12,10 +11,41 @@
 #include <cmath>
 
 namespace headless {
-    std::pair<int, int> ShapeInputs::append(const node::Graph& graph, Runtime& runtime, InputPhase phase, std::size_t target, std::vector<pyro::DistanceOp>& destination) {
-        const auto& plan       = runtime.plan;
-        const auto& values     = runtime.values;
-        const auto& domain     = runtime.domain;
+    void ShapeInputs::prepare(const node::Graph& graph, const node::Plan& plan, const node::Evaluation& values, const Domain& domain, bool advancing, double time, bool changed, std::vector<pyro::Particle>& destination) {
+        current.clear();
+        moving           = false;
+        float voxel_size = static_cast<float>(domain.voxel_size);
+        float3 minimum   = make_float3(static_cast<float>(domain.minimum[0]), static_cast<float>(domain.minimum[1]), static_cast<float>(domain.minimum[2]));
+        float3 maximum   = make_float3(minimum.x + domain.size[0] * voxel_size, minimum.y + domain.size[1] * voxel_size, minimum.z + domain.size[2] * voxel_size);
+        destination.clear();
+        std::erase_if(particles, [&](const auto& state) { return std::ranges::none_of(graph.nodes, [&](const auto& item) { return item.kind == node::Kind::shape_particles && item.id == state.id; }); });
+        for (std::size_t index = 0; index < graph.nodes.size(); ++index) {
+            const auto& item = graph.nodes[index];
+            if (item.kind != node::Kind::shape_particles) continue;
+            auto state = std::ranges::find(particles, item.id, &ShapeParticlesState::id);
+            if (state == particles.end()) state = particles.emplace(particles.end(), ShapeParticlesState{item.id});
+            auto config = ShapeParticlesConfig::from_node(item, values.parameters[index], values.evaluate_transform(graph, index));
+            if (advancing) state->advance(config, time, static_cast<float>(domain.timestep), minimum, maximum);
+            if (plan.simulation_nodes[index]) {
+                for (std::size_t i = 0; i < config.curve_modes.size(); ++i) {
+                    if (!changed && state->curve_modes[i] == config.curve_modes[i]) continue;
+                    state->curves[i]      = item.curves[i].bake(config.curve_modes[i]);
+                    state->curve_modes[i] = config.curve_modes[i];
+                }
+            }
+            state->append(config, voxel_size, make_float3(-minimum.x, -minimum.y, -minimum.z), destination);
+        }
+    }
+    void ShapeInputs::apply_feedback(const node::Graph& graph, const node::Evaluation& values, const Domain& domain, std::span<const pyro::ShapeParticleFeedback> feedback) {
+        for (auto& state : particles) {
+            auto index       = graph.node_index(state.id);
+            const auto& item = graph.nodes[index];
+            if (!item.enabled || !std::get<bool>(values.parameters[index][item.parameter_index("shape_active")])) continue;
+            state.apply_feedback(feedback.subspan(state.offset, state.particles.size()), static_cast<float>(domain.voxel_size), domain.minimum);
+        }
+    }
+    void ShapeInputs::commit_pose() { previous = current; }
+    std::pair<int, int> ShapeInputs::append(const node::Graph& graph, const node::Plan& plan, const node::Evaluation& values, const Domain& domain, double time, bool preview_bursts, std::size_t target, std::vector<pyro::DistanceOp>& destination) {
         const float voxel_size = static_cast<float>(domain.voxel_size);
 
         // ============================================================================
@@ -23,17 +53,17 @@ namespace headless {
         // ============================================================================
         std::size_t first = destination.size();
         bool has_shape    = false;
-        node::Pose parent, previous_parent;
+        Pose parent, previous_parent;
         bool parent_animated = false;
         const auto& item     = graph.nodes[target];
         bool tethered_force  = node::Definition::for_kind(item.kind).outputs.front().payload == node::Payload::force && std::get<bool>(values.parameters[target][item.parameter_index("tether_shape")]);
         if (item.kind == node::Kind::emitter || item.kind == node::Kind::collider || tethered_force) {
-            parent          = node::Pose::from_transform(values.evaluate_transform(graph, target));
+            parent          = Pose::from_transform(values.evaluate_transform(graph, target));
             previous_parent = parent;
             auto transform  = std::ranges::find(values.transforms, item.id, &node::TransformState::id);
             if (transform != values.transforms.end()) {
                 parent_animated          = transform->position_animated || transform->rotation_animated;
-                const auto previous_pose = node::Pose::from_transform(transform->previous);
+                const auto previous_pose = Pose::from_transform(transform->previous);
                 if (transform->position_animated) previous_parent.position = previous_pose.position;
                 if (transform->rotation_animated) previous_parent.rotation = previous_pose.rotation;
             }
@@ -41,7 +71,7 @@ namespace headless {
         for (const auto& edge : plan.incoming[target]) {
             if (edge.is_parameter || edge.port != node::Port::shapes) continue;
             const auto before = destination.size();
-            append_shape(graph, runtime, phase, edge.source, edge.output, parent, previous_parent, parent_animated, item.id, destination);
+            append_shape(graph, plan, values, domain, time, preview_bursts, edge.source, edge.output, parent, previous_parent, parent_animated, item.id, destination);
             if (destination.size() == before) continue;
             if (has_shape) destination.push_back({.type = 200});
             has_shape = true;
@@ -63,10 +93,8 @@ namespace headless {
         return {static_cast<int>(first), static_cast<int>(destination.size() - first)};
     }
 
-    void ShapeInputs::append_shape(const node::Graph& graph, Runtime& runtime, InputPhase phase, std::size_t index, std::size_t output, node::Pose parent, node::Pose previous_parent, bool parent_animated, std::uint64_t instance, std::vector<pyro::DistanceOp>& destination) {
-        const auto& plan   = runtime.plan;
-        const auto& values = runtime.values;
-        const float fps    = static_cast<float>(1.0 / runtime.solver.config.timestep);
+    void ShapeInputs::append_shape(const node::Graph& graph, const node::Plan& plan, const node::Evaluation& values, const Domain& domain, double time, bool preview_bursts, std::size_t index, std::size_t output, Pose parent, Pose previous_parent, bool parent_animated, std::uint64_t instance, std::vector<pyro::DistanceOp>& destination) {
+        const float fps = static_cast<float>(1.0 / domain.timestep);
 
         // ============================================================================
         // Build Shape Operations and Track Motion
@@ -76,7 +104,7 @@ namespace headless {
         if (!active && (item.kind == node::Kind::shape || item.kind == node::Kind::shape_noise || item.kind == node::Kind::shape_transform || item.kind == node::Kind::shape_burst)) return;
         instance = (instance * 1099511628211ull) ^ item.id;
         if (item.kind == node::Kind::shape_transform && active) {
-            const auto local = node::Pose::from_transform(values.evaluate_transform(graph, index));
+            const auto local = Pose::from_transform(values.evaluate_transform(graph, index));
             parent           = parent.compose(local);
             previous_parent  = previous_parent.compose(local);
         }
@@ -86,7 +114,7 @@ namespace headless {
             for (const auto& edge : plan.incoming[index]) {
                 if (edge.is_parameter || edge.port != input) continue;
                 const auto first = destination.size();
-                append_shape(graph, runtime, phase, edge.source, edge.output, parent, previous_parent, parent_animated, instance, destination);
+                append_shape(graph, plan, values, domain, time, preview_bursts, edge.source, edge.output, parent, previous_parent, parent_animated, instance, destination);
                 if (destination.size() == first) continue;
                 ++operands;
                 if (item.kind == node::Kind::shape_transform && operands > 1) destination.push_back({.type = 200});
@@ -98,11 +126,11 @@ namespace headless {
         // Emit Particle and Burst Shapes
         // ============================================================================
         if (item.kind == node::Kind::shape_particles) {
-            auto state = std::ranges::find(particles, item.id, &node::ShapeParticlesState::id);
+            auto state = std::ranges::find(particles, item.id, &ShapeParticlesState::id);
             if (state->particles.empty()) return;
             auto read = [&](std::string_view key) -> const node::Value& { return values.parameters[index][item.parameter_index(key)]; };
             pyro::DistanceOp operation{};
-            const auto pose        = parent.compose(node::Pose::from_transform(values.evaluate_transform(graph, index)));
+            const auto pose        = parent.compose(Pose::from_transform(values.evaluate_transform(graph, index)));
             operation.pos          = pose.position;
             operation.rot          = pose.rotation;
             operation.previous_pos = operation.pos;
@@ -132,11 +160,11 @@ namespace headless {
             config.position = transform.position;
             config.rotation = transform.rotation;
             auto growth     = item.curves[0].samples();
-            auto state      = std::ranges::find(bursts, item.id, &std::pair<std::uint64_t, node::BurstState>::first);
-            if (state == bursts.end()) state = bursts.emplace(bursts.end(), item.id, node::BurstState{});
+            auto state      = std::ranges::find(bursts, item.id, &std::pair<std::uint64_t, BurstState>::first);
+            if (state == bursts.end()) state = bursts.emplace(bursts.end(), item.id, BurstState{});
             auto preview = state->second;
-            auto& burst  = phase == InputPhase::refresh ? preview : state->second;
-            burst.append(config, growth, runtime.simulation_time, fps, runtime.domain.voxel_size, parent, destination);
+            auto& burst  = preview_bursts ? preview : state->second;
+            burst.append(config, growth, time, fps, domain.voxel_size, parent, destination);
             return;
         }
 
@@ -153,7 +181,7 @@ namespace headless {
             value.type    = std::get<int>(read("type"));
             auto position = std::get<std::array<double, 3>>(read("position"));
             value.pos     = make_float3(static_cast<float>(position[0]), static_cast<float>(position[1]), static_cast<float>(position[2]));
-            value.rot     = node::Pose::rotation_from_degrees(std::get<std::array<double, 3>>(read("rotation")));
+            value.rot     = Pose::rotation_from_degrees(std::get<std::array<double, 3>>(read("rotation")));
             value.scale   = 1.f;
             switch (value.type) {
             case 0: value.params[0] = value.params[2] = number("sphere_radius"); break;
@@ -249,7 +277,7 @@ namespace headless {
         bool position_animated       = transform != values.transforms.end() && transform->position_animated;
         bool rotation_animated       = transform != values.transforms.end() && transform->rotation_animated;
         if (position_animated) previous_local_position = make_float3(static_cast<float>(transform->previous.position[0]), static_cast<float>(transform->previous.position[1]), static_cast<float>(transform->previous.position[2]));
-        if (rotation_animated) previous_local_rotation = node::Pose::rotation_from_degrees(transform->previous.rotation);
+        if (rotation_animated) previous_local_rotation = Pose::rotation_from_degrees(transform->previous.rotation);
         if (value.type < 100 && (parent.position.x != 0 || parent.position.y != 0 || parent.position.z != 0 || parent.rotation.x != 0 || parent.rotation.y != 0 || parent.rotation.z != 0 || parent.rotation.w != 1)) {
             const auto pose = parent.compose({value.pos, value.rot});
             value.pos       = pose.position;

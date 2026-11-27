@@ -192,11 +192,6 @@ float3 sdf_normal_emitters(float3 p, int emit_id) {
     local_mask  = param_11;
     return normalize_native((((float3(1.0f, -1.0f, -1.0f) * _3693) + (float3(-1.0f, -1.0f, 1.0f) * _3702)) + (float3(-1.0f, 1.0f, -1.0f) * _3712)) + (1.0f.xxx * _3722));
 }
-float4 get_shadow_tricubic(float3 tex_coord, float3 texture_resolution) {
-    float3 param   = tex_coord;
-    float3 param_1 = texture_resolution;
-    return sample_tricubic(shadow_sampler, _shadow_sampler_sampler, param, param_1);
-}
 float4 sample_voxel_shadow(float3 p, float3 size) {
     float3 coord = (p + (0.5f.xxx * float(lighting_quality_multiplier))) / (size * float(lighting_quality_multiplier));
     float weight = 1.0f;
@@ -214,7 +209,7 @@ float4 sample_voxel_shadow(float3 p, float3 size) {
     if (raymarch_tricubic_shadows != 0u) {
         float3 param   = coord;
         float3 param_1 = size * float(lighting_quality_multiplier);
-        return lerp(1.0f.xxxx, get_shadow_tricubic(param, param_1), weight.xxxx);
+        return lerp(1.0f.xxxx, sample_tricubic(shadow_sampler, _shadow_sampler_sampler, param, param_1), weight.xxxx);
     } else {
         return lerp(1.0f.xxxx, shadow_sampler.SampleLevel(_shadow_sampler_sampler, coord, 0.0f), weight.xxxx);
     }

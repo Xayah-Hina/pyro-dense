@@ -4,7 +4,7 @@
  */
 
 #include "graph/definitions/physics_bindings.hpp"
-#include "runtime.cuh"
+#include "playback.cuh"
 #include "transform.cuh"
 #include <algorithm>
 #include <bit>
@@ -14,32 +14,39 @@
 #include <stdexcept>
 
 namespace headless {
-    pyro::Config SceneInputs::solver_config(const node::Node& item, std::span<const node::Value> values, double voxel_size) {
-        pyro::Config settings{static_cast<float>(voxel_size)};
-        node::PhysicsBindings::bind_parameters(settings, [&](std::string_view key, auto& value) {
-            auto index = item.parameter_index(key);
-            compile_parameter(value, values[index], key, settings.timestep, voxel_size);
-        });
+    Playback::Playback(const node::Graph& graph, node::Plan compiled)
+        : plan(std::move(compiled)),
+          values(graph, plan, 0.0, true),
+          domain(Domain::from_graph(graph, plan, values)),
+          simulation_id(graph.nodes[plan.simulation].id),
+          reset_revision(graph.reset_revision),
+          previous_domain_position(values.evaluate_transform(graph, plan.simulation).position) {}
+    pyro::Config Playback::solver_config(const node::Graph& graph) const {
+        const auto index = plan.simulation;
+        const auto& item = graph.nodes[index];
+        pyro::Config settings{static_cast<float>(domain.voxel_size)};
+        node::PhysicsBindings::bind_parameters(settings, [&](std::string_view key, auto& target) { compile_parameter(target, values.parameters[index][item.parameter_index(key)], key, settings.timestep, domain.voxel_size); });
         return settings;
     }
-
-    void SceneInputs::update(const node::Graph& graph, Runtime& runtime, bool topology_changed, InputPhase phase) {
-        auto& core       = runtime.solver;
-        auto& domain     = runtime.domain;
-        auto& volume     = runtime.volume;
-        const auto& plan = runtime.plan;
-        auto& values     = runtime.values;
-        auto& scene      = core.scene;
+    void Playback::advance_timeline(const node::Graph& graph) {
+        timeline_time += 1.0 / static_cast<float>(1.0 / domain.timestep);
+        if (plan.animated_simulation || plan.animated_rendering) values.evaluate(graph, plan, timeline_time, true);
+        simulation_time += 1.0 / static_cast<float>(std::get<double>(values.parameters[plan.simulation][plan.fps_slot]));
+    }
+    void Playback::apply_inputs(const node::Graph& graph, pyro::Solver& core, InputPhase phase, std::vector<pyro::DistanceOp>& output_masks) {
+        auto& scene = core.scene;
+        const bool advancing      = phase == InputPhase::advance;
+        const bool preview_bursts = phase == InputPhase::refresh;
 
         // ============================================================================
         // Update Simulation Settings and Domain Motion
         // ============================================================================
-        core.config            = solver_config(graph.nodes[plan.simulation], values.parameters[plan.simulation], domain.voxel_size);
+        core.config            = solver_config(graph);
         domain.timestep        = core.config.timestep;
         const auto& simulation = graph.nodes[plan.simulation];
         auto position          = values.evaluate_transform(graph, plan.simulation).position;
-        float3 movement        = make_float3(static_cast<float>(position[0] - previous_position[0]), static_cast<float>(position[1] - previous_position[1]), static_cast<float>(position[2] - previous_position[2]));
-        moving_domain          = movement.x != 0 || movement.y != 0 || movement.z != 0;
+        float3 movement        = make_float3(static_cast<float>(position[0] - previous_domain_position[0]), static_cast<float>(position[1] - previous_domain_position[1]), static_cast<float>(position[2] - previous_domain_position[2]));
+        advection_offset       = core.config.advection.advection_offset;
         float fps              = static_cast<float>(1.0 / core.config.timestep);
         core.config.advection.advection_offset.x += fps * movement.x;
         core.config.advection.advection_offset.y += fps * movement.y;
@@ -63,38 +70,10 @@ namespace headless {
         core.config.source.colored_smoke_mode = core.config.advection.colored_smoke_mode;
 
         // ============================================================================
-        // Prepare Particles Used as Shapes
+        // Prepare Shapes and Reset Solver Shape Lists TODO: REVIEW
         // ============================================================================
-        scene.particles.clear();
-        std::erase_if(shapes.particles, [&](const auto& state) { return std::ranges::none_of(graph.nodes, [&](const auto& item) { return item.kind == node::Kind::shape_particles && item.id == state.id; }); });
-        for (std::size_t index = 0; index < graph.nodes.size(); ++index) {
-            const auto& item = graph.nodes[index];
-            if (item.kind != node::Kind::shape_particles) continue;
-            auto state = std::ranges::find(shapes.particles, item.id, &node::ShapeParticlesState::id);
-            if (state == shapes.particles.end()) {
-                state              = shapes.particles.emplace(shapes.particles.end(), node::ShapeParticlesState{item.id});
-                state->has_bursted = core.frame == 0 && phase != InputPhase::advance;
-            }
-            auto config    = node::ShapeParticlesConfig::from_node(item, values.parameters[index], values.evaluate_transform(graph, index));
-            float timestep = static_cast<float>(domain.timestep);
-            float3 minimum = make_float3(static_cast<float>(domain.minimum[0]), static_cast<float>(domain.minimum[1]), static_cast<float>(domain.minimum[2]));
-            float3 maximum = make_float3(minimum.x + core.grid.size.x * voxel_size, minimum.y + core.grid.size.y * voxel_size, minimum.z + core.grid.size.z * voxel_size);
-            if (phase == InputPhase::advance) state->advance(config, core.time + domain.timestep, timestep, minimum, maximum, core.frame == 0);
-            if (plan.simulation_nodes[index]) {
-                for (std::size_t i = 0; i < config.curve_modes.size(); ++i) {
-                    if (!topology_changed && simulation_revision == graph.simulation_revision && state->curve_modes[i] == config.curve_modes[i]) continue;
-                    state->curves[i]      = item.curves[i].bake(config.curve_modes[i]);
-                    state->curve_modes[i] = config.curve_modes[i];
-                }
-            }
-            state->append(config, voxel_size, make_float3(-minimum.x, -minimum.y, -minimum.z), scene.particles);
-        }
+        shapes.prepare(graph, plan, values, domain, advancing, core.time + domain.timestep, simulation_revision != graph.simulation_revision, scene.particles);
 
-        // ============================================================================
-        // Reset Shape Inputs TODO: REVIEW
-        // ============================================================================
-        shapes.current.clear();
-        shapes.moving = false;
         scene.emission_shapes.clear();
         scene.collision_shapes.clear();
 
@@ -123,10 +102,10 @@ namespace headless {
             auto& force   = core.vorticles[slot++];
             force.enabled = item.enabled && std::get<bool>(values.parameters[index][item.parameter_index("force_active")]);
             if (!force.enabled) continue;
-            auto& config  = force.config;
-            auto read     = [&](std::string_view key) -> const node::Value& { return values.parameters[index][item.parameter_index(key)]; };
-            config.count  = static_cast<int>(std::min(512.0, std::get<double>(read("count"))));
-            config.seed   = static_cast<int>(std::get<double>(read("seed")));
+            auto& config = force.config;
+            auto read    = [&](std::string_view key) -> const node::Value& { return values.parameters[index][item.parameter_index(key)]; };
+            config.count = static_cast<int>(std::min(512.0, std::get<double>(read("count"))));
+            config.seed  = static_cast<int>(std::get<double>(read("seed")));
             constexpr std::string_view scalar_keys[]{"min_size", "max_size", "ramp", "min_velocity", "max_velocity", "min_push_velocity", "max_push_velocity", "min_life", "max_life", "advection", "damping", "randomize_orientation"};
             float* scalars[]{&config.min_size, &config.max_size, &config.ramp, &config.min_velocity, &config.max_velocity, &config.min_push_velocity, &config.max_push_velocity, &config.min_life, &config.max_life, &config.advection, &config.damping, &config.randomize_orientation};
             for (int c = 0; c < 12; ++c) *scalars[c] = static_cast<float>(std::get<double>(read(scalar_keys[c])));
@@ -143,7 +122,7 @@ namespace headless {
             auto transform                 = values.evaluate_transform(graph, index);
             auto position                  = transform.position;
             config.position                = make_float3(static_cast<float>((position[0] - domain.minimum[0]) / domain.voxel_size), static_cast<float>((position[1] - domain.minimum[1]) / domain.voxel_size), static_cast<float>((position[2] - domain.minimum[2]) / domain.voxel_size));
-            config.rotation                = node::Pose::rotation_from_degrees(transform.rotation);
+            config.rotation                = Pose::rotation_from_degrees(transform.rotation);
             auto orientation               = std::get<std::array<double, 3>>(read("orientation_const"));
             config.orientation_const       = make_float3(static_cast<float>(orientation[0]), static_cast<float>(orientation[1]), static_cast<float>(orientation[2]));
             auto random                    = std::get<std::array<double, 3>>(read("randomize_position"));
@@ -167,24 +146,25 @@ namespace headless {
         vorticle_ids.resize(slot);
         core.config.source.start_forces = 0;
         for (const auto& edge : plan.incoming[plan.simulation])
-            if (!edge.is_parameter && edge.port == node::Port::forces) append_force(graph, runtime, phase, edge.source, plan.simulation);
+            if (!edge.is_parameter && edge.port == node::Port::forces) append_force(graph, scene, preview_bursts, edge.source, plan.simulation);
         core.config.source.num_forces = static_cast<int>(scene.forces.size());
 
         // ============================================================================
         // Build Emitters, Colliders, and Particle Settings
         // ============================================================================
         scene.emitter_count = scene.collider_count = 0;
-        particle_sources.prepare(graph, runtime, phase);
+        particle_sources.prepare(graph, values, core.particles, advancing);
         for (const auto& edge : plan.connections)
             if (edge.target == plan.simulation && !edge.is_parameter && graph.nodes[edge.source].enabled) {
                 if (edge.port == node::Port::emitters && graph.nodes[edge.source].kind == node::Kind::emitter_particles) {
-                    particle_sources.append(graph, runtime, phase, edge.source);
+                    auto masks = shapes.append(graph, plan, values, domain, simulation_time, preview_bursts, edge.source, core.particles.shapes);
+                    particle_sources.append(graph, plan, values, core.particles, edge.source, masks);
                 } else if (edge.port == node::Port::emitters) {
                     if (scene.emitter_count == 8) throw std::runtime_error("The current solver supports eight active emitters");
-                    const auto& item                 = graph.nodes[edge.source];
-                    emitter_ids[scene.emitter_count] = item.id;
-                    auto& emitter                    = scene.emitters[scene.emitter_count++];
-                    emitter                          = {};
+                    const auto& item                   = graph.nodes[edge.source];
+                    emitter_nodes[scene.emitter_count] = edge.source;
+                    auto& emitter                      = scene.emitters[scene.emitter_count++];
+                    emitter                            = {};
                     node::PhysicsBindings::bind_parameters(emitter, [&](std::string_view key, auto& field) {
                         if (key.ends_with("_tightness") || key == "emit_pulse_cycle" || key == "emit_pulse_active") return;
                         const auto& value = values.parameters[edge.source][item.parameter_index(key)];
@@ -215,7 +195,7 @@ namespace headless {
                         if (method < 2) *maximum[channel] = 100000.f;
                         *tightness[channel] = method == 3 ? 1.f : 0.f;
                     }
-                    auto range           = shapes.append(graph, runtime, phase, edge.source, scene.emission_shapes);
+                    auto range           = shapes.append(graph, plan, values, domain, simulation_time, preview_bursts, edge.source, scene.emission_shapes);
                     emitter.start_shapes = range.first;
                     emitter.num_shapes   = range.second;
                     if (range.second == 0) {
@@ -224,28 +204,29 @@ namespace headless {
                     }
                     emitter.start_forces = static_cast<int>(scene.forces.size());
                     for (const auto& local : plan.connections)
-                        if (local.target == edge.source && !local.is_parameter && local.port == node::Port::forces) append_force(graph, runtime, phase, local.source, edge.source);
+                        if (local.target == edge.source && !local.is_parameter && local.port == node::Port::forces) append_force(graph, scene, preview_bursts, local.source, edge.source);
                     emitter.num_forces = static_cast<int>(scene.forces.size()) - emitter.start_forces;
                 } else if (edge.port == node::Port::colliders) {
                     if (scene.collider_count == 8) throw std::runtime_error("The current solver supports eight active colliders");
-                    const auto& item                    = graph.nodes[edge.source];
-                    collider_ids[scene.collider_count]  = item.id;
-                    auto& collider                      = scene.colliders[scene.collider_count++];
-                    collider                            = {};
-                    auto read                           = [&](std::string_view key) -> const node::Value& { return values.parameters[edge.source][item.parameter_index(key)]; };
-                    collider.collider_active            = std::get<bool>(read("collider_active")) && !std::get<bool>(read("ignore_collisions")) ? 1.f : 0.f;
-                    int mode                            = std::get<int>(read("mode"));
-                    float transfer                      = static_cast<float>(std::get<double>(read("velocity_transfer")) * .01);
-                    collider.velocity_transfer_volume   = mode == 2 ? 0.f : transfer;
-                    collider.velocity_transfer_particle = mode == 1 ? 0.f : transfer;
-                    collider.flags                      = collider.collider_active > 0 ? 8u | (mode != 2 ? 16u : 0u) | (mode != 1 ? 32u : 0u) : 0u;
-                    auto range                          = shapes.append(graph, runtime, phase, edge.source, scene.collision_shapes);
-                    collider.start_shapes               = range.first;
-                    collider.num_shapes                 = range.second;
+                    const auto& item                     = graph.nodes[edge.source];
+                    collider_nodes[scene.collider_count] = edge.source;
+                    auto& collider                       = scene.colliders[scene.collider_count++];
+                    collider                             = {};
+                    auto read                            = [&](std::string_view key) -> const node::Value& { return values.parameters[edge.source][item.parameter_index(key)]; };
+                    collider.collider_active             = std::get<bool>(read("collider_active")) && !std::get<bool>(read("ignore_collisions")) ? 1.f : 0.f;
+                    int mode                             = std::get<int>(read("mode"));
+                    float transfer                       = static_cast<float>(std::get<double>(read("velocity_transfer")) * .01);
+                    collider.velocity_transfer_volume    = mode == 2 ? 0.f : transfer;
+                    collider.velocity_transfer_particle  = mode == 1 ? 0.f : transfer;
+                    collider.flags                       = collider.collider_active > 0 ? 8u | (mode != 2 ? 16u : 0u) | (mode != 1 ? 32u : 0u) : 0u;
+                    auto range                           = shapes.append(graph, plan, values, domain, simulation_time, preview_bursts, edge.source, scene.collision_shapes);
+                    collider.start_shapes                = range.first;
+                    collider.num_shapes                  = range.second;
                     if (range.second == 0) --scene.collider_count;
                 }
             }
         core.particles.enabled = !core.particles.sources.empty();
+        core.particles.inject  = std::ranges::any_of(core.particles.sources, [](const auto& source) { return source.spawn.inject_components; });
         if (core.particles.enabled) {
             const auto& simulation = graph.nodes[plan.simulation];
             auto read              = [&](std::string_view key) -> const node::Value& { return values.parameters[plan.simulation][simulation.parameter_index(key)]; };
@@ -262,19 +243,7 @@ namespace headless {
             core.particles.maximum                            = make_float3(core.particles.minimum.x + core.grid.size.x * core.config.voxel_size, core.particles.minimum.y + core.grid.size.y * core.config.voxel_size, core.particles.minimum.z + core.grid.size.z * core.config.voxel_size);
         }
 
-        // ============================================================================
-        // Compile Volume Mask Shapes TODO: REVIEW
-        // ============================================================================
-        volume.masks.clear();
-        volume.config.start_shapes = volume.config.num_shapes = 0;
-        for (auto index : plan.order)
-            if (graph.nodes[index].kind == node::Kind::output && graph.nodes[index].enabled) {
-                auto range                 = shapes.append(graph, runtime, phase, index, volume.masks);
-                volume.config.start_shapes = range.first;
-                volume.config.num_shapes   = range.second;
-            }
-
-        particle_sources.upload_curves(graph, runtime, phase, topology_changed || simulation_revision != graph.simulation_revision);
+        particle_sources.upload_curves(graph, plan, values, core.particles, scene.curves, core.stream, advancing, simulation_revision != graph.simulation_revision);
 
         // ============================================================================
         // Upload Scene Data and Finalize the Update
@@ -283,25 +252,64 @@ namespace headless {
         if (phase != InputPhase::refresh && !scene.particles.empty()) {
             std::vector<pyro::ShapeParticleFeedback> feedback(scene.particles.size());
             scene.sample_shape_particles(core.grid.state.velocity, feedback, static_cast<float>(core.time + domain.timestep));
-            for (auto& state : shapes.particles) {
-                const auto& item = graph.nodes[graph.node_index(state.id)];
-                if (!item.enabled || !std::get<bool>(values.parameters[graph.node_index(state.id)][item.parameter_index("shape_active")])) continue;
-                for (std::size_t i = 0; i < state.particles.size(); ++i) {
-                    auto& particle              = state.particles[i];
-                    const auto& value           = feedback[state.offset + i];
-                    particle.feedback_collision = value.collision > 0;
-                    particle.feedback_velocity  = make_float3(voxel_size * value.velocity.x, voxel_size * value.velocity.y, voxel_size * value.velocity.z);
-                    particle.feedback_normal    = value.normal;
-                    particle.feedback_position  = make_float3(voxel_size * value.position.x + static_cast<float>(domain.minimum[0]), voxel_size * value.position.y + static_cast<float>(domain.minimum[1]), voxel_size * value.position.z + static_cast<float>(domain.minimum[2]));
-                }
-            }
+            shapes.apply_feedback(graph, values, domain, feedback);
         }
 
+        // ============================================================================
+        // Evaluate Output Masks Before Committing Shape History
+        // ============================================================================
+        output_masks.clear();
+        for (auto index : plan.order) {
+            if (graph.nodes[index].kind != node::Kind::output || !graph.nodes[index].enabled) continue;
+            output_masks.clear();
+            shapes.append(graph, plan, values, domain, simulation_time, preview_bursts, index, output_masks);
+        }
+        if (phase == InputPhase::initialize) commit_pose(graph);
         simulation_revision = graph.simulation_revision;
     }
 
+    void Playback::commit_pose(const node::Graph& graph) {
+        previous_domain_position = values.evaluate_transform(graph, plan.simulation).position;
+        shapes.commit_pose();
+    }
+    void Playback::commit_step(const node::Graph& graph, pyro::Solver& core, std::span<pyro::DistanceOp> output_masks) {
+        commit_pose(graph);
+        particle_sources.commit_transforms(core.particles);
+        if (plan.animated_simulation) return;
+
+        // ============================================================================
+        // Settle Static Motion After Its Single Physics Step TODO: REVIEW
+        // ============================================================================
+        core.config.advection.advection_offset = advection_offset;
+        if (!shapes.moving) return;
+        auto settle = [](std::span<pyro::DistanceOp> operations) {
+            bool changed = false;
+            for (auto& op : operations) {
+                if (!op.is_moving) continue;
+                op.previous_pos   = op.pos;
+                op.previous_rot   = op.rot;
+                op.previous_scale = op.scale;
+                op.is_moving      = 0;
+                if (op.type == 0) {
+                    op.params[1] = 0.f;
+                    op.params[2] = op.params[0];
+                }
+                changed = true;
+            }
+            return changed;
+        };
+        auto upload = [&](auto& host, auto& device) {
+            if (settle(host)) ::cuda::copy_bytes(core.stream, ::cuda::std::span(host.data(), host.size()), ::cuda::std::span(device.data(), host.size()), {.src_access_order = ::cuda::source_access_order::during_api_call});
+        };
+        upload(core.scene.emission_shapes, core.scene.emission_storage);
+        upload(core.scene.collision_shapes, core.scene.collision_storage);
+        settle(core.particles.shapes);
+        settle(output_masks);
+        shapes.moving = false;
+    }
+
     template <typename T>
-    void SceneInputs::compile_parameter(T& target, const node::Value& value, std::string_view key, double timestep, double voxel_size) {
+    void Playback::compile_parameter(T& target, const node::Value& value, std::string_view key, double timestep, double voxel_size) {
         if constexpr (std::is_same_v<T, float3>) {
             if (key == "advection.advection_offset" || key == "source.wind_direction" || key == "source.wind_randomization") {
                 const auto& vector = std::get<std::array<double, 3>>(value);
@@ -340,16 +348,13 @@ namespace headless {
         node::PhysicsBindings::assign_native(target, value);
     }
 
-    void SceneInputs::append_force(const node::Graph& graph, Runtime& runtime, InputPhase phase, std::size_t index, std::size_t parent) {
-        const auto& values     = runtime.values;
-        const auto& domain     = runtime.domain;
+    void Playback::append_force(const node::Graph& graph, pyro::Scene& scene, bool preview_bursts, std::size_t index, std::size_t parent) {
         const float voxel_size = static_cast<float>(domain.voxel_size);
-        auto& scene            = runtime.solver.scene;
         const auto& item       = graph.nodes[index];
         if (!item.enabled || item.kind == node::Kind::force_vorticles) return;
         auto read = [&](std::string_view key) -> const node::Value& { return values.parameters[index][item.parameter_index(key)]; };
         if (!std::get<bool>(read("force_active"))) return;
-        const bool global = parent == runtime.plan.simulation;
+        const bool global = parent == plan.simulation;
         int mode          = std::get<int>(read("mode"));
         if (!global && mode == 2) return;
 
@@ -357,7 +362,7 @@ namespace headless {
         auto number = [&](std::string_view key) { return std::get<double>(read(key)); };
         force.type  = item.kind == node::Kind::force_point ? 0 : item.kind == node::Kind::force_line ? 1 : item.kind == node::Kind::force_noise ? 2 : 3;
         force.rot   = make_float4(0, 0, 0, 1);
-        if (item.kind != node::Kind::force_point) force.rot = node::Pose::rotation_from_degrees(std::get<std::array<double, 3>>(read("rotation")));
+        if (item.kind != node::Kind::force_point) force.rot = Pose::rotation_from_degrees(std::get<std::array<double, 3>>(read("rotation")));
         auto origin = std::get<std::array<double, 3>>(read("position"));
         force.pos   = make_float3(static_cast<float>(origin[0]), static_cast<float>(origin[1]), static_cast<float>(origin[2]));
         if (item.kind == node::Kind::force_noise) {
@@ -405,13 +410,13 @@ namespace headless {
         force.weighting_params[2] = pack(smoke[0] * .04, smoke[1] * .04);
         force.weighting_params[3] = pack(temperature[0] * .00025, temperature[1] * .00025);
         if (!global) {
-            const auto parent_pose = node::Pose::from_transform(values.evaluate_transform(graph, parent));
+            const auto parent_pose = Pose::from_transform(values.evaluate_transform(graph, parent));
             const auto pose        = parent_pose.compose({force.pos, force.rot});
             force.pos              = pose.position;
             force.rot              = pose.rotation;
         }
         force.pos          = make_float3((force.pos.x - static_cast<float>(domain.minimum[0])) / voxel_size, (force.pos.y - static_cast<float>(domain.minimum[1])) / voxel_size, (force.pos.z - static_cast<float>(domain.minimum[2])) / voxel_size);
-        auto range         = shapes.append(graph, runtime, phase, index, scene.emission_shapes);
+        auto range         = shapes.append(graph, plan, values, domain, simulation_time, preview_bursts, index, scene.emission_shapes);
         force.start_shapes = range.first;
         force.num_shapes   = range.second;
         if (mode != 2) {

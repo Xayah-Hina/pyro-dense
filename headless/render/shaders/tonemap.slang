@@ -49,11 +49,6 @@ Texture2D<float4> bloom_sampler5 : register(t6, space0);
 SamplerState _bloom_sampler5_sampler : register(s6, space0);
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
-uint2 texture_size(Texture2D<float4> tex, uint level, out uint param) {
-    uint2 ret;
-    tex.GetDimensions(level, ret.x, ret.y, param);
-    return ret;
-}
 float4 cubic(float v) {
     float4 n = float4(1.0f, 2.0f, 3.0f, 4.0f) - v.xxxx;
     float4 s = (n * n) * n;
@@ -64,8 +59,7 @@ float4 cubic(float v) {
     return float4(x, y, z, w) * 0.166666672f;
 }
 float4 get_bloom(Texture2D<float4> tex, SamplerState _tex_sampler, inout float2 p) {
-    uint _654_dummy_parameter;
-    float2 size     = float2(int2(texture_size(tex, uint(0), _654_dummy_parameter)));
+    float2 size     = float2(int2(texture_dimensions(tex)));
     float2 inv_size = 1.0f.xx / size;
     p *= size;
     float2 fxy = frac(p);

@@ -4,6 +4,7 @@
  */
 
 #include "forces.cuh"
+#include "grid_device.cuh"
 #include "scene_device.cuh"
 #include <cuda/launch>
 namespace pyro {

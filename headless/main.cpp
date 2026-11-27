@@ -3,7 +3,8 @@
  * Last Update: 2026-11-27
  */
 
-#include "runtime/runtime.cuh"
+#include "playback/playback.cuh"
+#include "volume_process.cuh"
 #include <objbase.h>
 import std;
 import vulkan;
@@ -41,7 +42,6 @@ namespace {
         statistics << "output_frame,simulation_frame,simulation_seconds,timeline_seconds,width,height,simulation_timed_frame,simulation_step_gpu_ms,render_gpu_ms,render_wait_readback_ms,png_ms,hdr_write_ms\n";
         headless::Session session(graph, vk::Extent2D{width, height});
         auto& renderer = *session.renderer;
-        auto& runtime  = *session.runtime;
         render::ImageWriter writer(renderer);
 
         // ============================================================================
@@ -52,6 +52,7 @@ namespace {
         for (std::uint64_t frame = start_frame; frame <= end_frame; frame += frame_step) {
             auto [simulation_frame, simulation_time] = session.advance(static_cast<unsigned int>(frame - advanced));
             advanced                                 = frame;
+            if (linear_output) renderer.appearance.checkerboard = false;
             float distance;
             auto previous_ms = renderer.total_gpu_ms;
             auto frame_index = session.draw({0, 0, static_cast<float>(width), static_cast<float>(height)}, distance);
@@ -65,8 +66,8 @@ namespace {
                 hdr_write_ms = writer.encode_ms;
             }
             renderer.collect();
-            runtime.collect();
-            statistics << std::format("{},{},{:.9f},{:.9f},{},{},{},{:.6f},{:.6f},{:.6f},{:.6f},{:.6f}\n", frame, simulation_frame, simulation_time, runtime.timeline_time, width, height, runtime.timed_frame, runtime.gpu_ms, renderer.total_gpu_ms - previous_ms, readback_ms, png_ms, hdr_write_ms);
+            session.collect();
+            statistics << std::format("{},{},{:.9f},{:.9f},{},{},{},{:.6f},{:.6f},{:.6f},{:.6f},{:.6f}\n", frame, simulation_frame, simulation_time, session.playback.timeline_time, width, height, session.timed_frame, session.gpu_ms, renderer.total_gpu_ms - previous_ms, readback_ms, png_ms, hdr_write_ms);
             ++written;
         }
         renderer.wait();
@@ -75,12 +76,11 @@ namespace {
     }
     void SimulateCommand::run(const std::filesystem::path& scene, const std::filesystem::path& output) const {
         // ============================================================================
-        // Load the Scene and Initialize the Runtime
+        // Load the Scene and Initialize Playback TODO: REVIEW
         // ============================================================================
         auto graph = node::SceneFile::load(scene);
         headless::Session session(graph);
-        auto& runtime = *session.runtime;
-        auto& core    = runtime.solver;
+        auto& core = *session.solver;
         core.synchronize();
 
         // ============================================================================
@@ -98,7 +98,36 @@ namespace {
         // ============================================================================
         // Export and Report the Final State
         // ============================================================================
-        if (!output.empty()) runtime.write_fields(output, stream_ms, wall_ms);
+        if (!output.empty()) {
+            std::filesystem::create_directories(output);
+            auto write = [&](auto field, std::string_view name, std::size_t element_bytes) {
+                cudaResourceDesc resource;
+                cudaGetSurfaceObjectResourceDesc(&resource, field.surface);
+                std::vector<std::byte> data(static_cast<std::size_t>(field.size.x) * field.size.y * field.size.z * element_bytes);
+                cudaMemcpy3DParms copy{};
+                copy.srcArray = resource.res.array.array;
+                copy.dstPtr   = make_cudaPitchedPtr(data.data(), field.size.x * element_bytes, field.size.x, field.size.y);
+                copy.extent   = make_cudaExtent(field.size.x, field.size.y, field.size.z);
+                copy.kind     = cudaMemcpyDeviceToHost;
+                if (auto error = cudaMemcpy3D(&copy); error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
+                std::ofstream file;
+                file.exceptions(std::ios::badbit | std::ios::failbit);
+                file.open(output / name, std::ios::binary);
+                file.write(reinterpret_cast<const char*>(data.data()), data.size());
+            };
+
+            session.volume->process(core);
+            core.synchronize();
+            write(core.grid.state.velocity, "velocity.rgba16f", 8);
+            write(core.grid.state.scalars, "scalars.rgba16f", 8);
+            write(core.pressure.levels[0].solution, "pressure.r16f", 2);
+            write(core.pressure.levels[0].obstacles, "obstacles.r8ui", 1);
+            write(core.config.upscale > 1 ? core.grid.upscaled_scalars[1] : core.grid.next.scalars, "output.rgba16f", 8);
+
+            std::ofstream state(output / "state.txt");
+            state.precision(17);
+            state << "size=" << core.grid.size.x << ',' << core.grid.size.y << ',' << core.grid.size.z << "\nupscale=" << core.config.upscale << "\nframe=" << core.frame << "\ntime=" << core.time << "\nvoxel_size=" << session.playback.domain.voxel_size << "\nstream_ms=" << stream_ms << "\nwall_ms=" << wall_ms << '\n';
+        }
         std::println("frame={} time={} stream_ms={} wall_ms={}", frame, time, stream_ms, wall_ms);
     }
 }

@@ -153,7 +153,7 @@ struct PressureLevel {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:212](../../headless/runtime/runtime.cu#L212) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/main.cpp:123](../../headless/main.cpp#L123) | [`SimulateCommand::run()`](../../headless/main.cpp#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1588](../../solver/pressure.cu#L1588) | [`Pressure::Pressure()`](../../solver/pressure.cu#L1583) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1599](../../solver/pressure.cu#L1599) | [`Pressure::reset()`](../../solver/pressure.cu#L1596) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1674](../../solver/pressure.cu#L1674) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×33 |
@@ -182,8 +182,8 @@ An eight-bit fluid-corner mask. A value of 255 marks a fully fluid cell.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:213](../../headless/runtime/runtime.cu#L213) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:421](../../solver/collision.cu#L421) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/main.cpp:124](../../headless/main.cpp#L124) | [`SimulateCommand::run()`](../../headless/main.cpp#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:422](../../solver/collision.cu#L422) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:50](../../solver/solver.cu#L50) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1588](../../solver/pressure.cu#L1588) | [`Pressure::Pressure()`](../../solver/pressure.cu#L1583) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1600](../../solver/pressure.cu#L1600) | [`Pressure::reset()`](../../solver/pressure.cu#L1596) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -226,7 +226,7 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:212](../../headless/runtime/runtime.cu#L212) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/main.cpp:123](../../headless/main.cpp#L123) | [`SimulateCommand::run()`](../../headless/main.cpp#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:50](../../solver/solver.cu#L50) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [pressure.cu:1584](../../solver/pressure.cu#L1584) | [`Pressure::Pressure()`](../../solver/pressure.cu#L1583) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [pressure.cu:1598](../../solver/pressure.cu#L1598) | [`Pressure::reset()`](../../solver/pressure.cu#L1596) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -1069,7 +1069,7 @@ The editor requests this measurement when profiling a simulation step. The solve
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:151](../../headless/runtime/runtime.cu#L151) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L65) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/session.cpp:194](../../headless/session.cpp#L194) | [`Session::Timing::finish()`](../../headless/session.cpp#L191) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `finalize_residual()`
 

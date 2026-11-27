@@ -3,23 +3,18 @@
  * Last Update: 2026-11-27
  */
 
-#ifndef PYRO_HEADLESS_RUNTIME_VOLUME_PROCESS_CUH
-#define PYRO_HEADLESS_RUNTIME_VOLUME_PROCESS_CUH
+#ifndef PYRO_HEADLESS_VOLUME_PROCESS_CUH
+#define PYRO_HEADLESS_VOLUME_PROCESS_CUH
+#include "graph/evaluation.hpp"
 #include <cstdint>
 #include <solver.cuh>
-namespace node {
-    struct Graph;
-}
 namespace headless {
-    struct Runtime;
     struct OutputConfig {
         bool colored_smoke_mode{};
 
         // ============================================================================
         // Shape and Border Masks
         // ============================================================================
-        int start_shapes{};
-        int num_shapes{};
         float border_mask_ramp{1.0f};
         float x_minus_border{};
         float x_minus_width{};
@@ -100,7 +95,7 @@ namespace headless {
         bool dirty{true};
 
         explicit VolumeProcess(pyro::Solver& solver);
-        void configure(const node::Graph& graph, const Runtime& runtime, bool bake_curves);
+        void configure(const node::Graph& graph, const node::Plan& plan, const node::Evaluation& values, double voxel_size, bool colored_smoke, bool bake_curves);
         void process(pyro::Solver& solver);
     };
 }

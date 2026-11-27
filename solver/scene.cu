@@ -3,6 +3,7 @@
  * Last Update: 2026-11-27
  */
 
+#include "grid_device.cuh"
 #include "scene.cuh"
 #include "scene_device.cuh"
 #include <algorithm>

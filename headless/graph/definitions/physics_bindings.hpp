@@ -5,8 +5,8 @@
 
 #ifndef PYRO_HEADLESS_GRAPH_DEFINITIONS_PHYSICS_BINDINGS_HPP
 #define PYRO_HEADLESS_GRAPH_DEFINITIONS_PHYSICS_BINDINGS_HPP
+#include "burst_config.hpp"
 #include "graph/graph.hpp"
-#include "shapes.hpp"
 #include <algorithm>
 #include <solver.cuh>
 

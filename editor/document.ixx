@@ -30,6 +30,7 @@ export namespace editor {
         std::string edit_key;
         bool modified{};
         void create();
+        void open(const std::filesystem::path& source);
         void remember(std::optional<node::Change> impact = node::Change::simulation, bool topology = false);
         void edit(std::string_view key, std::optional<node::Change> impact = node::Change::simulation);
         void finish_edit();
@@ -39,5 +40,8 @@ export namespace editor {
         void apply_pending();
         void cancel_pending();
         void save(const std::filesystem::path& destination);
+
+    private:
+        void replace(node::Graph next, std::filesystem::path source);
     };
 }

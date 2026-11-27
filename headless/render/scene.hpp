@@ -7,7 +7,6 @@
 #define PYRO_HEADLESS_RENDER_SCENE_HPP
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>
@@ -199,7 +198,6 @@ namespace render {
         bool hq_gradients{true};
     };
     struct FrameView {
-        const Appearance& settings;
         std::span<const std::byte> emission_shapes;
         std::span<const std::byte> collision_shapes;
         std::span<const std::byte> particles;

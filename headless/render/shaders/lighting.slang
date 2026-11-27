@@ -68,12 +68,6 @@ Texture3D<float4> mip3_sampler : register(t4, space0);
 SamplerState _mip3_sampler_sampler : register(s4, space0);
 [[vk::binding(7, 0)]]
 Texture2D<float4> sky_palette : register(t7, space0);
-uint3 image_size(RWTexture3D<float4> tex, out uint param) {
-    uint3 ret;
-    tex.GetDimensions(ret.x, ret.y, ret.z);
-    param = 0u;
-    return ret;
-}
 float2 box_intersection(float3 ro, float3 rd, float3 rad) {
     float3 m       = 1.0f.xxx / rd;
     float3 n       = m * ro;
@@ -96,8 +90,7 @@ float saturate(float x) { return clamp(x, 0.0f, 1.0f); }
 float3 henyey_greenstein(float3 g, float costh) { return ((1.0f.xxx - (g * g)) / ((1.0f.xxx + (g * g)) - ((g * 2.0f) * pow(clamp(costh, 0.0f, 1.0f), 1.5f)))) * 0.785398185f; }
 [numthreads(8, 8, 8)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int3 index = int3(dispatch_index) * quality_multiplier.xxx;
-    uint _186_dummy_parameter;
-    int3 size          = int3(image_size(shadow_image, _186_dummy_parameter));
+    int3 size          = int3(storage_dimensions(shadow_image));
     float3 float_index = float3(index);
     float3 pos         = float_index;
     float3 inv_size    = 1.0f.xxx / float3(size);

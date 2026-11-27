@@ -14,7 +14,6 @@ Texture2D<float4> raytrace_sampler : register(t0, space0);
 SamplerState _raytrace_sampler_sampler : register(s0, space0);
 [[vk::binding(16, 0)]]
 RWTexture2D<float4> raytrace_image : register(u16, space0);
-float fxaa_luma_better(float4 rgba) { return dot_native(rgba.xyz, float3(0.298999995f, 0.587000012f, 0.114f)) * 2.96321082f; }
 float4 fxaa_tex_off(Texture2D<float4> tex, SamplerState _tex_sampler, float2 pos, int2 off, float2 rcp_frame) {
     float x    = pos.x + (float(off.x) * rcp_frame.x);
     float y    = pos.y + (float(off.y) * rcp_frame.y);

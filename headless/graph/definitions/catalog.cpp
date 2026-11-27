@@ -7,8 +7,12 @@
 #include <algorithm>
 
 namespace node {
-    void ParameterSet::add(std::string_view key, Value value) { defaults.push_back({std::string(key), std::move(value), {}}); }
-    void ParameterSet::append(std::span<const std::pair<std::string_view, Value>> values) {
+    void NodeDefaults::add_curve(std::string name, double first, double last, int interpolation) {
+        auto& curve = curves.emplace_back(Curve{std::move(name), {{{interpolation, {}}, {interpolation, {}}, 2, first, 0}, {{interpolation, {}}, {interpolation, {}}, 2, last, 1}}});
+        curve.update_handles();
+    }
+    void NodeDefaults::add(std::string_view key, Value value) { parameters.push_back({std::string(key), std::move(value), {}}); }
+    void NodeDefaults::append(std::span<const std::pair<std::string_view, Value>> values) {
         for (const auto& [key, value] : values) add(key, value);
     }
 
@@ -40,14 +44,14 @@ namespace node {
         const auto& definition = for_kind(item.kind);
         return definition.curve ? definition.curve(item, index) : ParameterLayout{};
     }
-    const ParameterSet& Definition::parameters(Kind kind) {
+    const NodeDefaults& Definition::defaults(Kind kind) {
         static const auto sets = [] {
-            std::vector<ParameterSet> result(all().size());
+            std::vector<NodeDefaults> result(all().size());
             for (const auto& definition : all()) {
                 auto& set = result[static_cast<std::size_t>(definition.kind)];
                 definition.populate(definition.kind, set);
-                for (std::size_t slot = 0; slot < set.defaults.size(); ++slot) {
-                    auto& parameter = set.defaults[slot];
+                for (std::size_t slot = 0; slot < set.parameters.size(); ++slot) {
+                    auto& parameter = set.parameters[slot];
                     set.slots.emplace(parameter.key, slot);
                     auto field = std::ranges::find(definition.fields, parameter.key, &ParameterSpec::key);
                     if (field == definition.fields.end() || !field->range) continue;

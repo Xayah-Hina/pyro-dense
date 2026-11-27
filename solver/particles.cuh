@@ -28,7 +28,7 @@ namespace pyro {
         float3 previous_position;
         unsigned int mass_physics;
         unsigned int id;
-        unsigned int padding0;
+        unsigned int emitter_index;
         unsigned int padding1;
         unsigned int padding2;
     };

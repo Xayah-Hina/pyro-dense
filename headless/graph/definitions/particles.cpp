@@ -4,7 +4,6 @@
  */
 
 #include "graph/graph.hpp"
-#include "shapes.hpp"
 
 namespace node {
     constexpr std::pair<std::string_view, Value> default_shape_particles_parameters[]{
@@ -295,11 +294,17 @@ namespace node {
         // ============================================================================
         // Parameter Defaults
         // ============================================================================
-        static void populate(Kind kind, ParameterSet& set) {
+        static void populate(Kind kind, NodeDefaults& set) {
             if (kind == Kind::shape_particles) {
                 set.add("shape_active", true);
                 set.append(default_shape_particles_parameters);
-            } else set.append(default_emitter_particles_parameters);
+                for (auto name : {"size", "advection", "tightness", "drag", "chaos"}) set.add_curve(name, 0, 1);
+            } else {
+                set.append(default_emitter_particles_parameters);
+                set.add_curve("size", 1, 1);
+                set.add_curve("temperature", 0, 1);
+                for (auto name : {"temperature_fade", "smoke_fade", "fuel_fade", "flames_fade", "velocity_fade"}) set.add_curve(name, 1, 0);
+            }
         }
 
         // ============================================================================

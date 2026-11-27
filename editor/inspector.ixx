@@ -1,10 +1,10 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 module;
-#include "graph/graph.hpp"
+#include "graph/evaluation.hpp"
 #include <imgui.h>
 export module editor.inspector;
 import std;

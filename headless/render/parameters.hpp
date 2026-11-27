@@ -5,10 +5,25 @@
 
 #ifndef PYRO_HEADLESS_RENDER_PARAMETERS_HPP
 #define PYRO_HEADLESS_RENDER_PARAMETERS_HPP
+#include "scene.hpp"
 #include <array>
 #include <cstddef>
 #include <cstdint>
 namespace render {
+    struct GeometryParameters {
+        std::array<SurfaceSettings, 8> emitters;
+        std::array<SurfaceSettings, 8> colliders;
+        int emitter_count;
+        int collider_count;
+        float time;
+        int force_count;
+    };
+    static_assert(sizeof(GeometryParameters) == 784);
+    struct BloomParameters {
+        int frame_oddness;
+        int level;
+    };
+    static_assert(sizeof(BloomParameters) == 8);
     struct alignas(16) ColorParameters {
         int vignette_width{};
         int vignette_offset{};

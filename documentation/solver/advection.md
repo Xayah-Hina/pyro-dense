@@ -20,12 +20,12 @@ struct AdvectionConfig {
 
 ### `advection_offset`
 
-Translation velocity, in meters per second, used to shift the sampling coordinates. The runtime adds the domain velocity when the simulation moves. `Advection::apply()` converts it to a displacement for the current time step.
+Translation velocity, in meters per second, used to shift the sampling coordinates. Playback adds domain velocity for the moving step and restores the authored offset after a static edit. `Advection::apply()` converts it to a displacement for the current time step.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:144](../../headless/runtime/runtime.cu#L144) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L65) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:44](../../headless/runtime/scene_inputs.cu#L44) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/playback/playback.cu:49](../../headless/playback/playback.cu#L49) | [`Playback::apply_inputs()`](../../headless/playback/playback.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/playback/playback.cu:283](../../headless/playback/playback.cu#L283) | [`Playback::commit_step()`](../../headless/playback/playback.cu#L275) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:117](../../headless/graph/definitions/physics_bindings.hpp#L117) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:869](../../solver/advection.cu#L869) | [`advect_kernel()`](../../solver/advection.cu#L790) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [advection.cu:999](../../solver/advection.cu#L999) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
@@ -36,8 +36,10 @@ Selects the scalar channel layout. Colored smoke uses `(smoke, red, green, blue)
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:63](../../headless/runtime/scene_inputs.cu#L63) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:498](../../headless/runtime/volume_process.cu#L498) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/session.cpp:107](../../headless/session.cpp#L107) | [`Session::advance()`](../../headless/session.cpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/session.cpp:213](../../headless/session.cpp#L213) | [`Session::initialize()`](../../headless/session.cpp#L199) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/playback/playback.cu:70](../../headless/playback/playback.cu#L70) | [`Playback::apply_inputs()`](../../headless/playback/playback.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/session.cpp:55](../../headless/session.cpp#L55) | [`Session::refresh()`](../../headless/session.cpp#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:118](../../headless/graph/definitions/physics_bindings.hpp#L118) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:59](../../solver/solver.cu#L59) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [advection.cu:769](../../solver/advection.cu#L769) | [`advect_texture()`](../../solver/advection.cu#L746) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
