@@ -1,5 +1,5 @@
 {
-  "format": "pyro-dense-node-10",
+  "format": "pyro-dense-node-11",
   "next_id": 25,
   "nodes": [
     {
@@ -15,7 +15,7 @@
           "exposed": false
         },
         {
-          "key": "pos",
+          "key": "position",
           "value": [
             27.912714629609354,
             -2.1600499167107046e-12,
@@ -265,7 +265,7 @@
           "exposed": false
         },
         {
-          "key": "pos",
+          "key": "position",
           "value": [
             0.0,
             0.0,
@@ -800,7 +800,7 @@
           "exposed": false
         },
         {
-          "key": "bounds_position",
+          "key": "position",
           "value": [
             0.0,
             0.0,
@@ -3644,7 +3644,7 @@
           "exposed": false
         },
         {
-          "key": "pos",
+          "key": "position",
           "value": [
             0.0,
             0.0,
@@ -4074,7 +4074,7 @@
           "exposed": false
         },
         {
-          "key": "pos",
+          "key": "position",
           "value": [
             2.842170943040401e-14,
             2.2737367544323206e-13,

@@ -94,116 +94,116 @@ struct OutputConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:638](../../headless/runtime/volume_process.cu#L638) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [headless/runtime/volume_process.cu:462](../../headless/runtime/volume_process.cu#L462) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:583](../../headless/runtime/volume_process.cu#L583) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:351](../../headless/runtime/volume_process.cu#L351) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `start_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:255](../../headless/runtime/scene_inputs.cu#L255) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [headless/runtime/volume_process.cu:154](../../headless/runtime/volume_process.cu#L154) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L145) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [headless/runtime/volume_process.cu:620](../../headless/runtime/volume_process.cu#L620) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:269](../../headless/runtime/scene_inputs.cu#L269) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:44](../../headless/runtime/volume_process.cu#L44) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L35) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:501](../../headless/runtime/volume_process.cu#L501) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `num_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:255](../../headless/runtime/scene_inputs.cu#L255) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [headless/runtime/volume_process.cu:154](../../headless/runtime/volume_process.cu#L154) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L145) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:621](../../headless/runtime/volume_process.cu#L621) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:458](../../headless/runtime/volume_process.cu#L458) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:269](../../headless/runtime/scene_inputs.cu#L269) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:44](../../headless/runtime/volume_process.cu#L44) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L35) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:502](../../headless/runtime/volume_process.cu#L502) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:347](../../headless/runtime/volume_process.cu#L347) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `border_mask_ramp`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:640](../../headless/runtime/volume_process.cu#L640) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:454](../../headless/runtime/volume_process.cu#L454) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:520](../../headless/runtime/volume_process.cu#L520) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:343](../../headless/runtime/volume_process.cu#L343) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `x_minus_border`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:642](../../headless/runtime/volume_process.cu#L642) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:440](../../headless/runtime/volume_process.cu#L440) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:522](../../headless/runtime/volume_process.cu#L522) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:329](../../headless/runtime/volume_process.cu#L329) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `x_minus_width`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:642](../../headless/runtime/volume_process.cu#L642) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:439](../../headless/runtime/volume_process.cu#L439) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:522](../../headless/runtime/volume_process.cu#L522) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:328](../../headless/runtime/volume_process.cu#L328) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `x_plus_border`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:642](../../headless/runtime/volume_process.cu#L642) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:447](../../headless/runtime/volume_process.cu#L447) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:522](../../headless/runtime/volume_process.cu#L522) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:336](../../headless/runtime/volume_process.cu#L336) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `x_plus_width`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:642](../../headless/runtime/volume_process.cu#L642) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:445](../../headless/runtime/volume_process.cu#L445) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:522](../../headless/runtime/volume_process.cu#L522) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:334](../../headless/runtime/volume_process.cu#L334) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `y_minus_border`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:642](../../headless/runtime/volume_process.cu#L642) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:442](../../headless/runtime/volume_process.cu#L442) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:522](../../headless/runtime/volume_process.cu#L522) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:331](../../headless/runtime/volume_process.cu#L331) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `y_minus_width`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:642](../../headless/runtime/volume_process.cu#L642) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:441](../../headless/runtime/volume_process.cu#L441) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:522](../../headless/runtime/volume_process.cu#L522) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:330](../../headless/runtime/volume_process.cu#L330) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `y_plus_border`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:642](../../headless/runtime/volume_process.cu#L642) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:450](../../headless/runtime/volume_process.cu#L450) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:522](../../headless/runtime/volume_process.cu#L522) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:339](../../headless/runtime/volume_process.cu#L339) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `y_plus_width`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:642](../../headless/runtime/volume_process.cu#L642) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:448](../../headless/runtime/volume_process.cu#L448) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:522](../../headless/runtime/volume_process.cu#L522) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:337](../../headless/runtime/volume_process.cu#L337) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `z_minus_border`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:642](../../headless/runtime/volume_process.cu#L642) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:444](../../headless/runtime/volume_process.cu#L444) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:522](../../headless/runtime/volume_process.cu#L522) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:333](../../headless/runtime/volume_process.cu#L333) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `z_minus_width`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:642](../../headless/runtime/volume_process.cu#L642) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:443](../../headless/runtime/volume_process.cu#L443) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:522](../../headless/runtime/volume_process.cu#L522) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:332](../../headless/runtime/volume_process.cu#L332) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `z_plus_border`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:642](../../headless/runtime/volume_process.cu#L642) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:453](../../headless/runtime/volume_process.cu#L453) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:522](../../headless/runtime/volume_process.cu#L522) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:342](../../headless/runtime/volume_process.cu#L342) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `z_plus_width`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:642](../../headless/runtime/volume_process.cu#L642) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:451](../../headless/runtime/volume_process.cu#L451) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:522](../../headless/runtime/volume_process.cu#L522) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:340](../../headless/runtime/volume_process.cu#L340) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `volume_post_process`
 
@@ -211,106 +211,106 @@ Selects no filter (0), motion blur (1), sharpening (2), or dilation (3).
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:639](../../headless/runtime/volume_process.cu#L639) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:295](../../headless/runtime/volume_process.cu#L295) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:519](../../headless/runtime/volume_process.cu#L519) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:184](../../headless/runtime/volume_process.cu#L184) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `motionblur_intensity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:644](../../headless/runtime/volume_process.cu#L644) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:311](../../headless/runtime/volume_process.cu#L311) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:524](../../headless/runtime/volume_process.cu#L524) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:200](../../headless/runtime/volume_process.cu#L200) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `weight_box`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:646](../../headless/runtime/volume_process.cu#L646) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [headless/runtime/volume_process.cu:321](../../headless/runtime/volume_process.cu#L321) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:526](../../headless/runtime/volume_process.cu#L526) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:210](../../headless/runtime/volume_process.cu#L210) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `weight_gaussian`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:646](../../headless/runtime/volume_process.cu#L646) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [headless/runtime/volume_process.cu:323](../../headless/runtime/volume_process.cu#L323) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:526](../../headless/runtime/volume_process.cu#L526) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:212](../../headless/runtime/volume_process.cu#L212) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `weight_max`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:646](../../headless/runtime/volume_process.cu#L646) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [headless/runtime/volume_process.cu:322](../../headless/runtime/volume_process.cu#L322) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:526](../../headless/runtime/volume_process.cu#L526) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:211](../../headless/runtime/volume_process.cu#L211) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `weight_sharpen`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:656](../../headless/runtime/volume_process.cu#L656) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:363](../../headless/runtime/volume_process.cu#L363) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:536](../../headless/runtime/volume_process.cu#L536) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:252](../../headless/runtime/volume_process.cu#L252) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `weight_dilate`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:657](../../headless/runtime/volume_process.cu#L657) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:424](../../headless/runtime/volume_process.cu#L424) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:537](../../headless/runtime/volume_process.cu#L537) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:313](../../headless/runtime/volume_process.cu#L313) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `dilate_softness`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:645](../../headless/runtime/volume_process.cu#L645) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:401](../../headless/runtime/volume_process.cu#L401) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:525](../../headless/runtime/volume_process.cu#L525) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:290](../../headless/runtime/volume_process.cu#L290) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `smoke_density_scale`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:710](../../headless/runtime/volume_process.cu#L710) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:594](../../headless/runtime/volume_process.cu#L594) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:589](../../headless/runtime/volume_process.cu#L589) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:483](../../headless/runtime/volume_process.cu#L483) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `smoke_density_min`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:711](../../headless/runtime/volume_process.cu#L711) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:594](../../headless/runtime/volume_process.cu#L594) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:590](../../headless/runtime/volume_process.cu#L590) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:483](../../headless/runtime/volume_process.cu#L483) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `smoke_density_clamp`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:712](../../headless/runtime/volume_process.cu#L712) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:594](../../headless/runtime/volume_process.cu#L594) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:591](../../headless/runtime/volume_process.cu#L591) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:483](../../headless/runtime/volume_process.cu#L483) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `fuel_density_scale`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:715](../../headless/runtime/volume_process.cu#L715) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:595](../../headless/runtime/volume_process.cu#L595) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:594](../../headless/runtime/volume_process.cu#L594) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:484](../../headless/runtime/volume_process.cu#L484) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `fuel_density_min`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:716](../../headless/runtime/volume_process.cu#L716) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:595](../../headless/runtime/volume_process.cu#L595) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:595](../../headless/runtime/volume_process.cu#L595) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:484](../../headless/runtime/volume_process.cu#L484) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `flames_density_scale`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:713](../../headless/runtime/volume_process.cu#L713) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:596](../../headless/runtime/volume_process.cu#L596) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:592](../../headless/runtime/volume_process.cu#L592) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:485](../../headless/runtime/volume_process.cu#L485) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `flames_density_min`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:714](../../headless/runtime/volume_process.cu#L714) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:596](../../headless/runtime/volume_process.cu#L596) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:593](../../headless/runtime/volume_process.cu#L593) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:485](../../headless/runtime/volume_process.cu#L485) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `max_temperature`
 
@@ -318,171 +318,171 @@ Scale used when mapping between temperature and a modulation coordinate.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:496](../../headless/runtime/volume_process.cu#L496) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 |
+| [headless/runtime/volume_process.cu:385](../../headless/runtime/volume_process.cu#L385) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 |
 
 ### `modulation_count`
 
-Number of active modulation slots processed in order.
+Enabled slots are packed in evaluation order. Each authored slot still owns three texture rows. For slot `s`, the octave, source and mask ramps use rows `3*s`, `3*s + 1` and `3*s + 2`. Disabling an earlier slot preserves the later slot's curves. The runtime bakes authored curves during frame-zero initialization. [Output configuration](../../headless/runtime/volume_process.cu#L542) · [Frame-zero setup](../../headless/runtime/runtime.cu#L42)
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:662](../../headless/runtime/volume_process.cu#L662) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:730](../../headless/runtime/volume_process.cu#L730) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:470](../../headless/runtime/volume_process.cu#L470) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:542](../../headless/runtime/volume_process.cu#L542) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:609](../../headless/runtime/volume_process.cu#L609) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:359](../../headless/runtime/volume_process.cu#L359) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `modulation_source_combustion`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:667](../../headless/runtime/volume_process.cu#L667) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:487](../../headless/runtime/volume_process.cu#L487) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:547](../../headless/runtime/volume_process.cu#L547) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:376](../../headless/runtime/volume_process.cu#L376) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `modulation_source_min`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:671](../../headless/runtime/volume_process.cu#L671) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:546](../../headless/runtime/volume_process.cu#L546) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:551](../../headless/runtime/volume_process.cu#L551) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:435](../../headless/runtime/volume_process.cu#L435) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `modulation_source_max`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:672](../../headless/runtime/volume_process.cu#L672) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:546](../../headless/runtime/volume_process.cu#L546) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:552](../../headless/runtime/volume_process.cu#L552) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:435](../../headless/runtime/volume_process.cu#L435) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `modulation_source_ramp`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:689](../../headless/runtime/volume_process.cu#L689) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:547](../../headless/runtime/volume_process.cu#L547) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:568](../../headless/runtime/volume_process.cu#L568) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:436](../../headless/runtime/volume_process.cu#L436) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `modulation_mask_source`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:668](../../headless/runtime/volume_process.cu#L668) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:488](../../headless/runtime/volume_process.cu#L488) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:548](../../headless/runtime/volume_process.cu#L548) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:377](../../headless/runtime/volume_process.cu#L377) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `modulation_mask_min`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:671](../../headless/runtime/volume_process.cu#L671) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:518](../../headless/runtime/volume_process.cu#L518) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:551](../../headless/runtime/volume_process.cu#L551) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:407](../../headless/runtime/volume_process.cu#L407) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `modulation_mask_max`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:672](../../headless/runtime/volume_process.cu#L672) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:518](../../headless/runtime/volume_process.cu#L518) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:552](../../headless/runtime/volume_process.cu#L552) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:407](../../headless/runtime/volume_process.cu#L407) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `modulation_mask_ramp`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:690](../../headless/runtime/volume_process.cu#L690) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:519](../../headless/runtime/volume_process.cu#L519) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:569](../../headless/runtime/volume_process.cu#L569) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:408](../../headless/runtime/volume_process.cu#L408) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `modulation_target_combustion`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:669](../../headless/runtime/volume_process.cu#L669) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:551](../../headless/runtime/volume_process.cu#L551) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:549](../../headless/runtime/volume_process.cu#L549) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:440](../../headless/runtime/volume_process.cu#L440) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `modulation_target_mask_min`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:671](../../headless/runtime/volume_process.cu#L671) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:585](../../headless/runtime/volume_process.cu#L585) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:551](../../headless/runtime/volume_process.cu#L551) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:474](../../headless/runtime/volume_process.cu#L474) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `modulation_target_mask_max`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:672](../../headless/runtime/volume_process.cu#L672) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:585](../../headless/runtime/volume_process.cu#L585) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:552](../../headless/runtime/volume_process.cu#L552) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:474](../../headless/runtime/volume_process.cu#L474) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `modulation_min_intensity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:671](../../headless/runtime/volume_process.cu#L671) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:549](../../headless/runtime/volume_process.cu#L549) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:551](../../headless/runtime/volume_process.cu#L551) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:438](../../headless/runtime/volume_process.cu#L438) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `modulation_max_intensity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:672](../../headless/runtime/volume_process.cu#L672) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:549](../../headless/runtime/volume_process.cu#L549) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:552](../../headless/runtime/volume_process.cu#L552) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:438](../../headless/runtime/volume_process.cu#L438) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `modulation_per_octave_ramp`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:200](../../headless/runtime/volume_process.cu#L200) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:688](../../headless/runtime/volume_process.cu#L688) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:89](../../headless/runtime/volume_process.cu#L89) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L72) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:567](../../headless/runtime/volume_process.cu#L567) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `modulation_noise_position`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:184](../../headless/runtime/volume_process.cu#L184) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:679](../../headless/runtime/volume_process.cu#L679) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:73](../../headless/runtime/volume_process.cu#L73) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L72) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:559](../../headless/runtime/volume_process.cu#L559) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `modulation_noise_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:199](../../headless/runtime/volume_process.cu#L199) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:680](../../headless/runtime/volume_process.cu#L680) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:88](../../headless/runtime/volume_process.cu#L88) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L72) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:560](../../headless/runtime/volume_process.cu#L560) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `modulation_noise_speed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:199](../../headless/runtime/volume_process.cu#L199) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:682](../../headless/runtime/volume_process.cu#L682) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:88](../../headless/runtime/volume_process.cu#L88) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L72) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:561](../../headless/runtime/volume_process.cu#L561) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `modulation_noise_octaves`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:188](../../headless/runtime/volume_process.cu#L188) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:683](../../headless/runtime/volume_process.cu#L683) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:77](../../headless/runtime/volume_process.cu#L77) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L72) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:562](../../headless/runtime/volume_process.cu#L562) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `modulation_noise_seed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:185](../../headless/runtime/volume_process.cu#L185) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:684](../../headless/runtime/volume_process.cu#L684) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:74](../../headless/runtime/volume_process.cu#L74) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L72) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:563](../../headless/runtime/volume_process.cu#L563) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `modulation_noise_lacunarity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:204](../../headless/runtime/volume_process.cu#L204) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:685](../../headless/runtime/volume_process.cu#L685) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:93](../../headless/runtime/volume_process.cu#L93) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L72) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:564](../../headless/runtime/volume_process.cu#L564) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `modulation_noise_gain`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:203](../../headless/runtime/volume_process.cu#L203) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:686](../../headless/runtime/volume_process.cu#L686) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:92](../../headless/runtime/volume_process.cu#L92) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L72) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:565](../../headless/runtime/volume_process.cu#L565) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `modulation_constant_amplitude`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:687](../../headless/runtime/volume_process.cu#L687) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L614) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:489](../../headless/runtime/volume_process.cu#L489) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:566](../../headless/runtime/volume_process.cu#L566) | [`VolumeProcess::configure()`](../../headless/runtime/volume_process.cu#L495) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:378](../../headless/runtime/volume_process.cu#L378) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `OutputParameters`
 
@@ -499,9 +499,8 @@ struct OutputParameters {
     float dt{};
     float time_in_seconds{};
     float upscale{1.f};
-    editor::OutputConfig config;
+    headless::OutputConfig config;
 
-    __device__ __forceinline__ float shape_distance(float3 p, DistanceOp op, float3& extra_speed) const;
     __device__ __forceinline__ float mask_distance(float3 p) const;
     __device__ __forceinline__ float modulation_noise(int3 index, int i) const;
     __device__ __forceinline__ float4 sample_input_tricubic(float3 uvw, float3 resolution) const;
@@ -514,16 +513,16 @@ Base or independently evolved upscaled scalar input.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:252](../../headless/runtime/volume_process.cu#L252) | [`OutputParameters::sample_input_tricubic()`](../../headless/runtime/volume_process.cu#L216) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
-| [headless/runtime/volume_process.cu:275](../../headless/runtime/volume_process.cu#L275) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×56 |
-| [headless/runtime/volume_process.cu:738](../../headless/runtime/volume_process.cu#L738) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| [headless/runtime/volume_process.cu:141](../../headless/runtime/volume_process.cu#L141) | [`OutputParameters::sample_input_tricubic()`](../../headless/runtime/volume_process.cu#L105) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
+| [headless/runtime/volume_process.cu:164](../../headless/runtime/volume_process.cu#L164) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×56 |
+| [headless/runtime/volume_process.cu:617](../../headless/runtime/volume_process.cu#L617) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 
 ### `velocity_input`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:311](../../headless/runtime/volume_process.cu#L311) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
-| [headless/runtime/volume_process.cu:739](../../headless/runtime/volume_process.cu#L739) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:200](../../headless/runtime/volume_process.cu#L200) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
+| [headless/runtime/volume_process.cu:618](../../headless/runtime/volume_process.cu#L618) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `x_output`
 
@@ -531,99 +530,101 @@ Display scalar field at the requested output resolution.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:603](../../headless/runtime/volume_process.cu#L603) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:740](../../headless/runtime/volume_process.cu#L740) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:487](../../headless/runtime/volume_process.cu#L487) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:619](../../headless/runtime/volume_process.cu#L619) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `curves_texture`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:200](../../headless/runtime/volume_process.cu#L200) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:519](../../headless/runtime/volume_process.cu#L519) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [headless/runtime/volume_process.cu:741](../../headless/runtime/volume_process.cu#L741) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:89](../../headless/runtime/volume_process.cu#L89) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L72) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:408](../../headless/runtime/volume_process.cu#L408) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:620](../../headless/runtime/volume_process.cu#L620) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `ops_masks`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:155](../../headless/runtime/volume_process.cu#L155) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L145) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:742](../../headless/runtime/volume_process.cu#L742) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:45](../../headless/runtime/volume_process.cu#L45) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L35) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:621](../../headless/runtime/volume_process.cu#L621) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `part`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:78](../../headless/runtime/volume_process.cu#L78) | [`OutputParameters::shape_distance()`](../../headless/runtime/volume_process.cu#L37) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [headless/runtime/volume_process.cu:743](../../headless/runtime/volume_process.cu#L743) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:47](../../headless/runtime/volume_process.cu#L47) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L35) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:622](../../headless/runtime/volume_process.cu#L622) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `dt`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:314](../../headless/runtime/volume_process.cu#L314) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [headless/runtime/volume_process.cu:744](../../headless/runtime/volume_process.cu#L744) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:203](../../headless/runtime/volume_process.cu#L203) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [headless/runtime/volume_process.cu:623](../../headless/runtime/volume_process.cu#L623) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `time_in_seconds`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:131](../../headless/runtime/volume_process.cu#L131) | [`OutputParameters::shape_distance()`](../../headless/runtime/volume_process.cu#L37) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:199](../../headless/runtime/volume_process.cu#L199) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:745](../../headless/runtime/volume_process.cu#L745) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:47](../../headless/runtime/volume_process.cu#L47) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L35) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:88](../../headless/runtime/volume_process.cu#L88) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L72) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:624](../../headless/runtime/volume_process.cu#L624) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `upscale`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:184](../../headless/runtime/volume_process.cu#L184) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [headless/runtime/volume_process.cu:286](../../headless/runtime/volume_process.cu#L286) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-| [headless/runtime/volume_process.cu:751](../../headless/runtime/volume_process.cu#L751) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:73](../../headless/runtime/volume_process.cu#L73) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L72) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:175](../../headless/runtime/volume_process.cu#L175) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
+| [headless/runtime/volume_process.cu:630](../../headless/runtime/volume_process.cu#L630) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `config`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:184](../../headless/runtime/volume_process.cu#L184) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L182) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 |
-| [headless/runtime/volume_process.cu:154](../../headless/runtime/volume_process.cu#L154) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L145) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [headless/runtime/volume_process.cu:295](../../headless/runtime/volume_process.cu#L295) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×63 |
-| [headless/runtime/volume_process.cu:746](../../headless/runtime/volume_process.cu#L746) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:73](../../headless/runtime/volume_process.cu#L73) | [`OutputParameters::modulation_noise()`](../../headless/runtime/volume_process.cu#L72) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
+| [headless/runtime/volume_process.cu:44](../../headless/runtime/volume_process.cu#L44) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L35) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| [headless/runtime/volume_process.cu:184](../../headless/runtime/volume_process.cu#L184) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×62 |
+| [headless/runtime/volume_process.cu:625](../../headless/runtime/volume_process.cu#L625) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ## Function and Kernel Calls
 
 Counts are static call sites grouped by caller. Source links open the first site in each group.
 
-### `OutputParameters::shape_distance()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [headless/runtime/volume_process.cu:157](../../headless/runtime/volume_process.cu#L157) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L145) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-
 ### `OutputParameters::mask_distance()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:459](../../headless/runtime/volume_process.cu#L459) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:348](../../headless/runtime/volume_process.cu#L348) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `OutputParameters::modulation_noise()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:492](../../headless/runtime/volume_process.cu#L492) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [headless/runtime/volume_process.cu:381](../../headless/runtime/volume_process.cu#L381) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `OutputParameters::sample_input_tricubic()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:288](../../headless/runtime/volume_process.cu#L288) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>CALL</strong></span> ×7 |
+| [headless/runtime/volume_process.cu:177](../../headless/runtime/volume_process.cu#L177) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>CALL</strong></span> ×7 |
 
 ### `mask()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [headless/runtime/volume_process.cu:747](../../headless/runtime/volume_process.cu#L747) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×3 |
+| [headless/runtime/volume_process.cu:626](../../headless/runtime/volume_process.cu#L626) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×3 |
 
 ### `VolumeProcess::process()`
 
-The shared drawing path and the native field exporter request processed scalars for the selected state. The base pass writes to `grid.next.scalars`. When upscaling is enabled, the second pass writes to `grid.upscaled_scalars[1]` and reads either the base scalars (fast upscaler) or the simulated high-resolution scalars. [Frame rendering](../../headless/render/renderer.cpp#L296) · [Field export](../../headless/runtime/runtime.cu#L207)
+The shared drawing path and the native field exporter request processed scalars for the selected state. The base pass writes to `grid.next.scalars`. When upscaling is enabled, the second pass writes to `grid.upscaled_scalars[1]` and reads either the base scalars (fast upscaler) or the simulated high-resolution scalars. [Frame rendering](../../headless/render/renderer.cpp#L297) · [Field export](../../headless/runtime/runtime.cu#L208)
 
-During rendering, the volume compute shader takes its pixel coordinates from `SV_DispatchThreadID` and passes them to the ray marcher for dithering. [Volume shader entry point](../../headless/render/shaders/volume.slang#L842)
+During rendering, the volume compute shader takes its pixel coordinates from `SV_DispatchThreadID` and passes them to the ray marcher for dithering. [Volume shader entry point](../../headless/render/shaders/volume.slang#L749)
+
+| Source | Usage | Calls |
+| --- | --- | --- |
+| - | - | - |
+
+The renderer takes smoke and flame gradients from the active Shading node. Layers 0 and 1 hold sampled colors. Layers 2 and 3 hold their prefix sums for high-quality interval sampling. The renderer uploads these layers when the colors change or the texture is recreated. [Gradient inputs](../../headless/runtime/runtime.cu#L250) · [Texture upload](../../headless/render/renderer.cpp#L360) · [Smoke sampling](../../headless/render/shaders/volume.slang#L277)
+
+A pure simulation session constructs the solver and output processor. It prepares appearance data when a renderer is requested. In a rendering session, volume-depth precomputation runs for shaded volumes, and a positive bloom intensity enables the six-level bloom chain. [Session initialization](../../headless/session.cpp#L16) · [Volume depth](../../headless/render/renderer.cpp#L488) · [Bloom](../../headless/render/renderer.cpp#L545)

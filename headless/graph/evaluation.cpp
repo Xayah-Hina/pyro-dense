@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "evaluation.hpp"
@@ -283,12 +283,11 @@ namespace node {
     }
     Evaluation::Evaluation(const Graph& graph, const Plan& plan, double time, bool advance_state) { evaluate(graph, plan, time, advance_state); }
     Transform Evaluation::evaluate_transform(const Graph& graph, std::size_t index) const {
-        const auto& item              = graph.nodes[index];
-        auto read                     = [&](std::string_view key) -> const Value& { return this->parameters[index][item.parameter_index(key)]; };
-        std::string_view position_key = item.kind == Kind::shape || item.kind == Kind::force_point || item.kind == Kind::force_line || item.kind == Kind::force_noise || item.kind == Kind::force_toroidal ? "pos" : item.kind == Kind::simulation ? "bounds_position" : "position";
-        Transform result{std::get<std::array<double, 3>>(read(position_key)), {}};
-        if (item.kind != Kind::force_point && item.kind != Kind::simulation) result.rotation = std::get<std::array<double, 3>>(read("rotation"));
-        return result;
+        const auto& item     = graph.nodes[index];
+        const auto& values   = this->parameters[index];
+        const auto& position = std::get<std::array<double, 3>>(values[item.parameter_index("position")]);
+        if (item.kind == Kind::force_point || item.kind == Kind::simulation) return {position, {}};
+        return {position, std::get<std::array<double, 3>>(values[item.parameter_index("rotation")])};
     }
     void Evaluation::evaluate(const Graph& graph, const Plan& plan, double time, bool advance_state) {
         if (this->node_ids.size() != graph.nodes.size() || !std::ranges::equal(this->node_ids, graph.nodes, {}, std::identity{}, &Node::id)) {
@@ -392,7 +391,7 @@ namespace node {
                 if (initial_transform) entry = this->transforms.emplace(this->transforms.end(), TransformState{item.id});
                 auto& state = *entry;
                 if (advance_state) state.previous = state.current;
-                auto position           = item.parameter_index(item.kind == Kind::shape ? "pos" : "position");
+                auto position           = item.parameter_index("position");
                 auto rotation           = item.parameter_index("rotation");
                 state.current           = this->evaluate_transform(graph, index);
                 Transform initial       = state.current;

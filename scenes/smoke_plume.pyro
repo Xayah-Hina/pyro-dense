@@ -1,5 +1,5 @@
 {
-  "format": "pyro-dense-node-10",
+  "format": "pyro-dense-node-11",
   "links": [
     {
       "output": 0,
@@ -129,7 +129,7 @@
           ],
           "exponent": 1.0,
           "exposed": false,
-          "key": "pos",
+          "key": "position",
           "modulation_bounds": [
             [
               0.0,
@@ -2144,7 +2144,7 @@
           ],
           "exponent": 1.0,
           "exposed": false,
-          "key": "bounds_position",
+          "key": "position",
           "modulation_bounds": [
             [
               0.0,

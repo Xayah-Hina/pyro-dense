@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "graph/graph.hpp"
@@ -11,7 +11,7 @@ namespace node {
     // Shape Defaults
     // ============================================================================
     constexpr std::pair<std::string_view, Value> default_shape_parameters[]{
-        {"pos", std::array<double, 3>{0, 0, 0}},
+        {"position", std::array<double, 3>{0, 0, 0}},
         {"rotation", std::array<double, 3>{0, 0, 0}},
         {"type", 0},
         {"sphere_radius", 5.0},
@@ -91,7 +91,7 @@ namespace node {
         {"cylinder_radius", ParameterRange{0.0, 50.0, 1, 0u}},
         {"ellipsoid_radius", ParameterRange{0.001, 50.0, 1, 0u}},
         {"hemisphere_radius", ParameterRange{0.0, 50.0, 1, 0u}},
-        {"pos", ParameterRange{-50.0, 50.0, 1, 0u}},
+        {"position", ParameterRange{-50.0, 50.0, 1, 0u}},
         {"rotation", ParameterRange{-360.0, 360.0, 1, 0u}},
         {"rounded_box_bevel", ParameterRange{0.0, 50.0, 1, 0u}},
         {"rounded_box_size", ParameterRange{0.0, 50.0, 1, 0u}},

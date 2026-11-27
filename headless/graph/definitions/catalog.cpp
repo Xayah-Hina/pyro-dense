@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "graph/graph.hpp"
@@ -29,7 +29,7 @@ namespace node {
         if (declared.label.empty()) {
             if (key == "shape_active") declared = {"Shape Activity", "Main", {}, {}, 1, Widget::toggle};
             else if (item.kind != Kind::shape_noise) {
-                if (key == "position" || key == "pos") declared = {"Position", "Transform", {}, "m"};
+                if (key == "position") declared = {"Position", "Transform", {}, "m"};
                 else if (key == "rotation") declared = {"Rotation", "Transform", {}, "deg"};
                 else if (key == "scale") declared = {"Scale", "Transform"};
             }

@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "graph/graph.hpp"
@@ -122,7 +122,7 @@ namespace node {
         {"mask_smoke", ParameterRange{-100.0, 100.0, 1, 0u}},
         {"mask_temperature", ParameterRange{-100.0, 100.0, 1, 0u}},
         {"mask_velocity", ParameterRange{-100.0, 100.0, 1, 0u}},
-        {"pos", ParameterRange{-50.0, 50.0, 1, 0u}},
+        {"position", ParameterRange{-50.0, 50.0, 1, 0u}},
         {"range_smoke", ParameterRange{0.0, 300.0, 1, 0u}},
         {"range_temperature", ParameterRange{0.0, 10000.0, 1, 0u}},
         {"repel_strength", ParameterRange{-2.0, 2.0, 1, 0u}},
@@ -153,7 +153,7 @@ namespace node {
         {"mask_smoke", ParameterRange{-100.0, 100.0, 1, 0u}},
         {"mask_temperature", ParameterRange{-100.0, 100.0, 1, 0u}},
         {"mask_velocity", ParameterRange{-100.0, 100.0, 1, 0u}},
-        {"pos", ParameterRange{-50.0, 50.0, 1, 0u}},
+        {"position", ParameterRange{-50.0, 50.0, 1, 0u}},
         {"push_strength", ParameterRange{-5.0, 5.0, 1, 0u}},
         {"range_smoke", ParameterRange{0.0, 300.0, 1, 0u}},
         {"range_temperature", ParameterRange{0.0, 10000.0, 1, 0u}},
@@ -185,7 +185,7 @@ namespace node {
         {"mask_temperature", ParameterRange{-100.0, 100.0, 1, 0u}},
         {"mask_velocity", ParameterRange{-100.0, 100.0, 1, 0u}},
         {"octaves", ParameterRange{1.0, 8.0, 1, 0u}},
-        {"pos", ParameterRange{-50.0, 50.0, 1, 0u}},
+        {"position", ParameterRange{-50.0, 50.0, 1, 0u}},
         {"range_smoke", ParameterRange{0.0, 300.0, 1, 0u}},
         {"range_temperature", ParameterRange{0.0, 10000.0, 1, 0u}},
         {"rotation", ParameterRange{-360.0, 360.0, 1, 0u}},
@@ -218,7 +218,7 @@ namespace node {
         {"mask_smoke", ParameterRange{-100.0, 100.0, 1, 0u}},
         {"mask_temperature", ParameterRange{-100.0, 100.0, 1, 0u}},
         {"mask_velocity", ParameterRange{-100.0, 100.0, 1, 0u}},
-        {"pos", ParameterRange{-50.0, 50.0, 1, 0u}},
+        {"position", ParameterRange{-50.0, 50.0, 1, 0u}},
         {"push_strength", ParameterRange{-5.0, 5.0, 1, 0u}},
         {"radius", ParameterRange{0.0, 50.0, 1, 0u}},
         {"range_smoke", ParameterRange{0.0, 300.0, 1, 0u}},
@@ -286,7 +286,7 @@ namespace node {
             case Kind::force_line:
             case Kind::force_noise:
             case Kind::force_toroidal:
-                set.add("pos", std::array<double, 3>{});
+                set.add("position", std::array<double, 3>{});
                 if (kind != Kind::force_point) set.add("rotation", std::array<double, 3>{});
                 set.append(default_force_mask_parameters);
                 if (kind == Kind::force_noise) {

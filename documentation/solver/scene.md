@@ -101,12 +101,9 @@ struct alignas(16) DistanceOp {
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/burst.cu:116](../../headless/runtime/burst.cu#L116) | [`BurstState::append()`](../../headless/runtime/burst.cu#L13) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:107](../../headless/runtime/shape_inputs.cu#L107) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×5 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:129](../../headless/runtime/runtime.cu#L129) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L64) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:63](../../solver/collision.cu#L63) | [`workgroup_collision_signed_distance_distance_op()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:250](../../solver/collision.cu#L250) | [`prepare_collision_signed_distance_distance_op()`](../../solver/collision.cu#L239) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:408](../../solver/collision.cu#L408) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:328](../../solver/forces.cu#L328) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:48](../../headless/runtime/volume_process.cu#L48) | [`OutputParameters::shape_distance()`](../../headless/runtime/volume_process.cu#L37) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:130](../../headless/runtime/runtime.cu#L130) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L65) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:180](../../solver/collision.cu#L180) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L169) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:327](../../solver/forces.cu#L327) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:83](../../solver/scene_device.cuh#L83) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:471](../../solver/scene_device.cuh#L471) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:121](../../solver/shape.cuh#L121) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 |
@@ -118,12 +115,9 @@ struct alignas(16) DistanceOp {
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/burst.cu:117](../../headless/runtime/burst.cu#L117) | [`BurstState::append()`](../../headless/runtime/burst.cu#L13) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:53](../../headless/runtime/shape_inputs.cu#L53) | [`ShapeInputs::append()`](../../headless/runtime/shape_inputs.cu#L15) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:106](../../headless/runtime/shape_inputs.cu#L106) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:130](../../headless/runtime/runtime.cu#L130) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L64) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:61](../../solver/collision.cu#L61) | [`workgroup_collision_signed_distance_distance_op()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:248](../../solver/collision.cu#L248) | [`prepare_collision_signed_distance_distance_op()`](../../solver/collision.cu#L239) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:406](../../solver/collision.cu#L406) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:326](../../solver/forces.cu#L326) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:46](../../headless/runtime/volume_process.cu#L46) | [`OutputParameters::shape_distance()`](../../headless/runtime/volume_process.cu#L37) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:131](../../headless/runtime/runtime.cu#L131) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L65) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:178](../../solver/collision.cu#L178) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L169) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:325](../../solver/forces.cu#L325) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:81](../../solver/scene_device.cuh#L81) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:471](../../solver/scene_device.cuh#L471) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:119](../../solver/shape.cuh#L119) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
@@ -134,12 +128,9 @@ struct alignas(16) DistanceOp {
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/burst.cu:115](../../headless/runtime/burst.cu#L115) | [`BurstState::append()`](../../headless/runtime/burst.cu#L13) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:110](../../headless/runtime/shape_inputs.cu#L110) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:131](../../headless/runtime/runtime.cu#L131) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L64) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:62](../../solver/collision.cu#L62) | [`workgroup_collision_signed_distance_distance_op()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:249](../../solver/collision.cu#L249) | [`prepare_collision_signed_distance_distance_op()`](../../solver/collision.cu#L239) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:407](../../solver/collision.cu#L407) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:327](../../solver/forces.cu#L327) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:47](../../headless/runtime/volume_process.cu#L47) | [`OutputParameters::shape_distance()`](../../headless/runtime/volume_process.cu#L37) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:132](../../headless/runtime/runtime.cu#L132) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L65) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:179](../../solver/collision.cu#L179) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L169) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:326](../../solver/forces.cu#L326) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:82](../../solver/scene_device.cuh#L82) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:471](../../solver/scene_device.cuh#L471) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:120](../../solver/shape.cuh#L120) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
@@ -150,9 +141,9 @@ struct alignas(16) DistanceOp {
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/burst.cu:116](../../headless/runtime/burst.cu#L116) | [`BurstState::append()`](../../headless/runtime/burst.cu#L13) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:109](../../headless/runtime/shape_inputs.cu#L109) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×5 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:129](../../headless/runtime/runtime.cu#L129) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L64) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:409](../../solver/collision.cu#L409) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:329](../../solver/forces.cu#L329) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:130](../../headless/runtime/runtime.cu#L130) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L65) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:181](../../solver/collision.cu#L181) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L169) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:328](../../solver/forces.cu#L328) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:472](../../solver/scene_device.cuh#L472) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `previous_pos`
@@ -162,9 +153,9 @@ struct alignas(16) DistanceOp {
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/burst.cu:117](../../headless/runtime/burst.cu#L117) | [`BurstState::append()`](../../headless/runtime/burst.cu#L13) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:54](../../headless/runtime/shape_inputs.cu#L54) | [`ShapeInputs::append()`](../../headless/runtime/shape_inputs.cu#L15) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:108](../../headless/runtime/shape_inputs.cu#L108) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×5 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:130](../../headless/runtime/runtime.cu#L130) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L64) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:411](../../solver/collision.cu#L411) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:331](../../solver/forces.cu#L331) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:131](../../headless/runtime/runtime.cu#L131) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L65) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:183](../../solver/collision.cu#L183) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L169) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:330](../../solver/forces.cu#L330) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:91](../../solver/scene_device.cuh#L91) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:472](../../solver/scene_device.cuh#L472) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -174,9 +165,9 @@ struct alignas(16) DistanceOp {
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/burst.cu:118](../../headless/runtime/burst.cu#L118) | [`BurstState::append()`](../../headless/runtime/burst.cu#L13) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:110](../../headless/runtime/shape_inputs.cu#L110) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:131](../../headless/runtime/runtime.cu#L131) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L64) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:410](../../solver/collision.cu#L410) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:330](../../solver/forces.cu#L330) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:132](../../headless/runtime/runtime.cu#L132) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L65) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:182](../../solver/collision.cu#L182) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L169) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:329](../../solver/forces.cu#L329) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:472](../../solver/scene_device.cuh#L472) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `type`
@@ -188,13 +179,10 @@ Selects a primitive below 99, a unary modifier below 199, or a binary blend belo
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/burst.cu:119](../../headless/runtime/burst.cu#L119) | [`BurstState::append()`](../../headless/runtime/burst.cu#L13) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:46](../../headless/runtime/shape_inputs.cu#L46) | [`ShapeInputs::append()`](../../headless/runtime/shape_inputs.cu#L15) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:92](../../headless/runtime/shape_inputs.cu#L92) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×6 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:60](../../solver/collision.cu#L60) | [`workgroup_collision_signed_distance_distance_op()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×25 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:178](../../solver/collision.cu#L178) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L165) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:247](../../solver/collision.cu#L247) | [`prepare_collision_signed_distance_distance_op()`](../../solver/collision.cu#L239) | <span style="color: #2383e2"><strong>READ</strong></span> ×25 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:365](../../solver/collision.cu#L365) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L351) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:64](../../solver/collision.cu#L64) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L51) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:138](../../solver/collision.cu#L138) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L124) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:277](../../solver/forces.cu#L277) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:45](../../headless/runtime/volume_process.cu#L45) | [`OutputParameters::shape_distance()`](../../headless/runtime/volume_process.cu#L37) | <span style="color: #2383e2"><strong>READ</strong></span> ×25 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:156](../../headless/runtime/volume_process.cu#L156) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L145) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:46](../../headless/runtime/volume_process.cu#L46) | [`OutputParameters::mask_distance()`](../../headless/runtime/volume_process.cu#L35) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:80](../../solver/scene_device.cuh#L80) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×25 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:197](../../solver/scene_device.cuh#L197) | [`distance_force_mask()`](../../solver/scene_device.cuh#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:440](../../solver/scene_device.cuh#L440) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>READ</strong></span> ×11 |
@@ -204,14 +192,13 @@ Selects a primitive below 99, a unary modifier below 199, or a binary blend belo
 
 ### `params`
 
+For a sphere, slot 0 holds its radius and slot 1 holds the trace-mode bits. Grid conversion preserves those bits. For a capsule, slot 0 is the axial segment length and slot 1 is the radius. [World-to-grid conversion](../../headless/runtime/shape_inputs.cu#L59) · [Sphere and capsule evaluation](../../solver/scene_device.cuh#L87)
+
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/burst.cu:123](../../headless/runtime/burst.cu#L123) | [`BurstState::append()`](../../headless/runtime/burst.cu#L13) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×4 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:60](../../headless/runtime/shape_inputs.cu#L60) | [`ShapeInputs::append()`](../../headless/runtime/shape_inputs.cu#L15) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:119](../../headless/runtime/shape_inputs.cu#L119) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×45 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:59](../../solver/collision.cu#L59) | [`workgroup_collision_signed_distance_distance_op()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×19 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:246](../../solver/collision.cu#L246) | [`prepare_collision_signed_distance_distance_op()`](../../solver/collision.cu#L239) | <span style="color: #2383e2"><strong>READ</strong></span> ×19 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:44](../../headless/runtime/volume_process.cu#L44) | [`OutputParameters::shape_distance()`](../../headless/runtime/volume_process.cu#L37) | <span style="color: #2383e2"><strong>READ</strong></span> ×19 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:118](../../headless/runtime/shape_inputs.cu#L118) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×45 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:79](../../solver/scene_device.cuh#L79) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×21 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:68](../../solver/shape.cuh#L68) | [`signed_distance_distance_op_blend()`](../../solver/shape.cuh#L61) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:108](../../solver/shape.cuh#L108) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>READ</strong></span> ×31 |
@@ -224,23 +211,20 @@ Selects a primitive below 99, a unary modifier below 199, or a binary blend belo
 
 ### `particles_info`
 
-Packs the start index in the high 16 bits and the particle count in the low 16 bits.
+Packs the start index in the high 16 bits and the particle count in the low 16 bits. The connected output selects spheres (13), stretched capsules (14), or impacts (17). Both outputs can be wired independently. Empty particle sets emit no instruction. [Shape compilation](../../headless/runtime/shape_inputs.cu#L100)
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:122](../../headless/runtime/shape_inputs.cu#L122) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:93](../../solver/collision.cu#L93) | [`workgroup_collision_signed_distance_distance_op()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:280](../../solver/collision.cu#L280) | [`prepare_collision_signed_distance_distance_op()`](../../solver/collision.cu#L239) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:78](../../headless/runtime/volume_process.cu#L78) | [`OutputParameters::shape_distance()`](../../headless/runtime/volume_process.cu#L37) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:121](../../headless/runtime/shape_inputs.cu#L121) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:122](../../solver/scene_device.cuh#L122) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 
 ### `is_moving`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:272](../../headless/runtime/shape_inputs.cu#L272) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:132](../../headless/runtime/runtime.cu#L132) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L64) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:403](../../solver/collision.cu#L403) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/shape_inputs.cu:271](../../headless/runtime/shape_inputs.cu#L271) | [`ShapeInputs::append_shape()`](../../headless/runtime/shape_inputs.cu#L66) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:133](../../headless/runtime/runtime.cu#L133) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L65) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:176](../../solver/collision.cu#L176) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L169) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:470](../../solver/scene_device.cuh#L470) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `Force`
@@ -266,72 +250,72 @@ struct alignas(16) Force {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:397](../../headless/runtime/scene_inputs.cu#L397) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:345](../../headless/runtime/scene_inputs.cu#L345) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:411](../../headless/runtime/scene_inputs.cu#L411) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:359](../../headless/runtime/scene_inputs.cu#L359) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:316](../../solver/scene_device.cuh#L316) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `pos`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:395](../../headless/runtime/scene_inputs.cu#L395) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:348](../../headless/runtime/scene_inputs.cu#L348) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:409](../../headless/runtime/scene_inputs.cu#L409) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:362](../../headless/runtime/scene_inputs.cu#L362) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:314](../../solver/scene_device.cuh#L314) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `scale`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:350](../../headless/runtime/scene_inputs.cu#L350) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:364](../../headless/runtime/scene_inputs.cu#L364) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:315](../../solver/scene_device.cuh#L315) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `type`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:344](../../headless/runtime/scene_inputs.cu#L344) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:358](../../headless/runtime/scene_inputs.cu#L358) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:311](../../solver/scene_device.cuh#L311) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `params`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:354](../../headless/runtime/scene_inputs.cu#L354) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×17 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:368](../../headless/runtime/scene_inputs.cu#L368) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×17 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:317](../../solver/scene_device.cuh#L317) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×22 |
 
 ### `chaos_params`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:382](../../headless/runtime/scene_inputs.cu#L382) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:396](../../headless/runtime/scene_inputs.cu#L396) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×4 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:415](../../solver/scene_device.cuh#L415) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `weighting_params`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:388](../../headless/runtime/scene_inputs.cu#L388) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:402](../../headless/runtime/scene_inputs.cu#L402) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×4 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:301](../../solver/scene_device.cuh#L301) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `start_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:401](../../headless/runtime/scene_inputs.cu#L401) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:415](../../headless/runtime/scene_inputs.cu#L415) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:295](../../solver/scene_device.cuh#L295) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `num_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:402](../../headless/runtime/scene_inputs.cu#L402) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:416](../../headless/runtime/scene_inputs.cu#L416) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:294](../../solver/scene_device.cuh#L294) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `curl_noise`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:360](../../headless/runtime/scene_inputs.cu#L360) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:374](../../headless/runtime/scene_inputs.cu#L374) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:327](../../solver/scene_device.cuh#L327) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `Emitter`
@@ -374,8 +358,7 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:118](../../headless/graph/definitions/sources.cpp#L118) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:175](../../headless/runtime/scene_inputs.cu#L175) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:107](../../headless/graph/definitions/sources.cpp#L107) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:87](../../headless/graph/definitions/physics_bindings.hpp#L87) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:314](../../solver/forces.cu#L314) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -383,98 +366,98 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:193](../../headless/runtime/scene_inputs.cu#L193) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:207](../../headless/runtime/scene_inputs.cu#L207) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:88](../../headless/graph/definitions/physics_bindings.hpp#L88) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:460](../../solver/forces.cu#L460) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:459](../../solver/forces.cu#L459) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `fuel_strength`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:193](../../headless/runtime/scene_inputs.cu#L193) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:207](../../headless/runtime/scene_inputs.cu#L207) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:89](../../headless/graph/definitions/physics_bindings.hpp#L89) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:460](../../solver/forces.cu#L460) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:459](../../solver/forces.cu#L459) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `smoke_strength`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:193](../../headless/runtime/scene_inputs.cu#L193) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:207](../../headless/runtime/scene_inputs.cu#L207) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:90](../../headless/graph/definitions/physics_bindings.hpp#L90) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:460](../../solver/forces.cu#L460) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:459](../../solver/forces.cu#L459) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `fuel_max`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:179](../../headless/graph/definitions/sources.cpp#L179) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:195](../../headless/runtime/scene_inputs.cu#L195) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:108](../../headless/graph/definitions/sources.cpp#L108) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:209](../../headless/runtime/scene_inputs.cu#L209) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:91](../../headless/graph/definitions/physics_bindings.hpp#L91) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:463](../../solver/forces.cu#L463) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:462](../../solver/forces.cu#L462) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `smoke_max`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:178](../../headless/graph/definitions/sources.cpp#L178) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:195](../../headless/runtime/scene_inputs.cu#L195) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:109](../../headless/graph/definitions/sources.cpp#L109) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:209](../../headless/runtime/scene_inputs.cu#L209) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:92](../../headless/graph/definitions/physics_bindings.hpp#L92) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:463](../../solver/forces.cu#L463) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:462](../../solver/forces.cu#L462) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `temperature_max`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:180](../../headless/graph/definitions/sources.cpp#L180) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:195](../../headless/runtime/scene_inputs.cu#L195) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:110](../../headless/graph/definitions/sources.cpp#L110) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:209](../../headless/runtime/scene_inputs.cu#L209) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:93](../../headless/graph/definitions/physics_bindings.hpp#L93) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:463](../../solver/forces.cu#L463) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:462](../../solver/forces.cu#L462) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `fuel_rate`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:194](../../headless/runtime/scene_inputs.cu#L194) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:208](../../headless/runtime/scene_inputs.cu#L208) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:94](../../headless/graph/definitions/physics_bindings.hpp#L94) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:461](../../solver/forces.cu#L461) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:460](../../solver/forces.cu#L460) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `smoke_rate`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:176](../../headless/graph/definitions/sources.cpp#L176) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:194](../../headless/runtime/scene_inputs.cu#L194) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:111](../../headless/graph/definitions/sources.cpp#L111) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:208](../../headless/runtime/scene_inputs.cu#L208) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:95](../../headless/graph/definitions/physics_bindings.hpp#L95) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:461](../../solver/forces.cu#L461) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:460](../../solver/forces.cu#L460) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `temperature_rate`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:194](../../headless/runtime/scene_inputs.cu#L194) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:208](../../headless/runtime/scene_inputs.cu#L208) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:96](../../headless/graph/definitions/physics_bindings.hpp#L96) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:461](../../solver/forces.cu#L461) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:460](../../solver/forces.cu#L460) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `smoke_primary_color`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:97](../../headless/graph/definitions/physics_bindings.hpp#L97) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:481](../../solver/forces.cu#L481) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:480](../../solver/forces.cu#L480) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `fuel_tightness`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:196](../../headless/runtime/scene_inputs.cu#L196) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:210](../../headless/runtime/scene_inputs.cu#L210) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:98](../../headless/graph/definitions/physics_bindings.hpp#L98) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:462](../../solver/forces.cu#L462) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:461](../../solver/forces.cu#L461) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emit_active`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:120](../../headless/graph/definitions/sources.cpp#L120) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:112](../../headless/graph/definitions/sources.cpp#L112) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:99](../../headless/graph/definitions/physics_bindings.hpp#L99) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:314](../../solver/forces.cu#L314) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -482,16 +465,15 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:196](../../headless/runtime/scene_inputs.cu#L196) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:210](../../headless/runtime/scene_inputs.cu#L210) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:100](../../headless/graph/definitions/physics_bindings.hpp#L100) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:462](../../solver/forces.cu#L462) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:461](../../solver/forces.cu#L461) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emit_pulse_active`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:118](../../headless/graph/definitions/sources.cpp#L118) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:175](../../headless/runtime/scene_inputs.cu#L175) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:113](../../headless/graph/definitions/sources.cpp#L113) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:101](../../headless/graph/definitions/physics_bindings.hpp#L101) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:314](../../solver/forces.cu#L314) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -499,85 +481,85 @@ struct alignas(16) Emitter {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:196](../../headless/runtime/scene_inputs.cu#L196) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:210](../../headless/runtime/scene_inputs.cu#L210) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:102](../../headless/graph/definitions/physics_bindings.hpp#L102) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:462](../../solver/forces.cu#L462) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:461](../../solver/forces.cu#L461) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `divergence_rate`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:103](../../headless/graph/definitions/physics_bindings.hpp#L103) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:471](../../solver/forces.cu#L471) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:470](../../solver/forces.cu#L470) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `velocity_transfer`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:104](../../headless/graph/definitions/physics_bindings.hpp#L104) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:455](../../solver/forces.cu#L455) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:454](../../solver/forces.cu#L454) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `start_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:205](../../headless/runtime/scene_inputs.cu#L205) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:219](../../headless/runtime/scene_inputs.cu#L219) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:275](../../solver/forces.cu#L275) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `num_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:206](../../headless/runtime/scene_inputs.cu#L206) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:220](../../headless/runtime/scene_inputs.cu#L220) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:275](../../solver/forces.cu#L275) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `start_forces`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:211](../../headless/runtime/scene_inputs.cu#L211) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:490](../../solver/forces.cu#L490) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:225](../../headless/runtime/scene_inputs.cu#L225) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:489](../../solver/forces.cu#L489) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `num_forces`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:214](../../headless/runtime/scene_inputs.cu#L214) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:490](../../solver/forces.cu#L490) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:228](../../headless/runtime/scene_inputs.cu#L228) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:489](../../solver/forces.cu#L489) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `divergence_rnd_scale`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:105](../../headless/graph/definitions/physics_bindings.hpp#L105) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:466](../../solver/forces.cu#L466) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:465](../../solver/forces.cu#L465) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `divergence_rnd_intensity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:106](../../headless/graph/definitions/physics_bindings.hpp#L106) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:465](../../solver/forces.cu#L465) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:464](../../solver/forces.cu#L464) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `divergence_rnd_seed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:107](../../headless/graph/definitions/physics_bindings.hpp#L107) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:467](../../solver/forces.cu#L467) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:466](../../solver/forces.cu#L466) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `divergence_rnd_speed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:108](../../headless/graph/definitions/physics_bindings.hpp#L108) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L86) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:467](../../solver/forces.cu#L467) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:466](../../solver/forces.cu#L466) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emission_smoothness`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:186](../../headless/graph/definitions/sources.cpp#L186) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/sources.cpp:114](../../headless/graph/definitions/sources.cpp#L114) | [`SourceNodes::populate()`](../../headless/graph/definitions/sources.cpp#L104) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:312](../../solver/forces.cu#L312) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `Collider`
@@ -599,25 +581,25 @@ struct alignas(16) Collider {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:225](../../headless/runtime/scene_inputs.cu#L225) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:430](../../solver/collision.cu#L430) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L415) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:239](../../headless/runtime/scene_inputs.cu#L239) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:202](../../solver/collision.cu#L202) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L187) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [scene.cu:95](../../solver/scene.cu#L95) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `velocity_transfer_particle`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:226](../../headless/runtime/scene_inputs.cu#L226) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1205](../../solver/particles.cu#L1205) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:240](../../headless/runtime/scene_inputs.cu#L240) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:933](../../solver/particles.cu#L933) | [`update_particles_kernel()`](../../solver/particles.cu#L864) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `start_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:479](../../headless/runtime/runtime.cu#L479) | [`Runtime::update_appearance()`](../../headless/runtime/runtime.cu#L219) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:229](../../headless/runtime/scene_inputs.cu#L229) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:176](../../solver/collision.cu#L176) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L165) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:359](../../solver/collision.cu#L359) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L351) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:480](../../headless/runtime/runtime.cu#L480) | [`Runtime::update_appearance()`](../../headless/runtime/runtime.cu#L220) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:243](../../headless/runtime/scene_inputs.cu#L243) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:62](../../solver/collision.cu#L62) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L51) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:132](../../solver/collision.cu#L132) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L124) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:436](../../solver/scene_device.cuh#L436) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:480](../../solver/scene_device.cuh#L480) | [`collider_gradient()`](../../solver/scene_device.cuh#L476) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 
@@ -625,9 +607,9 @@ struct alignas(16) Collider {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:230](../../headless/runtime/scene_inputs.cu#L230) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:176](../../solver/collision.cu#L176) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L165) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:363](../../solver/collision.cu#L363) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L351) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:244](../../headless/runtime/scene_inputs.cu#L244) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:62](../../solver/collision.cu#L62) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L51) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:136](../../solver/collision.cu#L136) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L124) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:438](../../solver/scene_device.cuh#L438) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:480](../../solver/scene_device.cuh#L480) | [`collider_gradient()`](../../solver/scene_device.cuh#L476) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 
@@ -635,8 +617,8 @@ struct alignas(16) Collider {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:222](../../headless/runtime/scene_inputs.cu#L222) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1202](../../solver/particles.cu#L1202) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:236](../../headless/runtime/scene_inputs.cu#L236) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:930](../../solver/particles.cu#L930) | [`update_particles_kernel()`](../../solver/particles.cu#L864) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:94](../../solver/scene.cu#L94) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `flags`
@@ -645,10 +627,10 @@ Bit 3 enables shape-particle contact feedback, bit 4 enables volume collision, a
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:227](../../headless/runtime/scene_inputs.cu#L227) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:214](../../solver/collision.cu#L214) | [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L198) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:425](../../solver/collision.cu#L425) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L415) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1202](../../solver/particles.cu#L1202) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:241](../../headless/runtime/scene_inputs.cu#L241) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:100](../../solver/collision.cu#L100) | [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L84) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:197](../../solver/collision.cu#L197) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L187) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:930](../../solver/particles.cu#L930) | [`update_particles_kernel()`](../../solver/particles.cu#L864) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [scene.cu:97](../../solver/scene.cu#L97) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `SceneQueries`
@@ -672,9 +654,9 @@ Ordered shape instructions for the current query context.
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:276](../../solver/forces.cu#L276) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:323](../../solver/forces.cu#L323) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:637](../../solver/forces.cu#L637) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1111](../../solver/particles.cu#L1111) | [`particle_mask()`](../../solver/particles.cu#L1109) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1817](../../solver/particles.cu#L1817) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:635](../../solver/forces.cu#L635) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:839](../../solver/particles.cu#L839) | [`particle_mask()`](../../solver/particles.cu#L837) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1545](../../solver/particles.cu#L1545) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:196](../../solver/scene_device.cuh#L196) | [`distance_force_mask()`](../../solver/scene_device.cuh#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:478](../../solver/scene_device.cuh#L478) | [`collider_gradient()`](../../solver/scene_device.cuh#L476) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
@@ -684,8 +666,8 @@ Descriptors referenced by the current force range.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:638](../../solver/forces.cu#L638) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1818](../../solver/particles.cu#L1818) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:636](../../solver/forces.cu#L636) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1546](../../solver/particles.cu#L1546) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:293](../../solver/scene_device.cuh#L293) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles`
@@ -694,11 +676,13 @@ Descriptors backing particle-derived shapes.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:639](../../solver/forces.cu#L639) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1819](../../solver/particles.cu#L1819) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:122](../../solver/scene_device.cuh#L122) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:637](../../solver/forces.cu#L637) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1547](../../solver/particles.cu#L1547) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:73](../../solver/scene.cu#L73) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:120](../../solver/scene.cu#L120) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L112) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:198](../../solver/scene_device.cuh#L198) | [`distance_force_mask()`](../../solver/scene_device.cuh#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:442](../../solver/scene_device.cuh#L442) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:279](../../solver/forces.cu#L279) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `time`
 
@@ -706,12 +690,13 @@ Simulation time supplied to animated scene queries.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:314](../../solver/forces.cu#L314) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:423](../../solver/forces.cu#L423) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:642](../../solver/forces.cu#L642) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1820](../../solver/particles.cu#L1820) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:175](../../solver/scene_device.cuh#L175) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:279](../../solver/forces.cu#L279) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L262) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:422](../../solver/forces.cu#L422) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:640](../../solver/forces.cu#L640) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1548](../../solver/particles.cu#L1548) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:121](../../solver/scene.cu#L121) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L112) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:198](../../solver/scene_device.cuh#L198) | [`distance_force_mask()`](../../solver/scene_device.cuh#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:442](../../solver/scene_device.cuh#L442) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `ShapeParticleFeedback`
 
@@ -732,21 +717,21 @@ struct alignas(16) ShapeParticleFeedback {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:281](../../headless/runtime/scene_inputs.cu#L281) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:295](../../headless/runtime/scene_inputs.cu#L295) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | [scene.cu:79](../../solver/scene.cu#L79) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L70) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `collision`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:278](../../headless/runtime/scene_inputs.cu#L278) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:292](../../headless/runtime/scene_inputs.cu#L292) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:79](../../solver/scene.cu#L79) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L70) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `normal`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:280](../../headless/runtime/scene_inputs.cu#L280) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:294](../../headless/runtime/scene_inputs.cu#L294) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:79](../../solver/scene.cu#L79) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L70) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
 ### `unused0`
@@ -759,7 +744,7 @@ struct alignas(16) ShapeParticleFeedback {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:279](../../headless/runtime/scene_inputs.cu#L279) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:293](../../headless/runtime/scene_inputs.cu#L293) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | [scene.cu:79](../../solver/scene.cu#L79) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L70) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 
 ### `unused1`
@@ -817,80 +802,80 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:479](../../headless/runtime/runtime.cu#L479) | [`Runtime::update_appearance()`](../../headless/runtime/runtime.cu#L219) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:172](../../headless/runtime/scene_inputs.cu#L172) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:635](../../solver/forces.cu#L635) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:480](../../headless/runtime/runtime.cu#L480) | [`Runtime::update_appearance()`](../../headless/runtime/runtime.cu#L220) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:186](../../headless/runtime/scene_inputs.cu#L186) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:633](../../solver/forces.cu#L633) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emitter_count`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:461](../../headless/runtime/runtime.cu#L461) | [`Runtime::update_appearance()`](../../headless/runtime/runtime.cu#L219) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:162](../../headless/runtime/scene_inputs.cu#L162) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:635](../../solver/forces.cu#L635) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:462](../../headless/runtime/runtime.cu#L462) | [`Runtime::update_appearance()`](../../headless/runtime/runtime.cu#L220) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:176](../../headless/runtime/scene_inputs.cu#L176) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:633](../../solver/forces.cu#L633) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `colliders`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:479](../../headless/runtime/runtime.cu#L479) | [`Runtime::update_appearance()`](../../headless/runtime/runtime.cu#L219) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:219](../../headless/runtime/scene_inputs.cu#L219) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:639](../../solver/collision.cu#L639) | [`Collision::prepare()`](../../solver/collision.cu#L623) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1887](../../solver/particles.cu#L1887) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:480](../../headless/runtime/runtime.cu#L480) | [`Runtime::update_appearance()`](../../headless/runtime/runtime.cu#L220) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:233](../../headless/runtime/scene_inputs.cu#L233) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:411](../../solver/collision.cu#L411) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1614](../../solver/particles.cu#L1614) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [scene.cu:124](../../solver/scene.cu#L124) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `collider_count`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:462](../../headless/runtime/runtime.cu#L462) | [`Runtime::update_appearance()`](../../headless/runtime/runtime.cu#L219) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:162](../../headless/runtime/scene_inputs.cu#L162) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:633](../../solver/collision.cu#L633) | [`Collision::prepare()`](../../solver/collision.cu#L623) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1888](../../solver/particles.cu#L1888) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:463](../../headless/runtime/runtime.cu#L463) | [`Runtime::update_appearance()`](../../headless/runtime/runtime.cu#L220) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:176](../../headless/runtime/scene_inputs.cu#L176) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:405](../../solver/collision.cu#L405) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1615](../../solver/particles.cu#L1615) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:125](../../solver/scene.cu#L125) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `emission_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/renderer.cpp:295](../../headless/render/renderer.cpp#L295) | [`Renderer::draw_frame()`](../../headless/render/renderer.cpp#L289) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:135](../../headless/runtime/runtime.cu#L135) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L64) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:400](../../headless/runtime/scene_inputs.cu#L400) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:96](../../headless/runtime/scene_inputs.cu#L96) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/renderer.cpp:296](../../headless/render/renderer.cpp#L296) | [`Renderer::draw_frame()`](../../headless/render/renderer.cpp#L290) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:136](../../headless/runtime/runtime.cu#L136) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L65) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:414](../../headless/runtime/scene_inputs.cu#L414) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:98](../../headless/runtime/scene_inputs.cu#L98) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [scene.cu:54](../../solver/scene.cu#L54) | [`Scene::upload()`](../../solver/scene.cu#L45) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `collision_shapes`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/renderer.cpp:295](../../headless/render/renderer.cpp#L295) | [`Renderer::draw_frame()`](../../headless/render/renderer.cpp#L289) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:136](../../headless/runtime/runtime.cu#L136) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L64) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:97](../../headless/runtime/scene_inputs.cu#L97) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/renderer.cpp:296](../../headless/render/renderer.cpp#L296) | [`Renderer::draw_frame()`](../../headless/render/renderer.cpp#L290) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:137](../../headless/runtime/runtime.cu#L137) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L65) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:99](../../headless/runtime/scene_inputs.cu#L99) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [scene.cu:55](../../solver/scene.cu#L55) | [`Scene::upload()`](../../solver/scene.cu#L45) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `forces`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:489](../../headless/runtime/runtime.cu#L489) | [`Runtime::update_appearance()`](../../headless/runtime/runtime.cu#L219) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:404](../../headless/runtime/scene_inputs.cu#L404) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:103](../../headless/runtime/scene_inputs.cu#L103) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:489](../../headless/runtime/runtime.cu#L489) | [`Runtime::update_appearance()`](../../headless/runtime/runtime.cu#L220) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:418](../../headless/runtime/scene_inputs.cu#L418) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:105](../../headless/runtime/scene_inputs.cu#L105) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 | [scene.cu:56](../../solver/scene.cu#L56) | [`Scene::upload()`](../../solver/scene.cu#L45) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particle_forces`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:407](../../headless/runtime/scene_inputs.cu#L407) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L329) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:104](../../headless/runtime/scene_inputs.cu#L104) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1882](../../solver/particles.cu#L1882) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:421](../../headless/runtime/scene_inputs.cu#L421) | [`SceneInputs::append_force()`](../../headless/runtime/scene_inputs.cu#L343) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:106](../../headless/runtime/scene_inputs.cu#L106) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1609](../../solver/particles.cu#L1609) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:57](../../solver/scene.cu#L57) | [`Scene::upload()`](../../solver/scene.cu#L45) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `particles`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/renderer.cpp:295](../../headless/render/renderer.cpp#L295) | [`Renderer::draw_frame()`](../../headless/render/renderer.cpp#L289) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/renderer.cpp:296](../../headless/render/renderer.cpp#L296) | [`Renderer::draw_frame()`](../../headless/render/renderer.cpp#L290) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:68](../../headless/runtime/scene_inputs.cu#L68) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 | [scene.cu:58](../../solver/scene.cu#L58) | [`Scene::upload()`](../../solver/scene.cu#L45) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
@@ -898,8 +883,8 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:637](../../solver/forces.cu#L637) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1817](../../solver/particles.cu#L1817) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:635](../../solver/forces.cu#L635) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1545](../../solver/particles.cu#L1545) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:37](../../solver/scene.cu#L37) | [`Scene::Scene()`](../../solver/scene.cu#L36) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:54](../../solver/scene.cu#L54) | [`Scene::upload()`](../../solver/scene.cu#L45) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -907,8 +892,8 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:634](../../solver/collision.cu#L634) | [`Collision::prepare()`](../../solver/collision.cu#L623) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1886](../../solver/particles.cu#L1886) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:406](../../solver/collision.cu#L406) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1613](../../solver/particles.cu#L1613) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:38](../../solver/scene.cu#L38) | [`Scene::Scene()`](../../solver/scene.cu#L36) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:55](../../solver/scene.cu#L55) | [`Scene::upload()`](../../solver/scene.cu#L45) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:123](../../solver/scene.cu#L123) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -917,8 +902,8 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:638](../../solver/forces.cu#L638) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1818](../../solver/particles.cu#L1818) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:636](../../solver/forces.cu#L636) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1546](../../solver/particles.cu#L1546) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:39](../../solver/scene.cu#L39) | [`Scene::Scene()`](../../solver/scene.cu#L36) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:56](../../solver/scene.cu#L56) | [`Scene::upload()`](../../solver/scene.cu#L45) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -926,7 +911,7 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1891](../../solver/particles.cu#L1891) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1618](../../solver/particles.cu#L1618) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:40](../../solver/scene.cu#L40) | [`Scene::Scene()`](../../solver/scene.cu#L36) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:57](../../solver/scene.cu#L57) | [`Scene::upload()`](../../solver/scene.cu#L45) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -934,10 +919,10 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:635](../../solver/collision.cu#L635) | [`Collision::prepare()`](../../solver/collision.cu#L623) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:639](../../solver/forces.cu#L639) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:743](../../headless/runtime/volume_process.cu#L743) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1819](../../solver/particles.cu#L1819) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:407](../../solver/collision.cu#L407) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:637](../../solver/forces.cu#L637) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:622](../../headless/runtime/volume_process.cu#L622) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1547](../../solver/particles.cu#L1547) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:41](../../solver/scene.cu#L41) | [`Scene::Scene()`](../../solver/scene.cu#L36) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [scene.cu:58](../../solver/scene.cu#L58) | [`Scene::upload()`](../../solver/scene.cu#L45) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [scene.cu:120](../../solver/scene.cu#L120) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -955,8 +940,8 @@ private:
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:276](../../headless/runtime/particle_sources.cu#L276) | [`ParticleSources::upload_curves()`](../../headless/runtime/particle_sources.cu#L258) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1757](../../solver/particles.cu#L1757) | [`Particles::inject_volume()`](../../solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1841](../../solver/particles.cu#L1841) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1485](../../solver/particles.cu#L1485) | [`Particles::inject_volume()`](../../solver/particles.cu#L1475) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1569](../../solver/particles.cu#L1569) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `pool`
 
@@ -1054,8 +1039,8 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:268](../../headless/runtime/scene_inputs.cu#L268) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:138](../../headless/runtime/runtime.cu#L138) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L64) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:282](../../headless/runtime/scene_inputs.cu#L282) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:139](../../headless/runtime/runtime.cu#L139) | [`Runtime::advance()`](../../headless/runtime/runtime.cu#L65) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Scene::upload() / upload`
 
@@ -1068,7 +1053,7 @@ Counts are static call sites grouped by caller. Source links open the first site
 | Source | Usage | Calls |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/particle_sources.cu:276](../../headless/runtime/particle_sources.cu#L276) | [`ParticleSources::upload_curves()`](../../headless/runtime/particle_sources.cu#L258) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:731](../../headless/runtime/volume_process.cu#L731) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:610](../../headless/runtime/volume_process.cu#L610) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `sample_shape_particles_kernel()`
 
@@ -1080,4 +1065,4 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:271](../../headless/runtime/scene_inputs.cu#L271) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:285](../../headless/runtime/scene_inputs.cu#L285) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |

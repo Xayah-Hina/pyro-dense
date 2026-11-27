@@ -25,28 +25,28 @@ struct Vorticle {
 | Source | Usage | Access |
 | --- | --- | --- |
 | [vorticles.cu:65](../../solver/vorticles.cu#L65) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×54 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×20 |
-| [vorticles.cu:292](../../solver/vorticles.cu#L292) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [vorticles.cu:291](../../solver/vorticles.cu#L291) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [vorticles.cu:70](../../solver/vorticles.cu#L70) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×5 |
-| [vorticles.cu:292](../../solver/vorticles.cu#L292) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [vorticles.cu:291](../../solver/vorticles.cu#L291) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `rotation_axis`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [vorticles.cu:191](../../solver/vorticles.cu#L191) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×8 |
-| [vorticles.cu:298](../../solver/vorticles.cu#L298) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [vorticles.cu:297](../../solver/vorticles.cu#L297) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `rotation_velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [vorticles.cu:227](../../solver/vorticles.cu#L227) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [vorticles.cu:298](../../solver/vorticles.cu#L298) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [vorticles.cu:297](../../solver/vorticles.cu#L297) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `lifetime`
 
@@ -63,20 +63,20 @@ Normalized age. An age of at least one schedules a respawn.
 | --- | --- | --- |
 | [vorticles.cu:43](../../solver/vorticles.cu#L43) | [`initialize_vorticles()`](../../solver/vorticles.cu#L40) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:49](../../solver/vorticles.cu#L49) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [vorticles.cu:299](../../solver/vorticles.cu#L299) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [vorticles.cu:298](../../solver/vorticles.cu#L298) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `push_velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | [vorticles.cu:229](../../solver/vorticles.cu#L229) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [vorticles.cu:299](../../solver/vorticles.cu#L299) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [vorticles.cu:298](../../solver/vorticles.cu#L298) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `VorticleConfig`
 
 Controls vortex spawning, orientation, advection, and injection.
 
-Defaults are declared on the members of [`VorticleConfig`](../../solver/vorticles.cuh#L22).
+Defaults are declared on the members of [`VorticleConfig`](../../solver/vorticles.cuh#L21).
 
 ```cpp
 struct VorticleConfig {
@@ -120,86 +120,86 @@ struct VorticleConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:115](../../headless/runtime/scene_inputs.cu#L115) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:128](../../headless/runtime/scene_inputs.cu#L128) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:127](../../solver/vorticles.cu#L127) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| [vorticles.cu:290](../../solver/vorticles.cu#L290) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [vorticles.cu:289](../../solver/vorticles.cu#L289) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `seed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:116](../../headless/runtime/scene_inputs.cu#L116) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [vorticles.cu:349](../../solver/vorticles.cu#L349) | [`Vorticles::update()`](../../solver/vorticles.cu#L349) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:129](../../headless/runtime/scene_inputs.cu#L129) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [vorticles.cu:348](../../solver/vorticles.cu#L348) | [`Vorticles::update()`](../../solver/vorticles.cu#L348) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `min_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:118](../../headless/runtime/scene_inputs.cu#L118) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:131](../../headless/runtime/scene_inputs.cu#L131) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:70](../../solver/vorticles.cu#L70) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `max_size`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:118](../../headless/runtime/scene_inputs.cu#L118) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:131](../../headless/runtime/scene_inputs.cu#L131) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:70](../../solver/vorticles.cu#L70) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `ramp`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:118](../../headless/runtime/scene_inputs.cu#L118) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [vorticles.cu:324](../../solver/vorticles.cu#L324) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:131](../../headless/runtime/scene_inputs.cu#L131) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [vorticles.cu:323](../../solver/vorticles.cu#L323) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `min_velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:118](../../headless/runtime/scene_inputs.cu#L118) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:131](../../headless/runtime/scene_inputs.cu#L131) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:227](../../solver/vorticles.cu#L227) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `max_velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:118](../../headless/runtime/scene_inputs.cu#L118) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:131](../../headless/runtime/scene_inputs.cu#L131) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:227](../../solver/vorticles.cu#L227) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `min_push_velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:118](../../headless/runtime/scene_inputs.cu#L118) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:131](../../headless/runtime/scene_inputs.cu#L131) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:228](../../solver/vorticles.cu#L228) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `max_push_velocity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:118](../../headless/runtime/scene_inputs.cu#L118) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:131](../../headless/runtime/scene_inputs.cu#L131) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:228](../../solver/vorticles.cu#L228) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `min_life`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:118](../../headless/runtime/scene_inputs.cu#L118) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:131](../../headless/runtime/scene_inputs.cu#L131) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:230](../../solver/vorticles.cu#L230) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `max_life`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:118](../../headless/runtime/scene_inputs.cu#L118) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:131](../../headless/runtime/scene_inputs.cu#L131) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [vorticles.cu:230](../../solver/vorticles.cu#L230) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `advection`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:118](../../headless/runtime/scene_inputs.cu#L118) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [vorticles.cu:232](../../solver/vorticles.cu#L232) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:131](../../headless/runtime/scene_inputs.cu#L131) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [vorticles.cu:248](../../solver/vorticles.cu#L248) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `damping`
 
@@ -207,8 +207,8 @@ Controls how strongly the current rotation axis is retained when following local
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:118](../../headless/runtime/scene_inputs.cu#L118) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [vorticles.cu:252](../../solver/vorticles.cu#L252) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:131](../../headless/runtime/scene_inputs.cu#L131) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [vorticles.cu:251](../../solver/vorticles.cu#L251) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `spawn_position_type`
 
@@ -216,7 +216,7 @@ Selects the domain (0), box (1), sphere (2), line (3), or spiral (4).
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:123](../../headless/runtime/scene_inputs.cu#L123) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:136](../../headless/runtime/scene_inputs.cu#L136) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:62](../../solver/vorticles.cu#L62) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `param0`
@@ -225,7 +225,7 @@ Box X half-extent, sphere radius, line length, or spiral starting radius.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:138](../../headless/runtime/scene_inputs.cu#L138) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×5 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:151](../../headless/runtime/scene_inputs.cu#L151) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×5 |
 | [vorticles.cu:97](../../solver/vorticles.cu#L97) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `param1`
@@ -234,7 +234,7 @@ Box Y half-extent or spiral turns.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:138](../../headless/runtime/scene_inputs.cu#L138) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:151](../../headless/runtime/scene_inputs.cu#L151) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 | [vorticles.cu:97](../../solver/vorticles.cu#L97) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `param2`
@@ -243,7 +243,7 @@ Box Z half-extent or spiral height.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:138](../../headless/runtime/scene_inputs.cu#L138) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:151](../../headless/runtime/scene_inputs.cu#L151) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
 | [vorticles.cu:97](../../solver/vorticles.cu#L97) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `param3`
@@ -252,89 +252,89 @@ Fractional radial shrink across the spiral.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:138](../../headless/runtime/scene_inputs.cu#L138) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:151](../../headless/runtime/scene_inputs.cu#L151) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [vorticles.cu:160](../../solver/vorticles.cu#L160) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `position`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:132](../../headless/runtime/scene_inputs.cu#L132) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:145](../../headless/runtime/scene_inputs.cu#L145) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:103](../../solver/vorticles.cu#L103) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `rotation`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:133](../../headless/runtime/scene_inputs.cu#L133) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:146](../../headless/runtime/scene_inputs.cu#L146) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:103](../../solver/vorticles.cu#L103) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 
 ### `surface`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:127](../../headless/runtime/scene_inputs.cu#L127) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:140](../../headless/runtime/scene_inputs.cu#L140) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:79](../../solver/vorticles.cu#L79) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `spawn_rotation_type`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:124](../../headless/runtime/scene_inputs.cu#L124) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:137](../../headless/runtime/scene_inputs.cu#L137) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:193](../../solver/vorticles.cu#L193) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `spawn_rotation_axis`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:125](../../headless/runtime/scene_inputs.cu#L125) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:138](../../headless/runtime/scene_inputs.cu#L138) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:214](../../solver/vorticles.cu#L214) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `orientation_const`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:135](../../headless/runtime/scene_inputs.cu#L135) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:148](../../headless/runtime/scene_inputs.cu#L148) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:195](../../solver/vorticles.cu#L195) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `invert_rotation_axis`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:128](../../headless/runtime/scene_inputs.cu#L128) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:141](../../headless/runtime/scene_inputs.cu#L141) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:219](../../solver/vorticles.cu#L219) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `randomize_rotation_axis`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:129](../../headless/runtime/scene_inputs.cu#L129) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:142](../../headless/runtime/scene_inputs.cu#L142) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:220](../../solver/vorticles.cu#L220) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `randomize_position`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:137](../../headless/runtime/scene_inputs.cu#L137) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:150](../../headless/runtime/scene_inputs.cu#L150) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:98](../../solver/vorticles.cu#L98) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×16 |
 
 ### `randomize_orientation`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:118](../../headless/runtime/scene_inputs.cu#L118) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:131](../../headless/runtime/scene_inputs.cu#L131) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:222](../../solver/vorticles.cu#L222) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `size_spreading`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:126](../../headless/runtime/scene_inputs.cu#L126) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:139](../../headless/runtime/scene_inputs.cu#L139) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [vorticles.cu:134](../../solver/vorticles.cu#L134) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ## `Vorticles`
 
-Owns a bank of vorticle slots and its host configuration.
+Owns a bank of vorticle slots and its host configuration. Headless associates each connected global Vorticles force with its node ID. Reordering links preserves each bank, disabling a force suspends its updates, and disconnecting it removes the bank. [Force binding](../../headless/runtime/scene_inputs.cu#L112)
 
 ```cpp
 struct Vorticles {
@@ -352,25 +352,25 @@ struct Vorticles {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:105](../../headless/runtime/scene_inputs.cu#L105) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:124](../../headless/runtime/scene_inputs.cu#L124) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:70](../../solver/solver.cu#L70) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `config`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:113](../../headless/runtime/scene_inputs.cu#L113) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [vorticles.cu:349](../../solver/vorticles.cu#L349) | [`Vorticles::update()`](../../solver/vorticles.cu#L349) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [vorticles.cu:352](../../solver/vorticles.cu#L352) | [`Vorticles::inject()`](../../solver/vorticles.cu#L350) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:126](../../headless/runtime/scene_inputs.cu#L126) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [vorticles.cu:348](../../solver/vorticles.cu#L348) | [`Vorticles::update()`](../../solver/vorticles.cu#L348) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [vorticles.cu:351](../../solver/vorticles.cu#L351) | [`Vorticles::inject()`](../../solver/vorticles.cu#L349) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `values`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [vorticles.cu:345](../../solver/vorticles.cu#L345) | [`Vorticles::Vorticles()`](../../solver/vorticles.cu#L344) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [vorticles.cu:348](../../solver/vorticles.cu#L348) | [`Vorticles::reset()`](../../solver/vorticles.cu#L348) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [vorticles.cu:349](../../solver/vorticles.cu#L349) | [`Vorticles::update()`](../../solver/vorticles.cu#L349) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [vorticles.cu:352](../../solver/vorticles.cu#L352) | [`Vorticles::inject()`](../../solver/vorticles.cu#L350) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [vorticles.cu:344](../../solver/vorticles.cu#L344) | [`Vorticles::Vorticles()`](../../solver/vorticles.cu#L343) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [vorticles.cu:347](../../solver/vorticles.cu#L347) | [`Vorticles::reset()`](../../solver/vorticles.cu#L347) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [vorticles.cu:348](../../solver/vorticles.cu#L348) | [`Vorticles::update()`](../../solver/vorticles.cu#L348) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| [vorticles.cu:351](../../solver/vorticles.cu#L351) | [`Vorticles::inject()`](../../solver/vorticles.cu#L349) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## Function and Kernel Calls
 
@@ -387,21 +387,21 @@ Counts are static call sites grouped by caller. Source links open the first site
 | Source | Usage | Calls |
 | --- | --- | --- |
 | [vorticles.cu:98](../../solver/vorticles.cu#L98) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>CALL</strong></span> ×9 |
-| [vorticles.cu:295](../../solver/vorticles.cu#L295) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
+| [vorticles.cu:294](../../solver/vorticles.cu#L294) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
 
 ### `vorticle_normalize()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
 | [vorticles.cu:67](../../solver/vorticles.cu#L67) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>CALL</strong></span> ×10 |
-| [vorticles.cu:327](../../solver/vorticles.cu#L327) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [vorticles.cu:326](../../solver/vorticles.cu#L326) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `vorticle_cross()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
 | [vorticles.cu:68](../../solver/vorticles.cu#L68) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>CALL</strong></span> ×10 |
-| [vorticles.cu:327](../../solver/vorticles.cu#L327) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [vorticles.cu:326](../../solver/vorticles.cu#L326) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `vorticle_rotate()`
 
@@ -413,38 +413,38 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [vorticles.cu:348](../../solver/vorticles.cu#L348) | [`Vorticles::reset()`](../../solver/vorticles.cu#L348) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+| [vorticles.cu:347](../../solver/vorticles.cu#L347) | [`Vorticles::reset()`](../../solver/vorticles.cu#L347) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
 
 ### `update_vorticles()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [vorticles.cu:349](../../solver/vorticles.cu#L349) | [`Vorticles::update()`](../../solver/vorticles.cu#L349) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+| [vorticles.cu:348](../../solver/vorticles.cu#L348) | [`Vorticles::update()`](../../solver/vorticles.cu#L348) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
 
 ### `accumulate_vorticle()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [vorticles.cu:329](../../solver/vorticles.cu#L329) | [`inject_vorticles()`](../../solver/vorticles.cu#L282) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
+| [vorticles.cu:328](../../solver/vorticles.cu#L328) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
 
 ### `inject_vorticles()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| [vorticles.cu:352](../../solver/vorticles.cu#L352) | [`Vorticles::inject()`](../../solver/vorticles.cu#L350) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+| [vorticles.cu:351](../../solver/vorticles.cu#L351) | [`Vorticles::inject()`](../../solver/vorticles.cu#L349) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
 
 ### `Vorticles::Vorticles()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:110](../../headless/runtime/scene_inputs.cu#L110) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:116](../../headless/runtime/scene_inputs.cu#L116) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Vorticles::reset()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:30](../../solver/solver.cu#L30) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [vorticles.cu:346](../../solver/vorticles.cu#L346) | [`Vorticles::Vorticles()`](../../solver/vorticles.cu#L344) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| [vorticles.cu:345](../../solver/vorticles.cu#L345) | [`Vorticles::Vorticles()`](../../solver/vorticles.cu#L343) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Vorticles::update()`
 

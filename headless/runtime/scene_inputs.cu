@@ -358,7 +358,7 @@ namespace headless {
         force.type  = item.kind == node::Kind::force_point ? 0 : item.kind == node::Kind::force_line ? 1 : item.kind == node::Kind::force_noise ? 2 : 3;
         force.rot   = make_float4(0, 0, 0, 1);
         if (item.kind != node::Kind::force_point) force.rot = node::Pose::rotation_from_degrees(std::get<std::array<double, 3>>(read("rotation")));
-        auto origin = std::get<std::array<double, 3>>(read("pos"));
+        auto origin = std::get<std::array<double, 3>>(read("position"));
         force.pos   = make_float3(static_cast<float>(origin[0]), static_cast<float>(origin[1]), static_cast<float>(origin[2]));
         if (item.kind == node::Kind::force_noise) {
             force.scale     = static_cast<float>(number("scale"));

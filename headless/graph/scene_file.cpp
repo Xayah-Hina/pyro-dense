@@ -13,7 +13,7 @@ import std;
 
 namespace node {
     void SceneFile::save(const Graph& graph, const std::filesystem::path& path) {
-        nlohmann::json document{{"format", "pyro-dense-node-10"}, {"output", graph.output}, {"next_id", graph.next_id}, {"nodes", nlohmann::json::array()}, {"links", nlohmann::json::array()}};
+        nlohmann::json document{{"format", "pyro-dense-node-11"}, {"output", graph.output}, {"next_id", graph.next_id}, {"nodes", nlohmann::json::array()}, {"links", nlohmann::json::array()}};
         auto encode = [](const Value& value) {
             nlohmann::json data;
             std::visit(
@@ -66,7 +66,7 @@ namespace node {
         file.exceptions(std::ios::badbit | std::ios::failbit);
         file.open(path, std::ios::binary);
         auto document = nlohmann::json::parse(file);
-        if (document.at("format") != "pyro-dense-node-10") throw std::runtime_error("Unsupported project format");
+        if (document.at("format") != "pyro-dense-node-11") throw std::runtime_error("Unsupported project format");
         Graph result;
         result.output  = document.at("output").get<std::uint64_t>();
         result.next_id = document.at("next_id").get<std::uint64_t>();

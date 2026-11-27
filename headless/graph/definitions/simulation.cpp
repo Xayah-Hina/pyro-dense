@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-27
  */
 
 #include "graph/graph.hpp"
@@ -41,7 +41,7 @@ namespace node {
         {"advection.limit_voxels", ParameterRange{0.0, 0.0, 1, 0u}},
         {"advection.velocity_interpolation", ParameterRange{0.0, 0.0, 1, 2u}},
         {"advection.voxel_interpolation", ParameterRange{0.0, 0.0, 1, 2u}},
-        {"bounds_position", ParameterRange{-512.0, 512.0, 1, 0u}},
+        {"position", ParameterRange{-512.0, 512.0, 1, 0u}, {"Domain Position", "Domain", {}, "m"}},
         {"diffusion.color_speed", ParameterRange{0.0, 3.0, 1, 0u}},
         {"diffusion.flames_speed", ParameterRange{0.0, 3.0, 1, 0u}},
         {"diffusion.fuel_speed", ParameterRange{0.0, 3.0, 1, 0u}},
@@ -251,7 +251,7 @@ namespace node {
                     {"master_flame", 40.0},
                     {"master_expansion", 20.0},
                     {"voxel_size", static_cast<double>(config.voxel_size)},
-                    {"bounds_position", std::array<double, 3>{0, 0, 0}},
+                    {"position", std::array<double, 3>{0, 0, 0}},
                     {"zero_position_x", 1},
                     {"zero_position_y", 1},
                     {"zero_position_z", 0},
@@ -342,7 +342,7 @@ namespace node {
                     std::string_view key;
                     ParameterLayout layout;
                 };
-                static constexpr Entry entries[]{{"grid_size", {"Voxel count", "Domain"}}, {"voxel_size", {"Voxel size", "Domain", {}, "m"}}, {"bounds_position", {"Bounds Position", "Domain", {}, "m"}}, {"zero_position_x", {"Zero position on X", "Domain", "Min|Center|Max", {}, 1, Widget::choice}}, {"zero_position_y", {"Zero position on Y", "Domain", "Min|Center|Max", {}, 1, Widget::choice}}, {"zero_position_z", {"Zero position on Z", "Domain", "Min|Center|Max", {}, 1, Widget::choice}}, {"simulation_fps", {"Timestep", "Time Control", {}, "Hz"}}, {"dissipation.temperature", {"Temperature dissipation (*)", "Dissipation", {}, "%/s"}}, {"dissipation.velocity", {"Velocity dissipation (*)", "Dissipation", {}, "%/s"}}, {"dissipation.smoke", {"Smoke dissipation (*)", "Dissipation", {}, "%/s"}}, {"dissipation.fuel", {"Fuel dissipation (*)", "Dissipation", {}, "%/s"}}, {"dissipation.flames", {"Flames dissipation (*)", "Dissipation", {}, "%/s"}},
+                static constexpr Entry entries[]{{"grid_size", {"Voxel count", "Domain"}}, {"voxel_size", {"Voxel size", "Domain", {}, "m"}}, {"zero_position_x", {"Zero position on X", "Domain", "Min|Center|Max", {}, 1, Widget::choice}}, {"zero_position_y", {"Zero position on Y", "Domain", "Min|Center|Max", {}, 1, Widget::choice}}, {"zero_position_z", {"Zero position on Z", "Domain", "Min|Center|Max", {}, 1, Widget::choice}}, {"simulation_fps", {"Timestep", "Time Control", {}, "Hz"}}, {"dissipation.temperature", {"Temperature dissipation (*)", "Dissipation", {}, "%/s"}}, {"dissipation.velocity", {"Velocity dissipation (*)", "Dissipation", {}, "%/s"}}, {"dissipation.smoke", {"Smoke dissipation (*)", "Dissipation", {}, "%/s"}}, {"dissipation.fuel", {"Fuel dissipation (*)", "Dissipation", {}, "%/s"}}, {"dissipation.flames", {"Flames dissipation (*)", "Dissipation", {}, "%/s"}},
                     {"advection.colored_smoke_mode", {"Mode", "Simulation", "Combustion|Colored Smoke", {}, 1, Widget::choice}}, {"advection.limit_voxels", {"Prevent voxel overshoots", "Simulation", {}, {}, 1, Widget::toggle}}, {"advection.velocity_interpolation", {"Velocity Advection method", "Simulation", "Linear|Cubic", {}, 1, Widget::choice}}, {"advection.voxel_interpolation", {"Voxel Advection method", "Simulation", "Linear|Cubic", {}, 1, Widget::choice}}, {"advection.backtrace_order", {"Advection accuracy", "Simulation", "First Order|Second Order|Fourth Order", {}, 1, Widget::choice}}, {"advection.limit_velocity", {"Prevent velocity overshoots", "Simulation", {}, {}, 1, Widget::toggle}}, {"advection.advection_offset", {"Advection offset", "Simulation", {}, "m/s"}}, {"pressure.hourglass_filter_strength", {"Hourglass Filter Strength", "Projection", {}, "%"}}, {"boundary_mask", {"Solid bounds", "Force", {}, {}, 1, Widget::boundaries}},
                     {"pressure.collider_removal_amplifier", {"Collider Removal Amplifier", "Projection", {}, "%"}}, {"pressure.reuse_solution", {"Reuse Projection Solution", "Projection", {}, {}, 1, Widget::toggle}}, {"pressure.prevent_velocity_leakage", {"Prevent Velocity Leakage", "Projection", {}, {}, 1, Widget::toggle}}, {"pressure.projection_iterations", {"Projection Iterations", "Projection"}}, {"pressure.multigrid_cycles", {"Multigrid Cycles", "Projection"}}, {"pressure.solve_iterations", {"Solve Iterations", "Projection"}}, {"pressure.sor_iterations", {"SOR Iterations", "Projection"}}, {"pressure.correction_iterations", {"Correction Iterations", "Projection"}}, {"pressure.smooth_weight", {"Smooth weight", "Projection", {}, "%"}}, {"pressure.solve_weight", {"Solve weight", "Projection", {}, "%"}}, {"pressure.sor_weight", {"SOR weight", "Projection", {}, "%"}}, {"source.fuel_oif", {"Oxygen in fuel", "Combustion", {}, "%"}},
                     {"source.flames_oxygen_weight", {"Oxygen in flames (*)", "Combustion", {}, "%"}}, {"source.combustion_ignition_temperature", {"Combustion ignition temp", "Combustion", {}, "K"}}, {"source.combustion_temperature_gain", {"Combustion temp gain", "Combustion", {}, "K"}}, {"source.combustion_flames_gain", {"Combustion flames gain", "Combustion", {}, "%"}}, {"source.combustion_fuel_loss", {"Combustion fuel loss", "Combustion", {}, "%"}}, {"source.combustion_gas_release", {"Combustion gas release", "Combustion", {}, "%"}}, {"source.extinction_flames_loss", {"Extinction flames loss", "Combustion", {}, "%"}}, {"source.extinction_smoke_temperature", {"Extinction smoke temp", "Combustion", {}, "K"}}, {"source.extinction_smoke_gain", {"Extinction smoke gain", "Combustion", {}, "%"}}, {"source.combustion_prog_combustion", {"Progressive ignition", "Combustion", {}, "%"}}, {"source.combustion_prog_extinction", {"Progressive extinction", "Combustion", {}, "%"}},

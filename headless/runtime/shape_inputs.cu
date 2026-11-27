@@ -151,7 +151,7 @@ namespace headless {
         auto number = [&](std::string_view key) { return static_cast<float>(std::get<double>(read(key))); };
         if (item.kind == node::Kind::shape) {
             value.type    = std::get<int>(read("type"));
-            auto position = std::get<std::array<double, 3>>(read("pos"));
+            auto position = std::get<std::array<double, 3>>(read("position"));
             value.pos     = make_float3(static_cast<float>(position[0]), static_cast<float>(position[1]), static_cast<float>(position[2]));
             value.rot     = node::Pose::rotation_from_degrees(std::get<std::array<double, 3>>(read("rotation")));
             value.scale   = 1.f;

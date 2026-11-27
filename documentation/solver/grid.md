@@ -60,7 +60,7 @@ Linear texture object used for normalized samples.
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/grid_device.cuh:29](../../solver/grid_device.cuh#L29) | [`sample_linear()`](../../solver/grid_device.cuh#L28) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/grid_device.cuh:32](../../solver/grid_device.cuh#L32) | [`sample_curve()`](../../solver/grid_device.cuh#L32) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1842](../../solver/particles.cu#L1842) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1570](../../solver/particles.cu#L1570) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [grid.cuh:53](../../solver/grid.cuh#L53) | [`create_field()`](../../solver/grid.cuh#L51) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `surface`
@@ -69,12 +69,12 @@ Surface object used for voxel stores.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:72](../../headless/render/interop.cu#L72) | [`Interop::Interop()`](../../headless/render/interop.cu#L59) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:140](../../headless/render/interop.cu#L140) | [`Interop::publish()`](../../headless/render/interop.cu#L129) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:193](../../headless/runtime/runtime.cu#L193) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L189) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:70](../../headless/render/interop.cu#L70) | [`Interop::Interop()`](../../headless/render/interop.cu#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:138](../../headless/render/interop.cu#L138) | [`Interop::publish()`](../../headless/render/interop.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:194](../../headless/runtime/runtime.cu#L194) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/grid_device.cuh:41](../../solver/grid_device.cuh#L41) | [`store()`](../../solver/grid_device.cuh#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/grid_device.cuh:55](../../solver/grid_device.cuh#L55) | [`store()`](../../solver/grid_device.cuh#L51) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1628](../../solver/pressure.cu#L1628) | [`Pressure::project()`](../../solver/pressure.cu#L1614) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1617](../../solver/pressure.cu#L1617) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
 | [grid.cuh:53](../../solver/grid.cuh#L53) | [`create_field()`](../../solver/grid.cuh#L51) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `size`
@@ -83,35 +83,35 @@ Field extent in texels.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:67](../../headless/render/interop.cu#L67) | [`Interop::Interop()`](../../headless/render/interop.cu#L59) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:142](../../headless/render/interop.cu#L142) | [`Interop::publish()`](../../headless/render/interop.cu#L129) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:194](../../headless/runtime/runtime.cu#L194) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L189) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:65](../../headless/render/interop.cu#L65) | [`Interop::Interop()`](../../headless/render/interop.cu#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:140](../../headless/render/interop.cu#L140) | [`Interop::publish()`](../../headless/render/interop.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:195](../../headless/runtime/runtime.cu#L195) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:1041](../../solver/advection.cu#L1041) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:601](../../solver/collision.cu#L601) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L593) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:667](../../solver/collision.cu#L667) | [`Collision::prepare()`](../../solver/collision.cu#L623) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:381](../../solver/collision.cu#L381) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L365) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:439](../../solver/collision.cu#L439) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:165](../../solver/diffusion.cu#L165) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:146](../../solver/forces.cu#L146) | [`vorticity_confinement()`](../../solver/forces.cu#L95) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:407](../../solver/forces.cu#L407) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:650](../../solver/forces.cu#L650) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:661](../../solver/forces.cu#L661) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L660) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:406](../../solver/forces.cu#L406) | [`inject()`](../../solver/forces.cu#L399) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:648](../../solver/forces.cu#L648) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:659](../../solver/forces.cu#L659) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L658) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/grid_device.cuh:18](../../solver/grid_device.cuh#L18) | [`load_clamped()`](../../solver/grid_device.cuh#L17) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/grid_device.cuh:23](../../solver/grid_device.cuh#L23) | [`load_uint()`](../../solver/grid_device.cuh#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/grid_device.cuh:35](../../solver/grid_device.cuh#L35) | [`sample_offset()`](../../solver/grid_device.cuh#L34) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/grid_device.cuh:53](../../solver/grid_device.cuh#L53) | [`store()`](../../solver/grid_device.cuh#L51) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:275](../../headless/runtime/volume_process.cu#L275) | [`mask()`](../../headless/runtime/volume_process.cu#L274) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:752](../../headless/runtime/volume_process.cu#L752) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:942](../../solver/particles.cu#L942) | [`spawn_particles_kernel()`](../../solver/particles.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1175](../../solver/particles.cu#L1175) | [`update_particles_kernel()`](../../solver/particles.cu#L1136) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1641](../../solver/particles.cu#L1641) | [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1639) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1730](../../solver/particles.cu#L1730) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1724) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:164](../../headless/runtime/volume_process.cu#L164) | [`mask()`](../../headless/runtime/volume_process.cu#L163) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:631](../../headless/runtime/volume_process.cu#L631) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:672](../../solver/particles.cu#L672) | [`spawn_particles_kernel()`](../../solver/particles.cu#L329) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:903](../../solver/particles.cu#L903) | [`update_particles_kernel()`](../../solver/particles.cu#L864) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1369](../../solver/particles.cu#L1369) | [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1367) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1458](../../solver/particles.cu#L1458) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1452) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:30](../../solver/pressure.cu#L30) | [`hourglass_filter()`](../../solver/pressure.cu#L19) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1580](../../solver/pressure.cu#L1580) | [`copy_pressure()`](../../solver/pressure.cu#L1578) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1585](../../solver/pressure.cu#L1585) | [`accumulate_pressure()`](../../solver/pressure.cu#L1583) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1708](../../solver/pressure.cu#L1708) | [`Pressure::project()`](../../solver/pressure.cu#L1614) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1569](../../solver/pressure.cu#L1569) | [`copy_pressure()`](../../solver/pressure.cu#L1567) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1574](../../solver/pressure.cu#L1574) | [`accumulate_pressure()`](../../solver/pressure.cu#L1572) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1697](../../solver/pressure.cu#L1697) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene.cu:13](../../solver/scene.cu#L13) | [`CurveTable::upload()`](../../solver/scene.cu#L13) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene.cu:81](../../solver/scene.cu#L81) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/vorticles.cu:65](../../solver/vorticles.cu#L65) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/vorticles.cu:351](../../solver/vorticles.cu#L351) | [`Vorticles::inject()`](../../solver/vorticles.cu#L350) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/vorticles.cu:350](../../solver/vorticles.cu#L350) | [`Vorticles::inject()`](../../solver/vorticles.cu#L349) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [grid.cu:75](../../solver/grid.cu#L75) | [`clear_values()`](../../solver/grid.cu#L68) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | [grid.cu:81](../../solver/grid.cu#L81) | [`clear_field()`](../../solver/grid.cu#L80) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | [grid.cu:86](../../solver/grid.cu#L86) | [`clear_field()`](../../solver/grid.cu#L85) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
@@ -151,8 +151,8 @@ Logical extent of the linear word grid.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:227](../../solver/collision.cu#L227) | [`workgroup_collision()`](../../solver/collision.cu#L220) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:640](../../solver/collision.cu#L640) | [`Collision::prepare()`](../../solver/collision.cu#L623) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:113](../../solver/collision.cu#L113) | [`workgroup_collision()`](../../solver/collision.cu#L106) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:412](../../solver/collision.cu#L412) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/grid_device.cuh:57](../../solver/grid_device.cuh#L57) | [`image_atomic_or()`](../../solver/grid_device.cuh#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [grid.cu:75](../../solver/grid.cu#L75) | [`clear_values()`](../../solver/grid.cu#L68) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | [grid.cu:81](../../solver/grid.cu#L81) | [`clear_field()`](../../solver/grid.cu#L80) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
@@ -183,8 +183,8 @@ struct FieldStorage {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1736](../../solver/particles.cu#L1736) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1724) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1629](../../solver/pressure.cu#L1629) | [`Pressure::project()`](../../solver/pressure.cu#L1614) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1464](../../solver/particles.cu#L1464) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1452) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1618](../../solver/pressure.cu#L1618) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene.cu:16](../../solver/scene.cu#L16) | [`CurveTable::upload()`](../../solver/scene.cu#L13) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [grid.cu:26](../../solver/grid.cu#L26) | [`FieldStorage::FieldStorage()`](../../solver/grid.cu#L13) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [grid.cu:50](../../solver/grid.cu#L50) | [`FieldStorage::FieldStorage()`](../../solver/grid.cu#L49) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
@@ -236,38 +236,38 @@ struct Fields {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:209](../../headless/runtime/runtime.cu#L209) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L189) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:271](../../headless/runtime/scene_inputs.cu#L271) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:739](../../headless/runtime/volume_process.cu#L739) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:210](../../headless/runtime/runtime.cu#L210) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:285](../../headless/runtime/scene_inputs.cu#L285) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:618](../../headless/runtime/volume_process.cu#L618) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:992](../../solver/advection.cu#L992) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:648](../../solver/collision.cu#L648) | [`Collision::prepare()`](../../solver/collision.cu#L623) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:420](../../solver/collision.cu#L420) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:163](../../solver/diffusion.cu#L163) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:630](../../solver/forces.cu#L630) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:661](../../solver/forces.cu#L661) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L660) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1641](../../solver/particles.cu#L1641) | [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1639) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1925](../../solver/particles.cu#L1925) | [`Particles::inject_particles()`](../../solver/particles.cu#L1917) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1840](../../solver/particles.cu#L1840) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1628](../../solver/pressure.cu#L1628) | [`Pressure::project()`](../../solver/pressure.cu#L1614) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:628](../../solver/forces.cu#L628) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:659](../../solver/forces.cu#L659) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L658) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1369](../../solver/particles.cu#L1369) | [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1367) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1652](../../solver/particles.cu#L1652) | [`Particles::inject_particles()`](../../solver/particles.cu#L1644) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1568](../../solver/particles.cu#L1568) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1617](../../solver/pressure.cu#L1617) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:70](../../solver/solver.cu#L70) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [grid.cu:106](../../solver/grid.cu#L106) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [grid.cu:127](../../solver/grid.cu#L127) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1794](../../solver/pressure.cu#L1794) | [`Pressure::measure_residual()`](../../solver/pressure.cu#L1787) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1783](../../solver/pressure.cu#L1783) | [`Pressure::measure_residual()`](../../solver/pressure.cu#L1776) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `scalars`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:210](../../headless/runtime/runtime.cu#L210) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L189) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:69](../../headless/render/interop.cu#L69) | [`Interop::Interop()`](../../headless/render/interop.cu#L59) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:139](../../headless/render/interop.cu#L139) | [`Interop::publish()`](../../headless/render/interop.cu#L129) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:738](../../headless/runtime/volume_process.cu#L738) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:211](../../headless/runtime/runtime.cu#L211) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:67](../../headless/render/interop.cu#L67) | [`Interop::Interop()`](../../headless/render/interop.cu#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:137](../../headless/render/interop.cu#L137) | [`Interop::publish()`](../../headless/render/interop.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:617](../../headless/runtime/volume_process.cu#L617) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:993](../../solver/advection.cu#L993) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:598](../../solver/collision.cu#L598) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L593) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:373](../../solver/collision.cu#L373) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L365) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:163](../../solver/diffusion.cu#L163) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:631](../../solver/forces.cu#L631) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:664](../../solver/forces.cu#L664) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L660) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1681](../../solver/particles.cu#L1681) | [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1639) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1925](../../solver/particles.cu#L1925) | [`Particles::inject_particles()`](../../solver/particles.cu#L1917) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:629](../../solver/forces.cu#L629) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:662](../../solver/forces.cu#L662) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L658) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1409](../../solver/particles.cu#L1409) | [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1367) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1652](../../solver/particles.cu#L1652) | [`Particles::inject_particles()`](../../solver/particles.cu#L1644) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [grid.cu:107](../../solver/grid.cu#L107) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [grid.cu:127](../../solver/grid.cu#L127) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
@@ -303,32 +303,32 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:217](../../headless/runtime/runtime.cu#L217) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L189) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:67](../../headless/render/interop.cu#L67) | [`Interop::Interop()`](../../headless/render/interop.cu#L59) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:149](../../headless/render/interop.cu#L149) | [`Interop::publish()`](../../headless/render/interop.cu#L129) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:218](../../headless/runtime/runtime.cu#L218) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:65](../../headless/render/interop.cu#L65) | [`Interop::Interop()`](../../headless/render/interop.cu#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:147](../../headless/render/interop.cu#L147) | [`Interop::publish()`](../../headless/render/interop.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:81](../../headless/runtime/scene_inputs.cu#L81) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:747](../../headless/runtime/volume_process.cu#L747) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:626](../../headless/runtime/volume_process.cu#L626) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:996](../../solver/advection.cu#L996) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×11 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:598](../../solver/collision.cu#L598) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L593) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:636](../../solver/collision.cu#L636) | [`Collision::prepare()`](../../solver/collision.cu#L623) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:640](../../solver/forces.cu#L640) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:661](../../solver/forces.cu#L661) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L660) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1755](../../solver/particles.cu#L1755) | [`Particles::inject_volume()`](../../solver/particles.cu#L1747) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1629](../../solver/pressure.cu#L1629) | [`Pressure::project()`](../../solver/pressure.cu#L1614) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:370](../../solver/collision.cu#L370) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L365) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:408](../../solver/collision.cu#L408) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:638](../../solver/forces.cu#L638) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:659](../../solver/forces.cu#L659) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L658) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1483](../../solver/particles.cu#L1483) | [`Particles::inject_volume()`](../../solver/particles.cu#L1475) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1618](../../solver/pressure.cu#L1618) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [grid.cu:97](../../solver/grid.cu#L97) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×17 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1788](../../solver/pressure.cu#L1788) | [`Pressure::measure_residual()`](../../solver/pressure.cu#L1787) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1777](../../solver/pressure.cu#L1777) | [`Pressure::measure_residual()`](../../solver/pressure.cu#L1776) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `upscale`
 
 | Source | Usage | Access |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:1038](../../solver/advection.cu#L1038) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:605](../../solver/collision.cu#L605) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L593) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:647](../../solver/forces.cu#L647) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:69](../../headless/render/interop.cu#L69) | [`Interop::Interop()`](../../headless/render/interop.cu#L59) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:137](../../headless/render/interop.cu#L137) | [`Interop::publish()`](../../headless/render/interop.cu#L129) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:748](../../headless/runtime/volume_process.cu#L748) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1926](../../solver/particles.cu#L1926) | [`Particles::inject_particles()`](../../solver/particles.cu#L1917) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:380](../../solver/collision.cu#L380) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L365) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:645](../../solver/forces.cu#L645) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:67](../../headless/render/interop.cu#L67) | [`Interop::Interop()`](../../headless/render/interop.cu#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:135](../../headless/render/interop.cu#L135) | [`Interop::publish()`](../../headless/render/interop.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:627](../../headless/runtime/volume_process.cu#L627) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1653](../../solver/particles.cu#L1653) | [`Particles::inject_particles()`](../../solver/particles.cu#L1644) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [grid.cu:98](../../solver/grid.cu#L98) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [grid.cu:128](../../solver/grid.cu#L128) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -338,15 +338,15 @@ Index 0 holds high-resolution simulation scalars. Index 1 serves as the alternat
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:213](../../headless/runtime/runtime.cu#L213) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L189) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:69](../../headless/render/interop.cu#L69) | [`Interop::Interop()`](../../headless/render/interop.cu#L59) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:139](../../headless/render/interop.cu#L139) | [`Interop::publish()`](../../headless/render/interop.cu#L129) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:749](../../headless/runtime/volume_process.cu#L749) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:214](../../headless/runtime/runtime.cu#L214) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:67](../../headless/render/interop.cu#L67) | [`Interop::Interop()`](../../headless/render/interop.cu#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:137](../../headless/render/interop.cu#L137) | [`Interop::publish()`](../../headless/render/interop.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:628](../../headless/runtime/volume_process.cu#L628) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:1039](../../solver/advection.cu#L1039) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:601](../../solver/collision.cu#L601) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L593) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:381](../../solver/collision.cu#L381) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L365) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:163](../../solver/diffusion.cu#L163) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:648](../../solver/forces.cu#L648) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1929](../../solver/particles.cu#L1929) | [`Particles::inject_particles()`](../../solver/particles.cu#L1917) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:646](../../solver/forces.cu#L646) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1656](../../solver/particles.cu#L1656) | [`Particles::inject_particles()`](../../solver/particles.cu#L1644) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [grid.cu:111](../../solver/grid.cu#L111) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [grid.cu:129](../../solver/grid.cu#L129) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -356,21 +356,21 @@ Current base fields. Velocity handles alternate at the end of each step.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:209](../../headless/runtime/runtime.cu#L209) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L189) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:69](../../headless/render/interop.cu#L69) | [`Interop::Interop()`](../../headless/render/interop.cu#L59) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:271](../../headless/runtime/scene_inputs.cu#L271) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:738](../../headless/runtime/volume_process.cu#L738) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:210](../../headless/runtime/runtime.cu#L210) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:67](../../headless/render/interop.cu#L67) | [`Interop::Interop()`](../../headless/render/interop.cu#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/scene_inputs.cu:285](../../headless/runtime/scene_inputs.cu#L285) | [`SceneInputs::update()`](../../headless/runtime/scene_inputs.cu#L26) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:617](../../headless/runtime/volume_process.cu#L617) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:992](../../solver/advection.cu#L992) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:598](../../solver/collision.cu#L598) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L593) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:373](../../solver/collision.cu#L373) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L365) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:163](../../solver/diffusion.cu#L163) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:631](../../solver/forces.cu#L631) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:663](../../solver/forces.cu#L663) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L660) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1925](../../solver/particles.cu#L1925) | [`Particles::inject_particles()`](../../solver/particles.cu#L1917) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1658](../../solver/pressure.cu#L1658) | [`Pressure::project()`](../../solver/pressure.cu#L1614) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:629](../../solver/forces.cu#L629) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:661](../../solver/forces.cu#L661) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L658) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1652](../../solver/particles.cu#L1652) | [`Particles::inject_particles()`](../../solver/particles.cu#L1644) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1647](../../solver/pressure.cu#L1647) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:93](../../solver/solver.cu#L93) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [grid.cu:106](../../solver/grid.cu#L106) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [grid.cu:127](../../solver/grid.cu#L127) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1794](../../solver/pressure.cu#L1794) | [`Pressure::measure_residual()`](../../solver/pressure.cu#L1787) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1783](../../solver/pressure.cu#L1783) | [`Pressure::measure_residual()`](../../solver/pressure.cu#L1776) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `next`
 
@@ -378,19 +378,19 @@ Alternate base fields used for velocity output, scalar extrapolation, and displa
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:213](../../headless/runtime/runtime.cu#L213) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L189) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:69](../../headless/render/interop.cu#L69) | [`Interop::Interop()`](../../headless/render/interop.cu#L59) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:139](../../headless/render/interop.cu#L139) | [`Interop::publish()`](../../headless/render/interop.cu#L129) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:740](../../headless/runtime/volume_process.cu#L740) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L726) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/runtime.cu:214](../../headless/runtime/runtime.cu#L214) | [`Runtime::write_fields()`](../../headless/runtime/runtime.cu#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:67](../../headless/render/interop.cu#L67) | [`Interop::Interop()`](../../headless/render/interop.cu#L57) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/render/interop.cu:137](../../headless/render/interop.cu#L137) | [`Interop::publish()`](../../headless/render/interop.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/runtime/volume_process.cu:619](../../headless/runtime/volume_process.cu#L619) | [`VolumeProcess::process()`](../../headless/runtime/volume_process.cu#L605) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:993](../../solver/advection.cu#L993) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:598](../../solver/collision.cu#L598) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L593) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:648](../../solver/collision.cu#L648) | [`Collision::prepare()`](../../solver/collision.cu#L623) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:376](../../solver/collision.cu#L376) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L365) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:420](../../solver/collision.cu#L420) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:163](../../solver/diffusion.cu#L163) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:630](../../solver/forces.cu#L630) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:661](../../solver/forces.cu#L661) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L660) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1925](../../solver/particles.cu#L1925) | [`Particles::inject_particles()`](../../solver/particles.cu#L1917) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1840](../../solver/particles.cu#L1840) | [`Particles::advance()`](../../solver/particles.cu#L1760) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1628](../../solver/pressure.cu#L1628) | [`Pressure::project()`](../../solver/pressure.cu#L1614) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:628](../../solver/forces.cu#L628) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:659](../../solver/forces.cu#L659) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L658) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1652](../../solver/particles.cu#L1652) | [`Particles::inject_particles()`](../../solver/particles.cu#L1644) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1568](../../solver/particles.cu#L1568) | [`Particles::advance()`](../../solver/particles.cu#L1488) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1617](../../solver/pressure.cu#L1617) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:70](../../solver/solver.cu#L70) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 | [grid.cu:108](../../solver/grid.cu#L108) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [grid.cu:127](../../solver/grid.cu#L127) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
@@ -401,11 +401,11 @@ Source term added to the negative velocity divergence in the pressure right-hand
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:634](../../solver/forces.cu#L634) | [`Forces::apply_sources()`](../../solver/forces.cu#L628) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1661](../../solver/pressure.cu#L1661) | [`Pressure::project()`](../../solver/pressure.cu#L1614) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:632](../../solver/forces.cu#L632) | [`Forces::apply_sources()`](../../solver/forces.cu#L626) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1650](../../solver/pressure.cu#L1650) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [grid.cu:120](../../solver/grid.cu#L120) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [grid.cu:130](../../solver/grid.cu#L130) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1794](../../solver/pressure.cu#L1794) | [`Pressure::measure_residual()`](../../solver/pressure.cu#L1787) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1783](../../solver/pressure.cu#L1783) | [`Pressure::measure_residual()`](../../solver/pressure.cu#L1776) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `velocity_coarse`
 
@@ -413,7 +413,7 @@ Velocity reduced by a factor of four along each axis.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:661](../../solver/forces.cu#L661) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L660) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:659](../../solver/forces.cu#L659) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L658) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 |
 | [grid.cu:121](../../solver/grid.cu#L121) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [grid.cu:127](../../solver/grid.cu#L127) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -423,7 +423,7 @@ Vertex curl computed on the reduced velocity grid.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:662](../../solver/forces.cu#L662) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L660) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:660](../../solver/forces.cu#L660) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L658) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [grid.cu:122](../../solver/grid.cu#L122) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [grid.cu:127](../../solver/grid.cu#L127) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -433,9 +433,9 @@ One flag per 8 × 8 × 8 base-cell group.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:598](../../solver/collision.cu#L598) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L593) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:628](../../solver/collision.cu#L628) | [`Collision::prepare()`](../../solver/collision.cu#L623) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1662](../../solver/pressure.cu#L1662) | [`Pressure::project()`](../../solver/pressure.cu#L1614) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:375](../../solver/collision.cu#L375) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L365) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:400](../../solver/collision.cu#L400) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1651](../../solver/pressure.cu#L1651) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [grid.cu:123](../../solver/grid.cu#L123) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [grid.cu:131](../../solver/grid.cu#L131) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -445,8 +445,8 @@ An eight-bit group mask per 16 × 16 × 16 base-cell tile.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:629](../../solver/collision.cu#L629) | [`Collision::prepare()`](../../solver/collision.cu#L623) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1663](../../solver/pressure.cu#L1663) | [`Pressure::project()`](../../solver/pressure.cu#L1614) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:401](../../solver/collision.cu#L401) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1652](../../solver/pressure.cu#L1652) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [grid.cu:124](../../solver/grid.cu#L124) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [grid.cu:132](../../solver/grid.cu#L132) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -478,9 +478,9 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1732](../../solver/particles.cu#L1732) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1724) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1599](../../solver/pressure.cu#L1599) | [`Pressure::Pressure()`](../../solver/pressure.cu#L1594) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1629](../../solver/pressure.cu#L1629) | [`Pressure::project()`](../../solver/pressure.cu#L1614) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1460](../../solver/particles.cu#L1460) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1452) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1588](../../solver/pressure.cu#L1588) | [`Pressure::Pressure()`](../../solver/pressure.cu#L1583) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1618](../../solver/pressure.cu#L1618) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene.cu:20](../../solver/scene.cu#L20) | [`CurveTable::upload()`](../../solver/scene.cu#L13) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [grid.cu:106](../../solver/grid.cu#L106) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #2383e2"><strong>CALL</strong></span> ×9 |
 
@@ -494,7 +494,7 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1632](../../solver/pressure.cu#L1632) | [`Pressure::project()`](../../solver/pressure.cu#L1614) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1621](../../solver/pressure.cu#L1621) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [grid.cuh:52](../../solver/grid.cuh#L52) | [`create_field()`](../../solver/grid.cuh#L51) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `FieldStorage::~FieldStorage()`
@@ -514,8 +514,8 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:628](../../solver/collision.cu#L628) | [`Collision::prepare()`](../../solver/collision.cu#L623) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1610](../../solver/pressure.cu#L1610) | [`Pressure::reset()`](../../solver/pressure.cu#L1607) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:400](../../solver/collision.cu#L400) | [`Collision::prepare()`](../../solver/collision.cu#L395) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1599](../../solver/pressure.cu#L1599) | [`Pressure::reset()`](../../solver/pressure.cu#L1596) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 | [grid.cu:127](../../solver/grid.cu#L127) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>CALL</strong></span> ×5 |
 
 ### `Grid::Grid()`
