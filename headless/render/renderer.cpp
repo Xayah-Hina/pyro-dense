@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-27
+ * Last Update: 2026-11-28
  */
 
 module;
@@ -11,7 +11,8 @@ import vulkan;
 namespace render {
     Renderer::Renderer(unsigned int width, unsigned int height, const std::array<unsigned char, 16>& device_uuid, const headless::Domain& scene, Appearance initial, bool presentation)
         : appearance(std::move(initial)) {
-        vk::ApplicationInfo application{.pApplicationName = "Pyro", .applicationVersion = 1, .pEngineName = "Pyro", .engineVersion = 1, .apiVersion = vk::ApiVersion14};
+        constexpr auto version = vk::makeApiVersion(0, PYRO_VERSION_MAJOR, PYRO_VERSION_MINOR, PYRO_VERSION_PATCH);
+        vk::ApplicationInfo application{.pApplicationName = "Pyro", .applicationVersion = version, .pEngineName = "Pyro", .engineVersion = version, .apiVersion = vk::ApiVersion14};
         std::array instance_extensions{"VK_KHR_surface", "VK_KHR_win32_surface", "VK_KHR_get_surface_capabilities2", "VK_KHR_surface_maintenance1"};
         instance      = vk::raii::Instance(context, {.pApplicationInfo = &application, .enabledExtensionCount = presentation ? static_cast<std::uint32_t>(instance_extensions.size()) : 0u, .ppEnabledExtensionNames = instance_extensions.data()});
         auto devices  = instance.enumeratePhysicalDevices();

@@ -2,6 +2,7 @@
 # Project
 # ============================================================================
 cmake_minimum_required(VERSION 4.5)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS VERSION)
 file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/VERSION" pyro_version LIMIT_COUNT 1)
 project(PYRO_DENSE VERSION "${pyro_version}" LANGUAGES CXX CUDA)
 
@@ -107,6 +108,11 @@ if (WIN32)
         # ============================================================================
         set(CMAKE_CXX_SCAN_FOR_MODULES ON)
         set_source_files_properties(headless/volume_process.cu PROPERTIES COMPILE_OPTIONS --use_fast_math)
+        set_property(SOURCE headless/render/renderer.cpp PROPERTY COMPILE_DEFINITIONS
+                PYRO_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
+                PYRO_VERSION_MINOR=${PROJECT_VERSION_MINOR}
+                PYRO_VERSION_PATCH=${PROJECT_VERSION_PATCH}
+        )
         configure_file("${CUDAToolkit_BIN_DIR}/x64/cudart64_${CUDAToolkit_VERSION_MAJOR}.dll" "${PROJECT_BINARY_DIR}" COPYONLY)
         add_library(pyro_headless_core STATIC
                 headless/graph/curve.cpp
