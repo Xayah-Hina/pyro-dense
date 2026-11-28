@@ -64,11 +64,9 @@ if (WIN32)
     add_executable(pyro_headless)
     target_sources(pyro_headless
         PRIVATE
-            app/headless/main.cpp
-            app/headless/commands.cpp
+            app/headless/headless.cpp
             app/headless/image_writer.cpp
         PRIVATE FILE_SET CXX_MODULES BASE_DIRS app FILES
-            app/headless/commands.ixx
             app/headless/image_writer.ixx
     )
     target_link_libraries(pyro_headless PRIVATE windowscodecs ole32 uuid)
@@ -92,7 +90,7 @@ if (WIN32)
     # Shared Application Sources
     # ============================================================================
     set_source_files_properties(app/simulation/volume_process.cu PROPERTIES COMPILE_OPTIONS --use_fast_math)
-    set_property(SOURCE app/headless/main.cpp app/editor/editor.cpp PROPERTY COMPILE_DEFINITIONS
+    set_property(SOURCE app/headless/headless.cpp app/editor/editor.cpp PROPERTY COMPILE_DEFINITIONS
             PYRO_DEFAULT_SCENE="${PROJECT_SOURCE_DIR}/scenes/smoke_plume.usda"
     )
     set_property(SOURCE app/render/device.cpp PROPERTY COMPILE_DEFINITIONS

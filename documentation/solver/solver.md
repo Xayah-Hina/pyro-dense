@@ -16,7 +16,7 @@ struct Config {
     double timestep{1.0 / 60.0};
     int upscale{1};
     bool fast_upscaler{};
-    float voxel_size;
+    float voxel_size{};
     unsigned int boundary_mask{};
 
     // ============================================================================
@@ -27,9 +27,6 @@ struct Config {
     DiffusionConfig diffusion{};
     VorticityConfig vorticity{};
     PressureConfig pressure{};
-
-    explicit constexpr Config(float voxel_size)
-        : voxel_size(voxel_size) {}
 };
 ```
 
@@ -41,6 +38,7 @@ Simulation timestep in seconds. At the start of each step, the solver converts i
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:527](../../app/simulation/volume_process.cu#L527) | [`VolumeProcess::process()`](../../app/simulation/volume_process.cu#L508) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [solver.cu:38](../../solver/solver.cu#L38) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/simulation.cu:147](../../app/simulation/simulation.cu#L147) | [`Simulation::make_solver()`](../../app/simulation/simulation.cu#L145) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `upscale`
 
@@ -50,7 +48,8 @@ Linear resolution multiplier for the optional scalar grid.
 | --- | --- | --- |
 | [solver.cu:14](../../solver/solver.cu#L14) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [solver.cu:60](../../solver/solver.cu#L60) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:53](../../app/headless/commands.cpp#L53) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:65](../../app/headless/headless.cpp#L65) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/simulation.cu:148](../../app/simulation/simulation.cu#L148) | [`Simulation::make_solver()`](../../app/simulation/simulation.cu#L145) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `fast_upscaler`
 
@@ -68,6 +67,7 @@ World-space size of a base-grid voxel.
 | Source | Usage | Access |
 | --- | --- | --- |
 | [solver.cu:51](../../solver/solver.cu#L51) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/simulation.cu:149](../../app/simulation/simulation.cu#L149) | [`Simulation::make_solver()`](../../app/simulation/simulation.cu#L145) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 
 ### `boundary_mask`
 
@@ -141,7 +141,6 @@ struct Solver {
     void reset();
     template <bool profiling = false>
     void advance(const cudaEvent_t* stages = nullptr);
-    void synchronize();
 };
 ```
 
@@ -150,7 +149,7 @@ struct Solver {
 | Source | Usage | Access |
 | --- | --- | --- |
 | [solver.cu:10](../../solver/solver.cu#L10) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:26](../../app/headless/commands.cpp#L26) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:38](../../app/headless/headless.cpp#L38) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `pool`
 
@@ -171,9 +170,10 @@ struct Solver {
 | [solver.cu:20](../../solver/solver.cu#L20) | [`Solver::~Solver()`](../../solver/solver.cu#L20) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [solver.cu:24](../../solver/solver.cu#L24) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [solver.cu:49](../../solver/solver.cu#L49) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×16 |
-| [solver.cu:97](../../solver/solver.cu#L97) | [`Solver::synchronize()`](../../solver/solver.cu#L97) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/render/volume_view.cpp:47](../../app/render/volume_view.cpp#L47) | [`VolumeView::VolumeView()`](../../app/render/volume_view.cpp#L44) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:28](../../app/headless/commands.cpp#L28) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:33](../../app/headless/headless.cpp#L33) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/simulation.cu:24](../../app/simulation/simulation.cu#L24) | [`Simulation::~Simulation()`](../../app/simulation/simulation.cu#L24) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/simulation.cu:204](../../app/simulation/simulation.cu#L204) | [`Simulation::voxel_shape()`](../../app/simulation/simulation.cu#L178) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `config`
 
@@ -182,7 +182,7 @@ struct Solver {
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:527](../../app/simulation/volume_process.cu#L527) | [`VolumeProcess::process()`](../../app/simulation/volume_process.cu#L508) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [solver.cu:13](../../solver/solver.cu#L13) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [solver.cu:38](../../solver/solver.cu#L38) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×22 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:53](../../app/headless/commands.cpp#L53) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:65](../../app/headless/headless.cpp#L65) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `frame`
 
@@ -190,7 +190,7 @@ struct Solver {
 | --- | --- | --- |
 | [solver.cu:22](../../solver/solver.cu#L22) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [solver.cu:39](../../solver/solver.cu#L39) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:62](../../app/headless/commands.cpp#L62) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:74](../../app/headless/headless.cpp#L74) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/render/volume_view.cpp:56](../../app/render/volume_view.cpp#L56) | [`VolumeView::draw()`](../../app/render/volume_view.cpp#L51) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `time`
@@ -200,7 +200,7 @@ struct Solver {
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:528](../../app/simulation/volume_process.cu#L528) | [`VolumeProcess::process()`](../../app/simulation/volume_process.cu#L508) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [solver.cu:23](../../solver/solver.cu#L23) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [solver.cu:40](../../solver/solver.cu#L40) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:62](../../app/headless/commands.cpp#L62) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:74](../../app/headless/headless.cpp#L74) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/render/volume_view.cpp:56](../../app/render/volume_view.cpp#L56) | [`VolumeView::draw()`](../../app/render/volume_view.cpp#L51) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `grid`
@@ -212,7 +212,7 @@ struct Solver {
 | [solver.cu:24](../../solver/solver.cu#L24) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [solver.cu:50](../../solver/solver.cu#L50) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×15 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/render/volume_view.cpp:47](../../app/render/volume_view.cpp#L47) | [`VolumeView::VolumeView()`](../../app/render/volume_view.cpp#L44) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:49](../../app/headless/commands.cpp#L49) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:61](../../app/headless/headless.cpp#L61) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
 
 ### `scene`
 
@@ -239,7 +239,7 @@ struct Solver {
 | [solver.cu:17](../../solver/solver.cu#L17) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [solver.cu:25](../../solver/solver.cu#L25) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [solver.cu:50](../../solver/solver.cu#L50) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:51](../../app/headless/commands.cpp#L51) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:63](../../app/headless/headless.cpp#L63) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `diffusion`
 
@@ -272,10 +272,3 @@ Counts are static call sites grouped by caller. Source links open the first site
 | Source | Usage | Calls |
 | --- | --- | --- |
 | [solver.cu:18](../../solver/solver.cu#L18) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-
-### `Solver::synchronize()`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:21](../../app/headless/commands.cpp#L21) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/simulation.cu:57](../../app/simulation/simulation.cu#L57) | [`Simulation::~Simulation()`](../../app/simulation/simulation.cu#L57) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |

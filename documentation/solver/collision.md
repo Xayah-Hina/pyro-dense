@@ -339,12 +339,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | --- | --- | --- |
 | [collision.cu:203](../../solver/collision.cu#L203) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L188) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
-### `prepare_collision_encode()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [collision.cu:207](../../solver/collision.cu#L207) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L188) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-
 ### `prepare_collision_process_collision_voxel()`
 
 | Source | Usage | Calls |

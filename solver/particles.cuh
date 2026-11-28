@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 #ifndef PYRO_PARTICLES_CUH
@@ -195,21 +195,11 @@ namespace pyro {
         float burst_size;
         bool active;
         bool burst;
-        explicit ParticleSource(const ParticleSpawnConfig& spawn, const ParticleEmitter& physics, float rate, float burst_size, bool active, bool burst)
-            : spawn(spawn),
-              physics(physics),
-              rate(rate),
-              burst_size(burst_size),
-              active(active),
-              burst(burst) {}
     };
     struct ParticleSourceState {
         double fraction{};
         bool burst{};
     };
-    struct ParticleSpawnParameters;
-    struct ParticleDynamicsParameters;
-    struct ParticleInjectionParameters;
 
     struct Particles {
         std::vector<ParticleSource> sources;
@@ -245,10 +235,6 @@ namespace pyro {
         unsigned int stored_group_size{1};
         unsigned int idle_steps{};
         unsigned int injection_channels{};
-
-        static void spawn_particles(const ParticleSpawnParameters& params, ::cuda::stream_ref stream);
-        static void update_particles(const ParticleDynamicsParameters& params, ::cuda::stream_ref stream);
-        static void inject_particles(const ParticleInjectionParameters& params, Grid& grid, bool fast_upscaler, ::cuda::stream_ref stream);
     };
 }
 #endif

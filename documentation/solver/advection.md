@@ -120,9 +120,9 @@ The scalar field sampled at the departure point. The base pass reads `grid.next.
 | Source | Usage | Access |
 | --- | --- | --- |
 | [advection.cu:234](../../solver/advection.cu#L234) | [`advect_resample_voxel_cubic_texture()`](../../solver/advection.cu#L216) | <span style="color: #2383e2"><strong>READ</strong></span> ×64 |
-| [advection.cu:346](../../solver/advection.cu#L346) | [`advect_resample_voxel_linear_texture()`](../../solver/advection.cu#L346) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [advection.cu:945](../../solver/advection.cu#L945) | [`advect_kernel()`](../../solver/advection.cu#L790) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [advection.cu:993](../../solver/advection.cu#L993) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [advection.cu:758](../../solver/advection.cu#L758) | [`advect_texture()`](../../solver/advection.cu#L736) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| [advection.cu:835](../../solver/advection.cu#L835) | [`advect_kernel()`](../../solver/advection.cu#L780) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `velocity_output`
 
@@ -282,19 +282,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | Source | Usage | Calls |
 | --- | --- | --- |
 | [advection.cu:770](../../solver/advection.cu#L770) | [`advect_texture()`](../../solver/advection.cu#L746) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-
-### `advect_resample_voxel_linear_texture()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [advection.cu:768](../../solver/advection.cu#L768) | [`advect_texture()`](../../solver/advection.cu#L746) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| [advection.cu:845](../../solver/advection.cu#L845) | [`advect_kernel()`](../../solver/advection.cu#L790) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
-
-### `advect_unpack_b()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [advection.cu:388](../../solver/advection.cu#L388) | [`advect_resample_smoke_flames_cubic_shared()`](../../solver/advection.cu#L377) | <span style="color: #2383e2"><strong>CALL</strong></span> ×64 |
 
 ### `advect_unpack_ab3()`
 

@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 import math;
@@ -49,10 +49,6 @@ float3 get_emissive(float4 data) {
     FireColor fire_settings = {flames_coloring_source, (gradient_flags & 2u) != 0u, (gradient_flags & 8u) != 0u, float2(flames_remap_offset, flames_remap_scale), flames_remap_ramp, flames_remap_clamp != 0u, flames_ramp_color, float3(flames_r_ramp, flames_g_ramp, flames_b_ramp), blackbody_scale, float2(translucency_min, translucency_scale), float2(flames_masking_by_density, flames_masking_by_flames)};
     float3 fire_color = fire_settings.evaluate(gradients_sampler, _gradients_sampler_sampler, temperature, temperature, false, smoke, flames, 1.0f).xyz;
     return (fire_color * clamp(1.0f - smoke, 0.0f, 1.0f)) * flames_contribution_scattering;
-}
-float math_linear(float edge0, float edge1, inout float x) {
-    x = clamp((x - edge0) / (edge1 - edge0), 0.0f, 1.0f);
-    return x;
 }
 [numthreads(8, 8, 8)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int3 index                 = int3(dispatch_index);
@@ -177,15 +173,8 @@ float math_linear(float edge0, float edge1, inout float x) {
                 min_data = min(data_1, min_data);
             }
         }
-        val.y         = val.x;
-        float param_7 = 1.25f;
-        float param_8 = -0.5f;
-        float param_9 = min_data;
-        float _4336   = math_linear(param_7, param_8, param_9);
-        val.y         = _4336;
-        val.w         = val.x + val.y;
-        {
-        }
+        val.y = linearstep(1.25f, -0.5f, min_data);
+        val.w = val.x + val.y;
     }
     x_image[index] = val;
 }

@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-08
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-29
  */
 
 #include "advection.cuh"
@@ -343,17 +343,7 @@ namespace pyro {
     // Trilinear Scalar Sampling
     // uvw is normalized. The linear texture interpolates each of the four channels.
     // ============================================================================
-    __device__ __forceinline__ float4 advect_resample_voxel_linear_texture(const AdvectParameters& params, float3 uvw) { return sample_linear(params.voxel_input, uvw); }
 
-    __device__ __forceinline__ float2 advect_unpack_b(unsigned int shared_inputs2[(8 * 512 - 4)], int idx) {
-        // ============================================================================
-        // Unpack the Second Sample Pair
-        // shared_inputs2[idx] stores two FP16 values in its low and high 16-bit halves.
-        // The combustion tile stores (smoke, flames) in this pair.
-        // ============================================================================
-        float2 b = (unpack_half(shared_inputs2[idx]));
-        return b;
-    }
     __device__ __forceinline__ float3 advect_unpack_ab3(unsigned int shared_inputs1[(8 * 512 - 4)], unsigned int shared_inputs2[(8 * 512 - 4)], int idx) {
         // ============================================================================
         // Unpack Velocity Components
@@ -385,85 +375,85 @@ namespace pyro {
         // ============================================================================
         float3 wm, w0, w1, w2;
         cubic_weights(t, wm, w0, w1, w2);
-        float2 qmmm = (advect_unpack_b(shared_inputs2, idx - 1 - 1 * s.x - 1 * s.x * s.y));
-        float2 q0mm = (advect_unpack_b(shared_inputs2, idx + 0 - 1 * s.x - 1 * s.x * s.y));
-        float2 q1mm = (advect_unpack_b(shared_inputs2, idx + 1 - 1 * s.x - 1 * s.x * s.y));
-        float2 q2mm = (advect_unpack_b(shared_inputs2, idx + 2 - 1 * s.x - 1 * s.x * s.y));
-        float2 qm0m = (advect_unpack_b(shared_inputs2, idx - 1 + 0 * s.x - 1 * s.x * s.y));
-        float2 q00m = (advect_unpack_b(shared_inputs2, idx + 0 + 0 * s.x - 1 * s.x * s.y));
-        float2 q10m = (advect_unpack_b(shared_inputs2, idx + 1 + 0 * s.x - 1 * s.x * s.y));
-        float2 q20m = (advect_unpack_b(shared_inputs2, idx + 2 + 0 * s.x - 1 * s.x * s.y));
-        float2 qm1m = (advect_unpack_b(shared_inputs2, idx - 1 + 1 * s.x - 1 * s.x * s.y));
-        float2 q01m = (advect_unpack_b(shared_inputs2, idx + 0 + 1 * s.x - 1 * s.x * s.y));
-        float2 q11m = (advect_unpack_b(shared_inputs2, idx + 1 + 1 * s.x - 1 * s.x * s.y));
-        float2 q21m = (advect_unpack_b(shared_inputs2, idx + 2 + 1 * s.x - 1 * s.x * s.y));
-        float2 qm2m = (advect_unpack_b(shared_inputs2, idx - 1 + 2 * s.x - 1 * s.x * s.y));
-        float2 q02m = (advect_unpack_b(shared_inputs2, idx + 0 + 2 * s.x - 1 * s.x * s.y));
-        float2 q12m = (advect_unpack_b(shared_inputs2, idx + 1 + 2 * s.x - 1 * s.x * s.y));
-        float2 q22m = (advect_unpack_b(shared_inputs2, idx + 2 + 2 * s.x - 1 * s.x * s.y));
+        float2 qmmm = unpack_half(shared_inputs2[idx - 1 - 1 * s.x - 1 * s.x * s.y]);
+        float2 q0mm = unpack_half(shared_inputs2[idx + 0 - 1 * s.x - 1 * s.x * s.y]);
+        float2 q1mm = unpack_half(shared_inputs2[idx + 1 - 1 * s.x - 1 * s.x * s.y]);
+        float2 q2mm = unpack_half(shared_inputs2[idx + 2 - 1 * s.x - 1 * s.x * s.y]);
+        float2 qm0m = unpack_half(shared_inputs2[idx - 1 + 0 * s.x - 1 * s.x * s.y]);
+        float2 q00m = unpack_half(shared_inputs2[idx + 0 + 0 * s.x - 1 * s.x * s.y]);
+        float2 q10m = unpack_half(shared_inputs2[idx + 1 + 0 * s.x - 1 * s.x * s.y]);
+        float2 q20m = unpack_half(shared_inputs2[idx + 2 + 0 * s.x - 1 * s.x * s.y]);
+        float2 qm1m = unpack_half(shared_inputs2[idx - 1 + 1 * s.x - 1 * s.x * s.y]);
+        float2 q01m = unpack_half(shared_inputs2[idx + 0 + 1 * s.x - 1 * s.x * s.y]);
+        float2 q11m = unpack_half(shared_inputs2[idx + 1 + 1 * s.x - 1 * s.x * s.y]);
+        float2 q21m = unpack_half(shared_inputs2[idx + 2 + 1 * s.x - 1 * s.x * s.y]);
+        float2 qm2m = unpack_half(shared_inputs2[idx - 1 + 2 * s.x - 1 * s.x * s.y]);
+        float2 q02m = unpack_half(shared_inputs2[idx + 0 + 2 * s.x - 1 * s.x * s.y]);
+        float2 q12m = unpack_half(shared_inputs2[idx + 1 + 2 * s.x - 1 * s.x * s.y]);
+        float2 q22m = unpack_half(shared_inputs2[idx + 2 + 2 * s.x - 1 * s.x * s.y]);
         float2 qmm  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qmmm, q0mm, q1mm, q2mm));
         float2 q0m  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm0m, q00m, q10m, q20m));
         float2 q1m  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm1m, q01m, q11m, q21m));
         float2 q2m  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm2m, q02m, q12m, q22m));
 
-        float2 qmm0 = (advect_unpack_b(shared_inputs2, idx - 1 - 1 * s.x + 0 * s.x * s.y));
-        float2 q0m0 = (advect_unpack_b(shared_inputs2, idx + 0 - 1 * s.x + 0 * s.x * s.y));
-        float2 q1m0 = (advect_unpack_b(shared_inputs2, idx + 1 - 1 * s.x + 0 * s.x * s.y));
-        float2 q2m0 = (advect_unpack_b(shared_inputs2, idx + 2 - 1 * s.x + 0 * s.x * s.y));
-        float2 qm00 = (advect_unpack_b(shared_inputs2, idx - 1 + 0 * s.x + 0 * s.x * s.y));
-        float2 q000 = (advect_unpack_b(shared_inputs2, idx + 0 + 0 * s.x + 0 * s.x * s.y));
-        float2 q100 = (advect_unpack_b(shared_inputs2, idx + 1 + 0 * s.x + 0 * s.x * s.y));
-        float2 q200 = (advect_unpack_b(shared_inputs2, idx + 2 + 0 * s.x + 0 * s.x * s.y));
-        float2 qm10 = (advect_unpack_b(shared_inputs2, idx - 1 + 1 * s.x + 0 * s.x * s.y));
-        float2 q010 = (advect_unpack_b(shared_inputs2, idx + 0 + 1 * s.x + 0 * s.x * s.y));
-        float2 q110 = (advect_unpack_b(shared_inputs2, idx + 1 + 1 * s.x + 0 * s.x * s.y));
-        float2 q210 = (advect_unpack_b(shared_inputs2, idx + 2 + 1 * s.x + 0 * s.x * s.y));
-        float2 qm20 = (advect_unpack_b(shared_inputs2, idx - 1 + 2 * s.x + 0 * s.x * s.y));
-        float2 q020 = (advect_unpack_b(shared_inputs2, idx + 0 + 2 * s.x + 0 * s.x * s.y));
-        float2 q120 = (advect_unpack_b(shared_inputs2, idx + 1 + 2 * s.x + 0 * s.x * s.y));
-        float2 q220 = (advect_unpack_b(shared_inputs2, idx + 2 + 2 * s.x + 0 * s.x * s.y));
+        float2 qmm0 = unpack_half(shared_inputs2[idx - 1 - 1 * s.x + 0 * s.x * s.y]);
+        float2 q0m0 = unpack_half(shared_inputs2[idx + 0 - 1 * s.x + 0 * s.x * s.y]);
+        float2 q1m0 = unpack_half(shared_inputs2[idx + 1 - 1 * s.x + 0 * s.x * s.y]);
+        float2 q2m0 = unpack_half(shared_inputs2[idx + 2 - 1 * s.x + 0 * s.x * s.y]);
+        float2 qm00 = unpack_half(shared_inputs2[idx - 1 + 0 * s.x + 0 * s.x * s.y]);
+        float2 q000 = unpack_half(shared_inputs2[idx + 0 + 0 * s.x + 0 * s.x * s.y]);
+        float2 q100 = unpack_half(shared_inputs2[idx + 1 + 0 * s.x + 0 * s.x * s.y]);
+        float2 q200 = unpack_half(shared_inputs2[idx + 2 + 0 * s.x + 0 * s.x * s.y]);
+        float2 qm10 = unpack_half(shared_inputs2[idx - 1 + 1 * s.x + 0 * s.x * s.y]);
+        float2 q010 = unpack_half(shared_inputs2[idx + 0 + 1 * s.x + 0 * s.x * s.y]);
+        float2 q110 = unpack_half(shared_inputs2[idx + 1 + 1 * s.x + 0 * s.x * s.y]);
+        float2 q210 = unpack_half(shared_inputs2[idx + 2 + 1 * s.x + 0 * s.x * s.y]);
+        float2 qm20 = unpack_half(shared_inputs2[idx - 1 + 2 * s.x + 0 * s.x * s.y]);
+        float2 q020 = unpack_half(shared_inputs2[idx + 0 + 2 * s.x + 0 * s.x * s.y]);
+        float2 q120 = unpack_half(shared_inputs2[idx + 1 + 2 * s.x + 0 * s.x * s.y]);
+        float2 q220 = unpack_half(shared_inputs2[idx + 2 + 2 * s.x + 0 * s.x * s.y]);
         float2 qm0  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qmm0, q0m0, q1m0, q2m0));
         float2 q00  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm00, q000, q100, q200));
         float2 q10  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm10, q010, q110, q210));
         float2 q20  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm20, q020, q120, q220));
 
-        float2 qmm1 = (advect_unpack_b(shared_inputs2, idx - 1 - 1 * s.x + 1 * s.x * s.y));
-        float2 q0m1 = (advect_unpack_b(shared_inputs2, idx + 0 - 1 * s.x + 1 * s.x * s.y));
-        float2 q1m1 = (advect_unpack_b(shared_inputs2, idx + 1 - 1 * s.x + 1 * s.x * s.y));
-        float2 q2m1 = (advect_unpack_b(shared_inputs2, idx + 2 - 1 * s.x + 1 * s.x * s.y));
-        float2 qm01 = (advect_unpack_b(shared_inputs2, idx - 1 + 0 * s.x + 1 * s.x * s.y));
-        float2 q001 = (advect_unpack_b(shared_inputs2, idx + 0 + 0 * s.x + 1 * s.x * s.y));
-        float2 q101 = (advect_unpack_b(shared_inputs2, idx + 1 + 0 * s.x + 1 * s.x * s.y));
-        float2 q201 = (advect_unpack_b(shared_inputs2, idx + 2 + 0 * s.x + 1 * s.x * s.y));
-        float2 qm11 = (advect_unpack_b(shared_inputs2, idx - 1 + 1 * s.x + 1 * s.x * s.y));
-        float2 q011 = (advect_unpack_b(shared_inputs2, idx + 0 + 1 * s.x + 1 * s.x * s.y));
-        float2 q111 = (advect_unpack_b(shared_inputs2, idx + 1 + 1 * s.x + 1 * s.x * s.y));
-        float2 q211 = (advect_unpack_b(shared_inputs2, idx + 2 + 1 * s.x + 1 * s.x * s.y));
-        float2 qm21 = (advect_unpack_b(shared_inputs2, idx - 1 + 2 * s.x + 1 * s.x * s.y));
-        float2 q021 = (advect_unpack_b(shared_inputs2, idx + 0 + 2 * s.x + 1 * s.x * s.y));
-        float2 q121 = (advect_unpack_b(shared_inputs2, idx + 1 + 2 * s.x + 1 * s.x * s.y));
-        float2 q221 = (advect_unpack_b(shared_inputs2, idx + 2 + 2 * s.x + 1 * s.x * s.y));
+        float2 qmm1 = unpack_half(shared_inputs2[idx - 1 - 1 * s.x + 1 * s.x * s.y]);
+        float2 q0m1 = unpack_half(shared_inputs2[idx + 0 - 1 * s.x + 1 * s.x * s.y]);
+        float2 q1m1 = unpack_half(shared_inputs2[idx + 1 - 1 * s.x + 1 * s.x * s.y]);
+        float2 q2m1 = unpack_half(shared_inputs2[idx + 2 - 1 * s.x + 1 * s.x * s.y]);
+        float2 qm01 = unpack_half(shared_inputs2[idx - 1 + 0 * s.x + 1 * s.x * s.y]);
+        float2 q001 = unpack_half(shared_inputs2[idx + 0 + 0 * s.x + 1 * s.x * s.y]);
+        float2 q101 = unpack_half(shared_inputs2[idx + 1 + 0 * s.x + 1 * s.x * s.y]);
+        float2 q201 = unpack_half(shared_inputs2[idx + 2 + 0 * s.x + 1 * s.x * s.y]);
+        float2 qm11 = unpack_half(shared_inputs2[idx - 1 + 1 * s.x + 1 * s.x * s.y]);
+        float2 q011 = unpack_half(shared_inputs2[idx + 0 + 1 * s.x + 1 * s.x * s.y]);
+        float2 q111 = unpack_half(shared_inputs2[idx + 1 + 1 * s.x + 1 * s.x * s.y]);
+        float2 q211 = unpack_half(shared_inputs2[idx + 2 + 1 * s.x + 1 * s.x * s.y]);
+        float2 qm21 = unpack_half(shared_inputs2[idx - 1 + 2 * s.x + 1 * s.x * s.y]);
+        float2 q021 = unpack_half(shared_inputs2[idx + 0 + 2 * s.x + 1 * s.x * s.y]);
+        float2 q121 = unpack_half(shared_inputs2[idx + 1 + 2 * s.x + 1 * s.x * s.y]);
+        float2 q221 = unpack_half(shared_inputs2[idx + 2 + 2 * s.x + 1 * s.x * s.y]);
         float2 qm1  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qmm1, q0m1, q1m1, q2m1));
         float2 q01  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm01, q001, q101, q201));
         float2 q11  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm11, q011, q111, q211));
         float2 q21  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm21, q021, q121, q221));
 
-        float2 qmm2 = (advect_unpack_b(shared_inputs2, idx - 1 - 1 * s.x + 2 * s.x * s.y));
-        float2 q0m2 = (advect_unpack_b(shared_inputs2, idx + 0 - 1 * s.x + 2 * s.x * s.y));
-        float2 q1m2 = (advect_unpack_b(shared_inputs2, idx + 1 - 1 * s.x + 2 * s.x * s.y));
-        float2 q2m2 = (advect_unpack_b(shared_inputs2, idx + 2 - 1 * s.x + 2 * s.x * s.y));
-        float2 qm02 = (advect_unpack_b(shared_inputs2, idx - 1 + 0 * s.x + 2 * s.x * s.y));
-        float2 q002 = (advect_unpack_b(shared_inputs2, idx + 0 + 0 * s.x + 2 * s.x * s.y));
-        float2 q102 = (advect_unpack_b(shared_inputs2, idx + 1 + 0 * s.x + 2 * s.x * s.y));
-        float2 q202 = (advect_unpack_b(shared_inputs2, idx + 2 + 0 * s.x + 2 * s.x * s.y));
-        float2 qm12 = (advect_unpack_b(shared_inputs2, idx - 1 + 1 * s.x + 2 * s.x * s.y));
-        float2 q012 = (advect_unpack_b(shared_inputs2, idx + 0 + 1 * s.x + 2 * s.x * s.y));
-        float2 q112 = (advect_unpack_b(shared_inputs2, idx + 1 + 1 * s.x + 2 * s.x * s.y));
-        float2 q212 = (advect_unpack_b(shared_inputs2, idx + 2 + 1 * s.x + 2 * s.x * s.y));
-        float2 qm22 = (advect_unpack_b(shared_inputs2, idx - 1 + 2 * s.x + 2 * s.x * s.y));
-        float2 q022 = (advect_unpack_b(shared_inputs2, idx + 0 + 2 * s.x + 2 * s.x * s.y));
-        float2 q122 = (advect_unpack_b(shared_inputs2, idx + 1 + 2 * s.x + 2 * s.x * s.y));
-        float2 q222 = (advect_unpack_b(shared_inputs2, idx + 2 + 2 * s.x + 2 * s.x * s.y));
+        float2 qmm2 = unpack_half(shared_inputs2[idx - 1 - 1 * s.x + 2 * s.x * s.y]);
+        float2 q0m2 = unpack_half(shared_inputs2[idx + 0 - 1 * s.x + 2 * s.x * s.y]);
+        float2 q1m2 = unpack_half(shared_inputs2[idx + 1 - 1 * s.x + 2 * s.x * s.y]);
+        float2 q2m2 = unpack_half(shared_inputs2[idx + 2 - 1 * s.x + 2 * s.x * s.y]);
+        float2 qm02 = unpack_half(shared_inputs2[idx - 1 + 0 * s.x + 2 * s.x * s.y]);
+        float2 q002 = unpack_half(shared_inputs2[idx + 0 + 0 * s.x + 2 * s.x * s.y]);
+        float2 q102 = unpack_half(shared_inputs2[idx + 1 + 0 * s.x + 2 * s.x * s.y]);
+        float2 q202 = unpack_half(shared_inputs2[idx + 2 + 0 * s.x + 2 * s.x * s.y]);
+        float2 qm12 = unpack_half(shared_inputs2[idx - 1 + 1 * s.x + 2 * s.x * s.y]);
+        float2 q012 = unpack_half(shared_inputs2[idx + 0 + 1 * s.x + 2 * s.x * s.y]);
+        float2 q112 = unpack_half(shared_inputs2[idx + 1 + 1 * s.x + 2 * s.x * s.y]);
+        float2 q212 = unpack_half(shared_inputs2[idx + 2 + 1 * s.x + 2 * s.x * s.y]);
+        float2 qm22 = unpack_half(shared_inputs2[idx - 1 + 2 * s.x + 2 * s.x * s.y]);
+        float2 q022 = unpack_half(shared_inputs2[idx + 0 + 2 * s.x + 2 * s.x * s.y]);
+        float2 q122 = unpack_half(shared_inputs2[idx + 1 + 2 * s.x + 2 * s.x * s.y]);
+        float2 q222 = unpack_half(shared_inputs2[idx + 2 + 2 * s.x + 2 * s.x * s.y]);
         float2 qm2  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qmm2, q0m2, q1m2, q2m2));
         float2 q02  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm02, q002, q102, q202));
         float2 q12  = (cubic_blend(wm.x, w0.x, w1.x, w2.x, qm12, q012, q112, q212));
@@ -765,7 +755,7 @@ namespace pyro {
         // The combustion path uses cubic interpolation to preserve smoke and flame detail.
         // ============================================================================
         float4 advected_voxel;
-        if constexpr (!voxel_cubic) advected_voxel = advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.dt_scaled));
+        if constexpr (!voxel_cubic) advected_voxel = sample_linear(params.voxel_input, base_uvw - (1.0f * v * params.dt_scaled));
         else if (params.config.colored_smoke_mode) {
             advected_voxel = advect_resample_voxel_cubic_texture(params, base_uvw - (1.0f * v * params.dt_scaled));
         } else {
@@ -775,7 +765,7 @@ namespace pyro {
                 advected_voxel.w = selected.y;
             }
             {
-                auto selected    = yz(advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
+                auto selected    = yz(sample_linear(params.voxel_input, base_uvw - (1.0f * v * params.dt_scaled)));
                 advected_voxel.y = selected.x;
                 advected_voxel.z = selected.y;
             }
@@ -816,7 +806,7 @@ namespace pyro {
         //          v = (trace_v1 + 2 * trace_v2 + 2 * trace_v3 + trace_v4) / 6
         // Departure point = base_uvw - D(v).
         // ============================================================================
-        int3 index      = to_int3(xyz(make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z)));
+        int3 index      = to_int3(make_uint3(blockIdx.x * blockDim.x + threadIdx.x, blockIdx.y * blockDim.y + threadIdx.y, blockIdx.z * blockDim.z + threadIdx.z));
         float3 base_uvw = ((index + 0.5f) * params.inverse_upscale_scale * params.uvw_scale + params.advection_offset_scaled);
         float3 trace_v1 = (xyz(sample_linear(params.velocity_input, base_uvw)));
         if constexpr (upscaling && !velocity_cubic && !voxel_cubic && backtrace_order != 0) {
@@ -842,7 +832,7 @@ namespace pyro {
                 weight        = 1.f / 6.f;
             }
             auto position = make_float3(__fmaf_rn(-weight, __fmul_rn(sum.x, params.dt_scaled.x), base_uvw.x), __fmaf_rn(-weight, __fmul_rn(sum.y, params.dt_scaled.y), base_uvw.y), __fmaf_rn(-weight, __fmul_rn(sum.z, params.dt_scaled.z), base_uvw.z));
-            store(params.voxel_output, index, advect_resample_voxel_linear_texture(params, position));
+            store(params.voxel_output, index, sample_linear(params.voxel_input, position));
             return;
         }
         float3 v = trace_v1;
@@ -866,7 +856,7 @@ namespace pyro {
         // s = max_bounds - min_bounds + 4, c = s.x * s.y * s.z
         // ============================================================================
         if constexpr (velocity_cubic || voxel_cubic) {
-            float3 tracing_offset = (to_float3(xyz(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z))) - params.upscale_scale * v * params.dt + params.config.advection_offset);
+            float3 tracing_offset = (to_float3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z)) - params.upscale_scale * v * params.dt + params.config.advection_offset);
             int3 start            = to_int3(floor(tracing_offset));
             atomicMin(&min_bounds.x, start.x);
             atomicMin(&min_bounds.y, start.y);
@@ -886,7 +876,7 @@ namespace pyro {
                 int3 actual_min_bounds = (min_bounds - 1);
                 float rxy              = 1.0f / float(s.x * s.y);
                 float rx               = 1.0f / float(s.x);
-                float3 tracing_offset  = (to_float3(xyz(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z))) - params.upscale_scale * v * params.dt + params.config.advection_offset);
+                float3 tracing_offset  = (to_float3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z)) - params.upscale_scale * v * params.dt + params.config.advection_offset);
                 int3 start             = to_int3(floor(tracing_offset));
                 float3 t               = (fract(tracing_offset));
                 int3 id                = (start - (min_bounds - 1));
@@ -959,14 +949,14 @@ namespace pyro {
                             advected_voxel.w = selected.y;
                         }
                         {
-                            auto selected    = yz(advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
+                            auto selected    = yz(sample_linear(params.voxel_input, base_uvw - (1.0f * v * params.dt_scaled)));
                             advected_voxel.y = selected.x;
                             advected_voxel.z = selected.y;
                         }
                     }
                     store(params.voxel_output, index, advected_voxel);
                 } else {
-                    store(params.voxel_output, index, advect_resample_voxel_linear_texture(params, base_uvw - (1.0f * v * params.dt_scaled)));
+                    store(params.voxel_output, index, sample_linear(params.voxel_input, base_uvw - (1.0f * v * params.dt_scaled)));
                 }
             } else {
                 // ============================================================================

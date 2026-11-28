@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 #include "simulation.cuh"
@@ -21,7 +21,7 @@ namespace runtime {
         bind_sample();
     }
 
-    Simulation::~Simulation() { solver.synchronize(); }
+    Simulation::~Simulation() { solver.stream.sync(); }
 
     void Simulation::apply_sample(scene::Scene description) {
         volume.dirty |= description.output != scene.output || std::ranges::any_of(description.output.mask, [&](std::size_t i) {
@@ -144,9 +144,9 @@ namespace runtime {
 
     pyro::Solver Simulation::make_solver() const {
         const auto& domain = scene.domain;
-        pyro::Config config(static_cast<float>(domain.voxel_size));
-        config.timestep                             = domain.timestep;
-        config.upscale                              = domain.upscale;
+        pyro::Config config{.timestep = domain.timestep,
+                            .upscale = domain.upscale,
+                            .voxel_size = static_cast<float>(domain.voxel_size)};
         constexpr unsigned int lower_face_bits[]{4u, 16u, 1u};
         for (int axis = 0; axis < 3; ++axis)
             for (int side = 0; side < 2; ++side)
@@ -201,7 +201,7 @@ namespace runtime {
         } else if (const auto* mesh = std::get_if<scene::Mesh>(&shape.geometry)) {
             auto& cached = meshes[index];
             if (!cached || cached->mesh != *mesh) {
-                if (cached) solver.synchronize();
+                if (cached) solver.stream.sync();
                 cached.emplace(*mesh, solver);
             }
             op.type = 18;

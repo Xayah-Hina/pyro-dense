@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 module geometry;
@@ -98,12 +98,6 @@ StructuredBuffer<ForceMask> forces;
 // ============================================================================
 public
 float mod(float x, float y) { return x - y * floor(x / y); }
-public
-float2 mod(float2 x, float2 y) { return x - y * floor(x / y); }
-public
-float3 mod(float3 x, float3 y) { return x - y * floor(x / y); }
-public
-float4 mod(float4 x, float4 y) { return x - y * floor(x / y); }
 public
 float4 qconj(float4 q) { return float4(-q.xyz, q.w); }
 public

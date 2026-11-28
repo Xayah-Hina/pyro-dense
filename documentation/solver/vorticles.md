@@ -351,13 +351,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | --- | --- | --- |
 | [vorticles.cu:55](../../solver/vorticles.cu#L55) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>CALL</strong></span> ×8 |
 
-### `vorticle_length()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [vorticles.cu:98](../../solver/vorticles.cu#L98) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>CALL</strong></span> ×9 |
-| [vorticles.cu:294](../../solver/vorticles.cu#L294) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
-
 ### `vorticle_normalize()`
 
 | Source | Usage | Calls |

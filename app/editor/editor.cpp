@@ -1,6 +1,6 @@
 /*
- * Last Review: TODO: REVIEW
- * Last Update: 2026-11-28
+ * Last Review: 2026-11-29
+ * Last Update: 2026-11-29
  */
 
 #include <Windows.h>
@@ -19,22 +19,22 @@ import editor.presentation;
 
 namespace editor {
     struct Editor {
-        static Editor open(const std::filesystem::path& path);
+        explicit Editor(const scene::Document& document);
         void run();
 
     private:
-        scene::Document document;
         Window window;
         runtime::Playback playback;
         render::Device gpu;
         std::optional<render::VolumeView> view;
         Presentation presentation;
-
-        explicit Editor(scene::Document source);
     };
 
-    Editor Editor::open(const std::filesystem::path& path) {
-        return Editor(scene::Document::open(path));
+    Editor::Editor(const scene::Document& document)
+        : playback(document),
+          gpu(true, playback.simulation ? std::optional(playback.simulation->solver.device.get()) : std::nullopt),
+          presentation(gpu, window) {
+        if (playback.simulation) view.emplace(gpu, *playback.simulation, playback.reader.read_render_settings(), presentation.extent.width, presentation.extent.height);
     }
 
     void Editor::run() {
@@ -43,7 +43,7 @@ namespace editor {
         const std::chrono::duration<double> timestep(simulation ? simulation->scene.domain.timestep : 0.0);
 
         // ============================================================================
-        // Present Viewport Changes and Advance Active Simulations TODO: REVIEW
+        // Present Viewport Changes and Advance Active Simulations
         // ============================================================================
         std::chrono::duration<double> elapsed{};
         auto previous = std::chrono::steady_clock::now();
@@ -91,13 +91,6 @@ namespace editor {
             window.redraw_requested = false;
         }
     }
-
-    Editor::Editor(scene::Document source)
-        : document(std::move(source)), playback(document),
-          gpu(true, playback.simulation ? std::optional(playback.simulation->solver.device.get()) : std::nullopt),
-          presentation(gpu, window) {
-        if (playback.simulation) view.emplace(gpu, *playback.simulation, playback.reader.read_render_settings(), presentation.extent.width, presentation.extent.height);
-    }
 }
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
@@ -107,7 +100,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         if (!args || count > 2) throw std::runtime_error("Usage: pyro_editor [SCENE.usda]");
         std::filesystem::path input = PYRO_DEFAULT_SCENE;
         if (count == 2) input = args.get()[1];
-        auto editor = editor::Editor::open(input);
+        editor::Editor editor{scene::Document(input)};
         editor.run();
         return 0;
     } catch (const std::exception& error) {

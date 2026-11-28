@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-05
+ * Last Update: 2026-11-29
  */
 
 #ifndef PYRO_MATH_CUH
@@ -166,7 +166,6 @@ namespace pyro {
     __host__ __device__ inline uint3 operator>>(uint3 a, uint3 b) { return make_uint3(a.x >> b.x, a.y >> b.y, a.z >> b.z); }
     __host__ __device__ inline uint3 operator>>(uint3 a, unsigned int b) { return a >> to_uint3(b); }
     __host__ __device__ inline uint3 operator-(uint3 a) { return make_uint3(-a.x, -a.y, -a.z); }
-    __host__ __device__ inline uint3 xyz(uint3 a) { return make_uint3(a.x, a.y, a.z); }
     __host__ __device__ inline uint4 operator+(uint4 a, uint4 b) { return make_uint4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
     __host__ __device__ inline uint4 operator+(uint4 a, unsigned int b) { return a + to_uint4(b); }
     __host__ __device__ inline uint4 operator-(uint4 a, uint4 b) { return make_uint4(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
@@ -250,9 +249,6 @@ namespace pyro {
     __device__ inline float2 unpack_half(unsigned int x) { return make_float2(__half2float(__ushort_as_half(x)), __half2float(__ushort_as_half(x >> 16))); }
     __device__ inline float4 unpack_unorm(unsigned int x) { return make_float4(float(x & 255), float((x >> 8) & 255), float((x >> 16) & 255), float(x >> 24)) / 255.f; }
     __device__ inline unsigned int extract_bits(unsigned int x, int offset, int count) { return (x >> offset) & ((1u << count) - 1); }
-    __host__ __device__ inline float floor(float x) { return floorf(x); }
-    __host__ __device__ inline float exp(float x) { return expf(x); }
-    __host__ __device__ inline float sqrt(float x) { return sqrtf(x); }
     __host__ __device__ inline int abs(int x) { return x < 0 ? -x : x; }
     __host__ __device__ inline int4 to_int4(int x) { return make_int4(x, x, x, x); }
     __host__ __device__ inline uint4 to_uint4(int3 a, unsigned int w) { return make_uint4(unsigned(a.x), unsigned(a.y), unsigned(a.z), w); }
@@ -452,33 +448,21 @@ namespace pyro {
         component(target, C) = component(value, 2);
         component(target, D) = component(value, 3);
     }
-    __host__ __device__ inline float sin(float x) { return sinf(x); }
-    __host__ __device__ inline float log2(float x) { return log2f(x); }
     __host__ __device__ inline float mod(float a, float b) { return a - b * floorf(a / b); }
-    __host__ __device__ inline float pow(float a, float b) { return powf(a, b); }
     struct Matrix3 {
         float3 columns[3];
-        Matrix3() = default;
-        __host__ __device__ constexpr Matrix3(float a0, float a1, float a2, float a3, float a4, float a5, float a6, float a7, float a8)
-            : columns{float3{a0, a1, a2}, float3{a3, a4, a5}, float3{a6, a7, a8}} {}
         __host__ __device__ float3& operator[](int i) { return columns[i]; }
         __host__ __device__ const float3& operator[](int i) const { return columns[i]; }
     };
     __host__ __device__ inline float3 operator*(Matrix3 a, float3 b) { return make_float3(dot(make_float3(a[1].x, a[0].x, a[2].x), make_float3(b.y, b.x, b.z)), dot(make_float3(a[1].y, a[0].y, a[2].y), make_float3(b.y, b.x, b.z)), dot(make_float3(a[1].z, a[0].z, a[2].z), make_float3(b.y, b.x, b.z))); }
     struct Matrix4x3 {
         float3 columns[4];
-        Matrix4x3() = default;
-        __host__ __device__ Matrix4x3(float3 c0, float3 c1, float3 c2, float3 c3)
-            : columns{c0, c1, c2, c3} {}
         __host__ __device__ float3& operator[](int i) { return columns[i]; }
         __host__ __device__ const float3& operator[](int i) const { return columns[i]; }
     };
     __host__ __device__ inline float3 operator*(Matrix4x3 a, float4 b) { return make_float3(dot(make_float4(a[1].x, a[0].x, a[2].x, a[3].x), make_float4(b.y, b.x, b.z, b.w)), dot(make_float4(a[1].y, a[0].y, a[2].y, a[3].y), make_float4(b.y, b.x, b.z, b.w)), dot(make_float4(a[1].z, a[0].z, a[2].z, a[3].z), make_float4(b.y, b.x, b.z, b.w))); }
     struct Matrix3x4 {
         float4 columns[3];
-        Matrix3x4() = default;
-        __host__ __device__ Matrix3x4(float4 c0, float4 c1, float4 c2)
-            : columns{c0, c1, c2} {}
         __host__ __device__ float4& operator[](int i) { return columns[i]; }
         __host__ __device__ const float4& operator[](int i) const { return columns[i]; }
     };

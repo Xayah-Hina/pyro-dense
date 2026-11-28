@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 #include "grid_device.cuh"
@@ -56,7 +56,6 @@ namespace pyro {
         int stride;
     };
 
-    static __device__ __forceinline__ float particle_mod(float a, float b) { return a - b * floorf(a / b); }
     static __device__ __forceinline__ float3 particle_normalize(float3 a) { return a * rsqrtf(__fmaf_rn(a.z, a.z, __fmaf_rn(a.y, a.y, __fmul_rn(a.x, a.x)))); }
 
     // ============================================================================
@@ -382,7 +381,7 @@ namespace pyro {
         // Use the particle's fractional position in the emission batch to interpolate both pose intervals.
         // The two poses give the same sample's current and previous positions for inherited motion.
         // ============================================================================
-        float relative_pos                 = abs(particle_mod(float(i_index) / float(params.config.emission_count), 1.0f));
+        float relative_pos                 = abs(mod(float(i_index) / float(params.config.emission_count), 1.0f));
         float3 spawn_previous_position_adj = mix(params.config.spawn_penultimate_position, params.config.spawn_previous_position, relative_pos);
         float4 spawn_previous_rotation_adj = mix(params.config.spawn_penultimate_rotation, params.config.spawn_previous_rotation, relative_pos);
         float3 spawn_position_adj          = mix(params.config.spawn_previous_position, params.config.spawn_position, relative_pos);
@@ -832,7 +831,7 @@ namespace pyro {
                 break;
             case (6):
                 {
-                    float local_time = particle_mod(params.config.time_in_seconds * params.config.particles_inv_cycle_duration, 2.0f);
+                    float local_time = mod(params.config.time_in_seconds * params.config.particles_inv_cycle_duration, 2.0f);
                     local_time       = abs(local_time - 1.0f);
                     ramp_index       = local_time;
                 }
@@ -871,7 +870,7 @@ namespace pyro {
                 break;
             case (6):
                 {
-                    float local_time = particle_mod(params.config.time_in_seconds * params.config.particles_inv_cycle_duration, 2.0f);
+                    float local_time = mod(params.config.time_in_seconds * params.config.particles_inv_cycle_duration, 2.0f);
                     local_time       = abs(local_time - 1.0f);
                     ramp_index       = local_time;
                 }
@@ -893,7 +892,7 @@ namespace pyro {
         // ============================================================================
         // Store Particle Spawn State
         // Store the emitter slot in emitter_index. Pack control flags in bits 13..15 and contact coefficients in the upper two bytes.
-        // Negative lifetime marks a rejected spawn. Give each trail slot its own ID. TODO: REVIEW
+        // Negative lifetime marks a rejected spawn. Give each trail slot its own ID.
         // ============================================================================
         pt.emitter_index             = params.config.emitter_index;
         unsigned int packed_data_tmp = ((random_init2.x >= params.config.particles_fading_probability) ? (1 << 13) : 0) | ((params.config.inject_components) ? (1 << 14) : 0) | ((params.config.emit_frozen) ? (1 << 15) : 0);
@@ -957,7 +956,7 @@ namespace pyro {
 
     // ============================================================================
     // Sweep All Colliders on One Timeline
-    // A step budget may only stop at a verified position. Never integrate unchecked travel. TODO: REVIEW
+    // A step budget may only stop at a verified position. Never integrate unchecked travel.
     // ============================================================================
     __device__ void ParticleDynamicsParameters::move_particle(SimulationParticle& pt, float3& particle_velocity, float3 force_displacement, float dt,
                                                                const ParticleEmitter& emitter, int seed, bool& frozen) const {
@@ -1110,7 +1109,7 @@ namespace pyro {
                 params.move_particle(pt, velocity_temp, force_displacement, adj_delta_time, emitter_data, index_rand, frozen);
 
                 // ============================================================================
-                // Update Age and Size TODO: REVIEW
+                // Update Age and Size
                 // ============================================================================
                 pt.current_lifetime += adj_delta_time;
                 if (pt.current_lifetime >= pt.lifetime) pt.lifetime = -1;
@@ -1323,7 +1322,7 @@ namespace pyro {
     }
 
     // ============================================================================
-    // Preserve Live Groups When Repacking the Particle Pool TODO: REVIEW
+    // Preserve Live Groups When Repacking the Particle Pool
     // ============================================================================
     struct LiveParticleGroup {
         const SimulationParticle* particles;
@@ -1343,7 +1342,7 @@ namespace pyro {
 
     // ============================================================================
     // Pack and Scatter Injection Along Particle Paths
-    // Store only the impulse, combustion or color lanes used by the particle pool. TODO: REVIEW
+    // Store only the impulse, combustion or color lanes used by the particle pool.
     // ============================================================================
     static __device__ __forceinline__ unsigned int pack_particle_injection(float4 value) {
         // ============================================================================
@@ -1365,7 +1364,7 @@ namespace pyro {
         // ============================================================================
         // Choose Samples Along the Particle Segment
         // Estimate path length in base voxels, cap at 10, and step from current toward previous position.
-        // Split the payload among samples and include both boundary faces in the domain. TODO: REVIEW
+        // Split the payload among samples and include both boundary faces in the domain.
         // ============================================================================
         const ParticleEmitter& emitter      = params.emitters[particle.emitter_index];
         const float cells_per_metre = params.size.x / (params.maximum.x - params.minimum.x);
@@ -1381,7 +1380,7 @@ namespace pyro {
 
             // ============================================================================
             // Scale Injection by Size and Lifetime
-            // Scale velocity and color by display size. Combustion densities add and temperature takes the maximum. TODO: REVIEW
+            // Scale velocity and color by display size. Combustion densities add and temperature takes the maximum.
             // ============================================================================
             auto* cell_words = params.accumulation + std::size_t(coordinate) * params.stride;
             const float life = clamp(particle.current_lifetime / particle.lifetime, 0.f, 1.f);
@@ -1448,7 +1447,7 @@ namespace pyro {
         // ============================================================================
         // Decode the Scalar or Color Payload
         // Add accumulated combustion densities and retain the highest temperature.
-        // In color mode, add smoke and blend RGB using the packed smoke weight. TODO: REVIEW
+        // In color mode, add smoke and blend RGB using the packed smoke weight.
         // ============================================================================
         for (int z = 0; z < upscale; ++z)
             for (int y = 0; y < upscale; ++y)
@@ -1483,7 +1482,7 @@ namespace pyro {
 
     // ============================================================================
     // Particle Pool Lifecycle
-    // Only complete groups below the spawn cursor have been initialized. TODO: REVIEW
+    // Only complete groups below the spawn cursor have been initialized.
     // ============================================================================
     Particles::Particles(::cuda::device_memory_pool& memory_pool, ::cuda::stream_ref execution_stream)
         : storage(execution_stream, memory_pool.as_ref()),
@@ -1536,7 +1535,23 @@ namespace pyro {
             const std::size_t words = std::size_t(grid.size.x) * grid.size.y * grid.size.z * params.stride;
             if (accumulation.size() != words) accumulation = ::cuda::make_buffer<unsigned int>(stream, pool.as_ref(), words, ::cuda::no_init);
             params.accumulation = accumulation.data();
-            inject_particles(params, grid, fast_upscaler, stream);
+
+            // ============================================================================
+            // Dispatch Scatter Before Grid Injection
+            // Clear cell accumulators, scatter paths, then consume them on the same stream.
+            // ============================================================================
+            cudaMemsetAsync(params.accumulation, 0, words * sizeof(unsigned int), stream.get());
+            auto scatter = ::cuda::make_config(::cuda::grid_dims(dim3((params.count + 255u) / 256u)), ::cuda::block_dims<256>());
+            auto apply   = ::cuda::make_config(::cuda::grid_dims(dim3((params.size.x + 7) / 8, (params.size.y + 7) / 8, (params.size.z + 3) / 4)), ::cuda::block_dims<8, 8, 4>());
+            Fields fields{grid.next.velocity, grid.state.scalars};
+            int upscale = fast_upscaler ? 1 : grid.upscale;
+            if (params.colored_smoke) {
+                ::cuda::launch(stream, scatter, scatter_particle_injection_kernel<true>, params);
+                ::cuda::launch(stream, apply, apply_particle_injection_kernel<true>, fields, grid.upscaled_scalars[0], params, upscale > 1 ? upscale : 0);
+            } else {
+                ::cuda::launch(stream, scatter, scatter_particle_injection_kernel<false>, params);
+                ::cuda::launch(stream, apply, apply_particle_injection_kernel<false>, fields, grid.upscaled_scalars[0], params, upscale > 1 ? upscale : 0);
+            }
         }
     }
     void Particles::advance(Grid& grid, const Scene& scene, float fps, float voxel_size, float time) {
@@ -1545,7 +1560,7 @@ namespace pyro {
         // ============================================================================
         // Count Births and Reserve Pool Capacity
         // Carry fractional births between steps and add burst particles on the rising edge.
-        // Repack live groups on growth or layout changes and reclaim idle pool capacity. TODO: REVIEW
+        // Repack live groups on growth or layout changes and reclaim idle pool capacity.
         // ============================================================================
         unsigned int group = dynamics.part_trail_group;
 
@@ -1648,7 +1663,8 @@ namespace pyro {
                     if (spawn.part_inject_fuel > 0.f) injection_channels |= 8u;
                     if (spawn.part_inject_flames > 0.f) injection_channels |= 16u;
                 }
-                spawn_particles(params, stream);
+                const unsigned int block_count = (params.config.emission_count / params.config.part_trail_group + 255) / 256;
+                ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(block_count)), ::cuda::block_dims<256>()), spawn_particles_kernel, params);
                 first += births[i];
                 total_born += births[i];
             }
@@ -1677,33 +1693,7 @@ namespace pyro {
         params.queries.forces = scene.particle_force_storage.data();
         params.velocity       = grid.next.velocity;
         params.curves         = scene.curves.field;
-        update_particles(params, stream);
-    }
-
-    void Particles::spawn_particles(const ParticleSpawnParameters& params, ::cuda::stream_ref stream) {
-        unsigned int groups = (params.config.emission_count / params.config.part_trail_group + 255) / 256;
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(groups)), ::cuda::block_dims<256>()), spawn_particles_kernel, params);
-    }
-    void Particles::update_particles(const ParticleDynamicsParameters& params, ::cuda::stream_ref stream) {
-        unsigned int groups = (params.count / params.config.part_trail_group + 255u) / 256u;
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(groups)), ::cuda::block_dims<256>()), update_particles_kernel, params);
-    }
-    void Particles::inject_particles(const ParticleInjectionParameters& params, Grid& grid, bool fast_upscaler, ::cuda::stream_ref stream) {
-        // ============================================================================
-        // Dispatch Scatter Before Grid Injection
-        // Clear cell accumulators, scatter paths, then consume them on the same stream. TODO: REVIEW
-        // ============================================================================
-        cudaMemsetAsync(params.accumulation, 0, std::size_t(params.size.x) * params.size.y * params.size.z * params.stride * sizeof(unsigned int), stream.get());
-        auto scatter = ::cuda::make_config(::cuda::grid_dims(dim3((params.count + 255u) / 256u)), ::cuda::block_dims<256>());
-        auto apply   = ::cuda::make_config(::cuda::grid_dims(dim3((params.size.x + 7) / 8, (params.size.y + 7) / 8, (params.size.z + 3) / 4)), ::cuda::block_dims<8, 8, 4>());
-        Fields fields{grid.next.velocity, grid.state.scalars};
-        int upscale = fast_upscaler ? 1 : grid.upscale;
-        if (params.colored_smoke) {
-            ::cuda::launch(stream, scatter, scatter_particle_injection_kernel<true>, params);
-            ::cuda::launch(stream, apply, apply_particle_injection_kernel<true>, fields, grid.upscaled_scalars[0], params, upscale > 1 ? upscale : 0);
-        } else {
-            ::cuda::launch(stream, scatter, scatter_particle_injection_kernel<false>, params);
-            ::cuda::launch(stream, apply, apply_particle_injection_kernel<false>, fields, grid.upscaled_scalars[0], params, upscale > 1 ? upscale : 0);
-        }
+        const unsigned int block_count = (params.count / params.config.part_trail_group + 255u) / 256u;
+        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(block_count)), ::cuda::block_dims<256>()), update_particles_kernel, params);
     }
 }

@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 #include "forces.cuh"
@@ -149,7 +149,7 @@ namespace pyro {
                     float4 v              = load(params.velocity_input, index);
                     float coarse_velocity = length(to_float3(sample_linear(params.velocity_coarse_input, uvw)));
                     float4 vox_data       = load(params.voxel_input, index);
-                    if (coarse_velocity > 0.0f) coarse_velocity = log2(coarse_velocity + 1.0f);
+                    if (coarse_velocity > 0.0f) coarse_velocity = log2f(coarse_velocity + 1.0f);
 
                     // ============================================================================
                     // Gate Confinement by Local Fields
@@ -366,7 +366,7 @@ namespace pyro {
         // Multiply by flames * dt * 60 to scale the flame loss and smoke gain.
         // ============================================================================
         float arg1                                = temp / params.config.extinction_smoke_temperature;
-        float temperature_dependence_extinction_p = exp(-(arg1 * arg1));
+        float temperature_dependence_extinction_p = expf(-(arg1 * arg1));
         float temperature_dependence_extinction_s = step(temp, params.config.extinction_smoke_temperature);
         float temperature_dependence_extinction   = mix(temperature_dependence_extinction_s, temperature_dependence_extinction_p, params.config.combustion_prog_extinction);
         temperature_dependence_extinction *= flames;
@@ -381,7 +381,7 @@ namespace pyro {
         // combustion_change = response * max(0, min(fuel, oxygen)) * dt * 60 when fuel is present.
         // The same change drives fuel loss, heat, flame gain, and the pressure RHS contribution.
         // ============================================================================
-        float temperature_dependence_combustion_p = exp(-params.config.combustion_ignition_temperature / max(temp, 0.01f));
+        float temperature_dependence_combustion_p = expf(-params.config.combustion_ignition_temperature / max(temp, 0.01f));
         float temperature_dependence_combustion_s = step(params.config.combustion_ignition_temperature, temp);
         float temperature_dependence_combustion   = mix(temperature_dependence_combustion_s, temperature_dependence_combustion_p, params.config.combustion_prog_combustion);
         temperature_dependence_combustion *= step(0.0001f, fuel);
@@ -444,7 +444,7 @@ namespace pyro {
             float3 input_mask = to_float3(0.0f);
             {
                 float velocity = length(advected_velocity);
-                if (velocity > 0.0f) velocity = log2(velocity + 1.0f);
+                if (velocity > 0.0f) velocity = log2f(velocity + 1.0f);
                 input_mask.z = velocity;
             }
             if constexpr (colored_smoke) input_mask.x = advected_voxel.x;
@@ -608,7 +608,7 @@ namespace pyro {
                 else if (mask_shape == 2) distance = signed_distance_cylinder(normalized_position, swizzle<0, 0>(normalized_size));
                 float mask       = smoothstep(0.0f, 0.5f * mask_distance, -distance);
                 float scale      = (mask_intensity * dt_2) * 60.f;
-                float factor     = __fmaf_rn(pow(mask, 0.1f), scale, -scale);
+                float factor     = __fmaf_rn(powf(mask, 0.1f), scale, -scale);
                 advected_voxel.x = __fmaf_rn(factor, advected_voxel.x, advected_voxel.x);
                 advected_voxel.y = __fmaf_rn(factor, advected_voxel.y, advected_voxel.y);
                 advected_voxel.z = __fmaf_rn(factor, advected_voxel.z, advected_voxel.z);

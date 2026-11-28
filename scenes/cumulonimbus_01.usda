@@ -1446,6 +1446,7 @@ def Xform "World"
     {
         color3f inputs:color = (0.4509638698, 0.629920736, 0.7867650973)
         float inputs:intensity = 1
+        custom float pyro:sky:colorWeight = 0.2
     }
 
     def Camera "Camera"
@@ -1477,7 +1478,11 @@ def Scope "Render"
         uniform token aspectRatioConformPolicy = "adjustApertureWidth"
         rel camera = </World/Camera>
         custom float pyro:exposure = -2.321928
-        custom color3f pyro:backgroundColor = (0.19, 0.39, 1)
+        custom rel pyro:sky:sun = </World/KeyLight>
+        custom color3f pyro:sky:color = (0.19, 0.39, 1)
+        custom float pyro:sky:intensity = 1
+        custom float pyro:sky:rayleigh = 0.1
+        custom float pyro:sky:mie = 0.001
         custom float pyro:bloom = 1.5
         custom float pyro:volumeStep = 1.5
         uniform int2 resolution = (1280, 720)

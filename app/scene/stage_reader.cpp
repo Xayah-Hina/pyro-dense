@@ -323,6 +323,29 @@ namespace scene {
         view.offset        = {offset[0], offset[1]};
 
         // ============================================================================
+        // Sky and Ground
+        // ============================================================================
+        const auto render = settings.GetPrim();
+        result.background_color = components(setting(render, "pyro:backgroundColor", pxr::GfVec3f(.06f)));
+        const auto sun = targets(render, "pyro:sky:sun");
+        if (!sun.empty()) {
+            if (sun.size() != 1 || !sun.front().IsA<pxr::UsdLuxDistantLight>()) throw std::runtime_error("pyro:sky:sun requires one DistantLight target");
+            auto& sky = result.atmosphere.emplace();
+            sky.color = components(setting(render, "pyro:sky:color", pxr::GfVec3f(.19f, .39f, 1.f)));
+            sky.intensity = setting(render, "pyro:sky:intensity", .75f);
+            sky.rayleigh = setting(render, "pyro:sky:rayleigh", .1f);
+            sky.mie = setting(render, "pyro:sky:mie", .025f);
+        }
+        const auto ground_style = setting(render, "pyro:ground:style", pxr::TfToken("none"));
+        if (ground_style == "grid") {
+            auto& grid = result.ground_grid.emplace();
+            grid.spacing = meters * setting(render, "pyro:ground:spacing", 2.f);
+            grid.offset = meters * setting(render, "pyro:ground:offset", 0.f);
+            grid.lit_radius = meters * setting(render, "pyro:ground:litRadius", 50000.f);
+            grid.shadow = setting(render, "pyro:ground:shadow", 1.f);
+        } else if (ground_style != "none") throw std::runtime_error("Unknown ground style: " + ground_style.GetString());
+
+        // ============================================================================
         // Scene Lights and Render Settings TODO: REVIEW
         // ============================================================================
         for (const auto& prim : lights) {
@@ -360,10 +383,10 @@ namespace scene {
             auto color = value<pxr::GfVec3f>(api.GetColorAttr());
             if (value<bool>(api.GetEnableColorTemperatureAttr())) color = pxr::GfCompMult(color, pxr::UsdLuxBlackbodyTemperatureAsRgb(value<float>(api.GetColorTemperatureAttr())));
             light.color = components(color);
+            light.sky_color_weight = setting(prim, "pyro:sky:colorWeight", 0.f);
+            if (!sun.empty() && prim == sun.front()) result.atmosphere->sun = result.lights.size();
             result.lights.push_back(light);
         }
-        const auto render = settings.GetPrim();
-        result.background_color = components(setting(render, "pyro:backgroundColor", pxr::GfVec3f(.06f)));
         result.exposure = setting(render, "pyro:exposure", 0.f);
         result.bloom = setting(render, "pyro:bloom", 0.f);
         result.step_length = setting(render, "pyro:volumeStep", .5f);

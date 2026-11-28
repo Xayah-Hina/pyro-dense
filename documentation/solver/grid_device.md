@@ -23,9 +23,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:31](../../solver/pressure.cu#L31) | [`hourglass_filter()`](../../solver/pressure.cu#L19) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:130](../../solver/pressure.cu#L130) | [`divergence_fetch_and_encode()`](../../solver/pressure.cu#L129) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:134](../../solver/pressure.cu#L134) | [`divergence_fetch_and_encode2()`](../../solver/pressure.cu#L133) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:259](../../solver/pressure.cu#L259) | [`gradient_fetch_and_encode()`](../../solver/pressure.cu#L258) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:322](../../solver/pressure.cu#L322) | [`gradient()`](../../solver/pressure.cu#L263) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:377](../../solver/pressure.cu#L377) | [`restrict_fetch_and_encode()`](../../solver/pressure.cu#L376) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:502](../../solver/pressure.cu#L502) | [`prolongate_fetch_and_encode()`](../../solver/pressure.cu#L488) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:568](../../solver/pressure.cu#L568) | [`prolongate()`](../../solver/pressure.cu#L506) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:592](../../solver/pressure.cu#L592) | [`corner_sor_fetch_and_encode()`](../../solver/pressure.cu#L579) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
@@ -45,6 +42,8 @@ Counts are static call sites grouped by caller. Source links open the first site
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/vorticles.cu:241](../../solver/vorticles.cu#L241) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>CALL</strong></span> ×6 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/vorticles.cu:333](../../solver/vorticles.cu#L333) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [grid_device.cuh:18](../../solver/grid_device.cuh#L18) | [`load_clamped()`](../../solver/grid_device.cuh#L17) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:267](../../solver/pressure.cu#L267) | [`gradient()`](../../solver/pressure.cu#L258) | <span style="color: #2383e2"><strong>CALL</strong></span> ×16 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:380](../../solver/pressure.cu#L380) | [`restrict()`](../../solver/pressure.cu#L371) | <span style="color: #2383e2"><strong>CALL</strong></span> ×15 |
 
 ### `load_clamped()`
 
@@ -71,9 +70,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:346](../../solver/advection.cu#L346) | [`advect_resample_voxel_linear_texture()`](../../solver/advection.cu#L346) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:755](../../solver/advection.cu#L755) | [`advect_texture()`](../../solver/advection.cu#L746) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:821](../../solver/advection.cu#L821) | [`advect_kernel()`](../../solver/advection.cu#L790) | <span style="color: #2383e2"><strong>CALL</strong></span> ×10 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:150](../../solver/forces.cu#L150) | [`vorticity_confinement()`](../../solver/forces.cu#L96) | <span style="color: #2383e2"><strong>CALL</strong></span> ×8 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:149](../../app/simulation/volume_process.cu#L149) | [`OutputParameters::sample_input_tricubic()`](../../app/simulation/volume_process.cu#L113) | <span style="color: #2383e2"><strong>CALL</strong></span> ×8 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:208](../../app/simulation/volume_process.cu#L208) | [`mask()`](../../app/simulation/volume_process.cu#L171) | <span style="color: #2383e2"><strong>CALL</strong></span> ×36 |
@@ -81,6 +77,8 @@ Counts are static call sites grouped by caller. Source links open the first site
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1031](../../solver/particles.cu#L1031) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene.cu:82](../../solver/scene.cu#L82) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [grid_device.cuh:35](../../solver/grid_device.cuh#L35) | [`sample_offset()`](../../solver/grid_device.cuh#L34) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:745](../../solver/advection.cu#L745) | [`advect_texture()`](../../solver/advection.cu#L736) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:811](../../solver/advection.cu#L811) | [`advect_kernel()`](../../solver/advection.cu#L780) | <span style="color: #2383e2"><strong>CALL</strong></span> ×13 |
 
 ### `sample_curve()`
 

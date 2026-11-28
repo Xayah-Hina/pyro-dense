@@ -144,7 +144,7 @@ struct PressureLevel {
 | [pressure.cu:1588](../../solver/pressure.cu#L1588) | [`Pressure::Pressure()`](../../solver/pressure.cu#L1583) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1599](../../solver/pressure.cu#L1599) | [`Pressure::reset()`](../../solver/pressure.cu#L1596) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1674](../../solver/pressure.cu#L1674) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×33 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:51](../../app/headless/commands.cpp#L51) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:63](../../app/headless/headless.cpp#L63) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `temporary`
 
@@ -175,7 +175,7 @@ An eight-bit fluid-corner mask. A value of 255 marks a fully fluid cell.
 | [pressure.cu:1588](../../solver/pressure.cu#L1588) | [`Pressure::Pressure()`](../../solver/pressure.cu#L1583) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1600](../../solver/pressure.cu#L1600) | [`Pressure::reset()`](../../solver/pressure.cu#L1596) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1674](../../solver/pressure.cu#L1674) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×14 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:52](../../app/headless/commands.cpp#L52) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:64](../../app/headless/headless.cpp#L64) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `Pressure`
 
@@ -218,7 +218,7 @@ private:
 | [pressure.cu:1584](../../solver/pressure.cu#L1584) | [`Pressure::Pressure()`](../../solver/pressure.cu#L1583) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [pressure.cu:1598](../../solver/pressure.cu#L1598) | [`Pressure::reset()`](../../solver/pressure.cu#L1596) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1629](../../solver/pressure.cu#L1629) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×54 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:51](../../app/headless/commands.cpp#L51) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:63](../../app/headless/headless.cpp#L63) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `stream`
 
@@ -397,8 +397,8 @@ struct GradientParameters {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [pressure.cu:259](../../solver/pressure.cu#L259) | [`gradient_fetch_and_encode()`](../../solver/pressure.cu#L258) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1760](../../solver/pressure.cu#L1760) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| [pressure.cu:267](../../solver/pressure.cu#L267) | [`gradient()`](../../solver/pressure.cu#L258) | <span style="color: #2383e2"><strong>READ</strong></span> ×15 |
 
 ### `collision_mask_input`
 
@@ -444,8 +444,8 @@ struct RestrictParameters {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [pressure.cu:377](../../solver/pressure.cu#L377) | [`restrict_fetch_and_encode()`](../../solver/pressure.cu#L376) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1694](../../solver/pressure.cu#L1694) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| [pressure.cu:380](../../solver/pressure.cu#L380) | [`restrict()`](../../solver/pressure.cu#L371) | <span style="color: #2383e2"><strong>READ</strong></span> ×15 |
 
 ### `b_output`
 
@@ -816,35 +816,11 @@ Counts are static call sites grouped by caller. Source links open the first site
 | [pressure.cu:1674](../../solver/pressure.cu#L1674) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
 | [pressure.cu:1784](../../solver/pressure.cu#L1784) | [`Pressure::measure_residual()`](../../solver/pressure.cu#L1776) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
 
-### `gradient_fetch_and_encode()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [pressure.cu:272](../../solver/pressure.cu#L272) | [`gradient()`](../../solver/pressure.cu#L263) | <span style="color: #2383e2"><strong>CALL</strong></span> ×15 |
-
-### `gradient_decode()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [pressure.cu:323](../../solver/pressure.cu#L323) | [`gradient()`](../../solver/pressure.cu#L263) | <span style="color: #2383e2"><strong>CALL</strong></span> ×8 |
-
 ### `gradient()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
 | [pressure.cu:1760](../../solver/pressure.cu#L1760) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
-
-### `restrict_fetch_and_encode()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [pressure.cu:390](../../solver/pressure.cu#L390) | [`restrict()`](../../solver/pressure.cu#L381) | <span style="color: #2383e2"><strong>CALL</strong></span> ×15 |
-
-### `restrict_decode()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [pressure.cu:431](../../solver/pressure.cu#L431) | [`restrict()`](../../solver/pressure.cu#L381) | <span style="color: #2383e2"><strong>CALL</strong></span> ×27 |
 
 ### `restrict()`
 
@@ -857,12 +833,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | Source | Usage | Calls |
 | --- | --- | --- |
 | [pressure.cu:515](../../solver/pressure.cu#L515) | [`prolongate()`](../../solver/pressure.cu#L506) | <span style="color: #2383e2"><strong>CALL</strong></span> ×8 |
-
-### `prolongate_decode()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [pressure.cu:559](../../solver/pressure.cu#L559) | [`prolongate()`](../../solver/pressure.cu#L506) | <span style="color: #2383e2"><strong>CALL</strong></span> ×8 |
 
 ### `prolongate()`
 

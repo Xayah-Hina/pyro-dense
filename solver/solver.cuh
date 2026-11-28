@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-06
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-29
  */
 
 #ifndef PYRO_SOLVER_CUH
@@ -21,7 +21,7 @@ namespace pyro {
         double timestep{1.0 / 60.0};
         int upscale{1};
         bool fast_upscaler{};
-        float voxel_size;
+        float voxel_size{};
         unsigned int boundary_mask{};
 
         // ============================================================================
@@ -32,9 +32,6 @@ namespace pyro {
         DiffusionConfig diffusion{};
         VorticityConfig vorticity{};
         PressureConfig pressure{};
-
-        explicit constexpr Config(float voxel_size)
-            : voxel_size(voxel_size) {}
     };
     struct Solver {
         // ============================================================================
@@ -65,7 +62,6 @@ namespace pyro {
         void reset();
         template <bool profiling = false>
         void advance(const cudaEvent_t* stages = nullptr);
-        void synchronize();
     };
 }
 #endif

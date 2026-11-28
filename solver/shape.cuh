@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 #ifndef PYRO_SHAPE_CUH
@@ -49,7 +49,7 @@ namespace pyro {
         return length(pa - ba * h) - r;
     }
     __device__ __forceinline__ float signed_distance_cutsphere(float3 p, float r, float h) {
-        float w  = sqrt(r * r - h * h);
+        float w  = sqrtf(r * r - h * h);
         float2 q = make_float2(length(to_float2(p)), p.z);
         float s  = max((h - r) * q.x * q.x + w * w * (h + r - 2.0f * q.y), h * q.x - w * q.y);
         return (s < 0.0f) ? length(q) - r : (q.x < w) ? h - q.y : length(q - make_float2(w, h));
@@ -95,7 +95,7 @@ namespace pyro {
     __device__ __forceinline__ float signed_distance_rounded_cone(float3 p, float r1, float r2, float h) {
         float2 q = make_float2(length(to_float2(p)), p.z);
         float b  = (r1 - r2) / h;
-        float a  = sqrt(1.0f - b * b);
+        float a  = sqrtf(1.0f - b * b);
         float k  = dot(q, make_float2(-b, a));
         if (k < 0.0f) return length(q) - r1;
         if (k > a * h) return length(q - make_float2(0.0f, h)) - r2;
@@ -108,7 +108,7 @@ namespace pyro {
             dist = input1 - op.params[0];
         } else if (op.type == 101) {
             float freq = op.params[1] * 0.01f;
-            float disp = abs(sin(freq * p.x) * sin(freq * p.y) * sin(freq * p.z)) * op.params[2];
+            float disp = abs(sinf(freq * p.x) * sinf(freq * p.y) * sinf(freq * p.z)) * op.params[2];
             dist       = input1 + disp;
         } else if (op.type == 102) {
             dist = -input1 - op.params[3];

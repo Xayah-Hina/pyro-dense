@@ -91,6 +91,9 @@ namespace editor {
                 SetWindowPos(window, nullptr, rectangle->left, rectangle->top, rectangle->right - rectangle->left, rectangle->bottom - rectangle->top, SWP_NOZORDER | SWP_NOACTIVATE);
                 return 0;
             }
+        case WM_KEYDOWN:
+            if (wparam == 'W' && GetKeyState(VK_CONTROL) < 0 && GetKeyState(VK_SHIFT) >= 0 && GetKeyState(VK_MENU) >= 0) return SendMessageW(window, WM_CLOSE, 0, 0);
+            break;
         case WM_CLOSE:
             app->running = false;
             return 0;

@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-27
+ * Last Update: 2026-11-29
  */
 
 #include "collision.cuh"
@@ -184,7 +184,6 @@ namespace pyro {
         p += op.previous_pos;
         return (original_p - p);
     }
-    static __device__ __forceinline__ uint2 prepare_collision_encode(float4 v) { return make_uint2(pack_half(to_float2(v)), pack_half(swizzle<2, 3>(v))); }
     static __device__ __forceinline__ uint2 prepare_collision_process_collision_voxel(const PrepareCollisionParameters& params, float3 p, unsigned int (&shared_stack_dist)[512][8]) {
         // ============================================================================
         // Gather Corner Contacts
@@ -204,7 +203,7 @@ namespace pyro {
                 num_colliding++;
             }
         }
-        return prepare_collision_encode(to_float4(v, num_colliding));
+        return make_uint2(pack_half(to_float2(v)), pack_half(make_float2(v.z, static_cast<float>(num_colliding))));
     }
     static __device__ __forceinline__ float4 prepare_collision_decode(int3 lid, uint2 (&shared_collision)[9][9][9]) {
         uint2 m = shared_collision[lid.z][lid.y][lid.x];

@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-06
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 #include "solver.cuh"
@@ -92,5 +92,4 @@ namespace pyro {
     }
     template void Solver::advance<false>(const cudaEvent_t*);
     template void Solver::advance<true>(const cudaEvent_t*);
-    void Solver::synchronize() { stream.sync(); }
 }

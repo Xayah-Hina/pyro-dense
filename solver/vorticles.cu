@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-27
+ * Last Update: 2026-11-29
  */
 
 #include "grid_device.cuh"
@@ -18,7 +18,6 @@ namespace pyro {
         auto x = n * n, y = n * (n * 16807u), z = n * (n * 48271u);
         return make_float3(float(x & 0x7fffffffu), float(y & 0x7fffffffu), float(z & 0x7fffffffu)) / float(0x7fffffffu);
     }
-    __device__ float vorticle_length(float3 v) { return sqrtf(dot(v, v)); }
     __device__ float3 vorticle_normalize(float3 v) { return v * rsqrtf(dot(v, v)); }
     __device__ float3 vorticle_cross(float3 a, float3 b) { return make_float3(__fmaf_rn(a.y, b.z, -__fmul_rn(a.z, b.y)), __fmaf_rn(a.z, b.x, -__fmul_rn(a.x, b.z)), __fmaf_rn(a.x, b.y, -__fmul_rn(a.y, b.x))); }
     __device__ float3 vorticle_rotate(float3 p, float4 q) {
@@ -95,7 +94,7 @@ namespace pyro {
                         }
                     }
                     vt.position = vt.position * make_float3(config.param0, config.param1, config.param2);
-                    if (vorticle_length(config.randomize_position) > 0.0f) {
+                    if (length(config.randomize_position) > 0.0f) {
                         float3 rnd4 = vorticle_hash(150001 + ((frame_count * 64 + index) % 50000)) - to_float3(0.5f);
                         vt.position = make_float3(__fmaf_rn(__fmul_rn(rnd4.x, config.randomize_position.x), 2.f, vt.position.x), __fmaf_rn(__fmul_rn(rnd4.y, config.randomize_position.y), 2.f, vt.position.y), __fmaf_rn(__fmul_rn(rnd4.z, config.randomize_position.z), 2.f, vt.position.z));
                     }
@@ -115,7 +114,7 @@ namespace pyro {
                     seco_rot    = vorticle_normalize(vorticle_cross(make_float3(0.0f, 0.0f, 1.0f), prim_rot));
                     tert_rot    = vorticle_normalize(vorticle_cross(prim_rot, seco_rot));
                     vt.position = vorticle_rotate(vt.position, config.rotation) + config.position;
-                    if (vorticle_length(config.randomize_position) > 0.0f) {
+                    if (length(config.randomize_position) > 0.0f) {
                         float3 rnd4 = vorticle_hash(150001 + ((frame_count * 64 + index) % 50000)) - to_float3(0.5f);
                         vt.position = make_float3(__fmaf_rn(__fmul_rn(rnd4.x, config.randomize_position.x), 2.f, vt.position.x), __fmaf_rn(__fmul_rn(rnd4.y, config.randomize_position.y), 2.f, vt.position.y), __fmaf_rn(__fmul_rn(rnd4.z, config.randomize_position.z), 2.f, vt.position.z));
                     }
@@ -140,7 +139,7 @@ namespace pyro {
                     }
                     vt.size     = mix(config.min_size, config.max_size, ref_value);
                     vt.position = vorticle_rotate(vt.position, config.rotation) + config.position;
-                    if (vorticle_length(config.randomize_position) > 0.0f) {
+                    if (length(config.randomize_position) > 0.0f) {
                         float3 rnd4 = vorticle_hash(150001 + ((frame_count * 64 + index) % 50000)) - to_float3(0.5f);
                         vt.position = make_float3(__fmaf_rn(__fmul_rn(rnd4.x, config.randomize_position.x), 2.f, vt.position.x), __fmaf_rn(__fmul_rn(rnd4.y, config.randomize_position.y), 2.f, vt.position.y), __fmaf_rn(__fmul_rn(rnd4.z, config.randomize_position.z), 2.f, vt.position.z));
                     }
@@ -164,7 +163,7 @@ namespace pyro {
                     seco_rot                       = vorticle_normalize(vorticle_cross(make_float3(0.0f, 0.0f, 1.0f), prim_rot));
                     tert_rot                       = vorticle_normalize(vorticle_cross(prim_rot, seco_rot));
                     vt.position.z                  = config.param2 * float(index) / float(config.count);
-                    if (vorticle_length(config.randomize_position) > 0.0f) {
+                    if (length(config.randomize_position) > 0.0f) {
                         float3 rnd4 = vorticle_hash(150001 + ((frame_count * 64 + index) % 50000)) - to_float3(0.5f);
                         vt.position = make_float3(__fmaf_rn(__fmul_rn(rnd4.x, config.randomize_position.x), 2.f, vt.position.x), __fmaf_rn(__fmul_rn(rnd4.y, config.randomize_position.y), 2.f, vt.position.y), __fmaf_rn(__fmul_rn(rnd4.z, config.randomize_position.z), 2.f, vt.position.z));
                     }
@@ -192,22 +191,22 @@ namespace pyro {
             float len;
             switch (config.spawn_rotation_type) {
             case 0:
-                len      = vorticle_length(config.orientation_const) + 0.01f;
+                len      = length(config.orientation_const) + 0.01f;
                 prim_rot = seco_rot = tert_rot = config.orientation_const / len;
                 break;
             case 2:
-                len      = vorticle_length(t_pos) + 0.01f;
+                len      = length(t_pos) + 0.01f;
                 prim_rot = t_pos / len;
                 seco_rot = vorticle_cross(make_float3(0.0f, 0.0f, 1.0f), prim_rot);
-                len      = vorticle_length(seco_rot) + 0.01f;
+                len      = length(seco_rot) + 0.01f;
                 seco_rot /= len;
                 tert_rot = vorticle_cross(prim_rot, seco_rot);
-                len      = vorticle_length(tert_rot) + 0.01f;
+                len      = length(tert_rot) + 0.01f;
                 tert_rot /= len;
                 break;
             case 3:
                 prim_rot = rnd3 - to_float3(0.5f);
-                len      = vorticle_length(prim_rot) + 0.01f;
+                len      = length(prim_rot) + 0.01f;
                 seco_rot = tert_rot = prim_rot = prim_rot / len;
                 break;
             }
@@ -291,7 +290,7 @@ namespace pyro {
             float4 position_size = to_float4(values[lindex].position, values[lindex].size);
             float3 position      = xyz(position_size);
             float size           = position_size.w;
-            if (vorticle_length(position - to_float3(8 * wid + 4)) < 7 + size) {
+            if (length(position - to_float3(8 * wid + 4)) < 7 + size) {
                 unsigned int old_vorticles_count                                          = atomicAdd(&shared_vorticles_count, 1u);
                 shared_vorticles_position_size[old_vorticles_count]                       = position_size;
                 shared_vorticles_rotational_axis_rotational_velocity[old_vorticles_count] = to_float4(values[lindex].rotation_axis, values[lindex].rotation_velocity);
@@ -314,7 +313,7 @@ namespace pyro {
                 float3 position = xyz(shared_vorticles_position_size[i]);
                 float size      = shared_vorticles_position_size[i].w;
                 float3 delta    = (to_float3(gid) - position) + 0.5f;
-                float dist      = vorticle_length(delta);
+                float dist      = length(delta);
                 if (dist < size) {
                     float3 rotation_axis    = xyz(shared_vorticles_rotational_axis_rotational_velocity[i]);
                     float rotation_velocity = shared_vorticles_rotational_axis_rotational_velocity[i].w;
@@ -322,7 +321,7 @@ namespace pyro {
                     float push_velocity     = shared_vorticles_rotational_lifetime_push_velocity[i].y;
                     float weight            = powf(__fmaf_rn(-dist, native_reciprocal(size + .001f), 1.f), config.ramp);
                     float life_weight       = clamp((0.5f - abs(current_lifetime - 0.5f)) * 6.0f, 0.0f, 1.0f);
-                    float intensity         = min(1.0f, vorticle_length(rotation_axis)) * life_weight;
+                    float intensity         = min(1.0f, length(rotation_axis)) * life_weight;
                     float3 spin_direction   = vorticle_normalize(vorticle_cross(rotation_axis + to_float3(0.0001f), delta + to_float3(0.0001f)));
                     float3 dv               = make_float3(__fmaf_rn(rotation_axis.x, push_velocity, __fmul_rn(spin_direction.x, rotation_velocity)), __fmaf_rn(rotation_axis.y, push_velocity, __fmul_rn(spin_direction.y, rotation_velocity)), __fmaf_rn(rotation_axis.z, push_velocity, __fmul_rn(spin_direction.z, rotation_velocity))) * intensity * weight;
                     accumulate_vorticle(lv.x, uv.x, dv.x);

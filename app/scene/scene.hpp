@@ -151,6 +151,7 @@ namespace scene {
         double elevation;
         double intensity;
         std::array<double, 3> color;
+        double sky_color_weight{};
     };
     enum struct AperturePolicy { expand, crop, adjust_width, adjust_height, adjust_pixel_aspect };
     struct Camera {
@@ -164,6 +165,14 @@ namespace scene {
         std::vector<std::array<double, 3>> colors;
         bool held{};
     };
+    struct Atmosphere {
+        std::optional<std::size_t> sun;
+        std::array<double, 3> color;
+        double intensity, rayleigh, mie;
+    };
+    struct GroundGrid {
+        double spacing, offset, lit_radius, shadow;
+    };
     struct RenderSettings {
         std::array<unsigned int, 2> resolution;
         double pixel_aspect;
@@ -173,6 +182,8 @@ namespace scene {
         std::array<double, 3> smoke_color{.72, .72, .72};
         std::array<double, 3> extinction_color{.5, .5, .5};
         std::array<double, 3> background_color{.06, .06, .06};
+        std::optional<Atmosphere> atmosphere;
+        std::optional<GroundGrid> ground_grid;
         double shadow_scattering{.5};
         ColorRamp smoke_ramp, fire_ramp;
         double fire_intensity{}, scattering{1}, shadow_intensity{1};

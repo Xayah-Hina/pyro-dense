@@ -75,7 +75,7 @@ Surface object used for voxel stores.
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/grid_device.cuh:55](../../solver/grid_device.cuh#L55) | [`store()`](../../solver/grid_device.cuh#L51) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1617](../../solver/pressure.cu#L1617) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
 | [grid.cuh:53](../../solver/grid.cuh#L53) | [`create_field()`](../../solver/grid.cuh#L51) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:41](../../app/headless/commands.cpp#L41) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:53](../../app/headless/headless.cpp#L53) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `size`
 
@@ -242,14 +242,14 @@ struct Fields {
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:629](../../solver/forces.cu#L629) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:660](../../solver/forces.cu#L660) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L659) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1370](../../solver/particles.cu#L1370) | [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1368) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1653](../../solver/particles.cu#L1653) | [`Particles::inject_particles()`](../../solver/particles.cu#L1645) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1569](../../solver/particles.cu#L1569) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1617](../../solver/pressure.cu#L1617) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:70](../../solver/solver.cu#L70) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [grid.cu:106](../../solver/grid.cu#L106) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [grid.cu:127](../../solver/grid.cu#L127) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1783](../../solver/pressure.cu#L1783) | [`Pressure::measure_residual()`](../../solver/pressure.cu#L1776) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:49](../../app/headless/commands.cpp#L49) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:61](../../app/headless/headless.cpp#L61) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1546](../../solver/particles.cu#L1546) | [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `scalars`
 
@@ -264,10 +264,10 @@ struct Fields {
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:630](../../solver/forces.cu#L630) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:663](../../solver/forces.cu#L663) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L659) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1410](../../solver/particles.cu#L1410) | [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1368) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1653](../../solver/particles.cu#L1653) | [`Particles::inject_particles()`](../../solver/particles.cu#L1645) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [grid.cu:107](../../solver/grid.cu#L107) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [grid.cu:127](../../solver/grid.cu#L127) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:50](../../app/headless/commands.cpp#L50) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:62](../../app/headless/headless.cpp#L62) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1546](../../solver/particles.cu#L1546) | [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `Grid`
 
@@ -313,7 +313,7 @@ private:
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1618](../../solver/pressure.cu#L1618) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [grid.cu:97](../../solver/grid.cu#L97) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×17 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1777](../../solver/pressure.cu#L1777) | [`Pressure::measure_residual()`](../../solver/pressure.cu#L1776) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:62](../../app/headless/commands.cpp#L62) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:74](../../app/headless/headless.cpp#L74) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `upscale`
 
@@ -325,9 +325,9 @@ private:
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/render/interop.cu:62](../../app/render/interop.cu#L62) | [`Interop::Interop()`](../../app/render/interop.cu#L55) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/render/interop.cu:125](../../app/render/interop.cu#L125) | [`Interop::publish()`](../../app/render/interop.cu#L118) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:531](../../app/simulation/volume_process.cu#L531) | [`VolumeProcess::process()`](../../app/simulation/volume_process.cu#L508) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1654](../../solver/particles.cu#L1654) | [`Particles::inject_particles()`](../../solver/particles.cu#L1645) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [grid.cu:98](../../solver/grid.cu#L98) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [grid.cu:128](../../solver/grid.cu#L128) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1547](../../solver/particles.cu#L1547) | [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `upscaled_scalars`
 
@@ -342,10 +342,10 @@ Index 0 holds high-resolution simulation scalars. Index 1 serves as the alternat
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:382](../../solver/collision.cu#L382) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L366) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:163](../../solver/diffusion.cu#L163) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:647](../../solver/forces.cu#L647) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1657](../../solver/particles.cu#L1657) | [`Particles::inject_particles()`](../../solver/particles.cu#L1645) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [grid.cu:111](../../solver/grid.cu#L111) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [grid.cu:129](../../solver/grid.cu#L129) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:53](../../app/headless/commands.cpp#L53) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:65](../../app/headless/headless.cpp#L65) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1550](../../solver/particles.cu#L1550) | [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `state`
 
@@ -360,13 +360,13 @@ Current base fields. Velocity handles alternate at the end of each step.
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:163](../../solver/diffusion.cu#L163) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:630](../../solver/forces.cu#L630) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:662](../../solver/forces.cu#L662) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L659) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1653](../../solver/particles.cu#L1653) | [`Particles::inject_particles()`](../../solver/particles.cu#L1645) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1647](../../solver/pressure.cu#L1647) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:93](../../solver/solver.cu#L93) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [grid.cu:106](../../solver/grid.cu#L106) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [grid.cu:127](../../solver/grid.cu#L127) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1783](../../solver/pressure.cu#L1783) | [`Pressure::measure_residual()`](../../solver/pressure.cu#L1776) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:49](../../app/headless/commands.cpp#L49) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:61](../../app/headless/headless.cpp#L61) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1546](../../solver/particles.cu#L1546) | [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `next`
 
@@ -383,13 +383,13 @@ Alternate base fields used for velocity output, scalar extrapolation, and displa
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:163](../../solver/diffusion.cu#L163) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:629](../../solver/forces.cu#L629) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:660](../../solver/forces.cu#L660) | [`Forces::apply_vorticity()`](../../solver/forces.cu#L659) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1653](../../solver/particles.cu#L1653) | [`Particles::inject_particles()`](../../solver/particles.cu#L1645) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1569](../../solver/particles.cu#L1569) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1617](../../solver/pressure.cu#L1617) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:70](../../solver/solver.cu#L70) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 | [grid.cu:108](../../solver/grid.cu#L108) | [`Grid::Grid()`](../../solver/grid.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [grid.cu:127](../../solver/grid.cu#L127) | [`Grid::reset()`](../../solver/grid.cu#L126) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:53](../../app/headless/commands.cpp#L53) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/headless.cpp:65](../../app/headless/headless.cpp#L65) | [`SimulateCommand::run()`](../../app/headless/headless.cpp#L30) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1546](../../solver/particles.cu#L1546) | [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `extra_divergence`
 

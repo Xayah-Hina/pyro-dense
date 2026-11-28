@@ -11,9 +11,6 @@ A column-major 3 by 3 matrix.
 ```cpp
 struct Matrix3 {
     float3 columns[3];
-    Matrix3() = default;
-    __host__ __device__ constexpr Matrix3(float a0, float a1, float a2, float a3, float a4, float a5, float a6, float a7, float a8)
-        : columns{float3{a0, a1, a2}, float3{a3, a4, a5}, float3{a6, a7, a8}} {}
     __host__ __device__ float3& operator[](int i) { return columns[i]; }
     __host__ __device__ const float3& operator[](int i) const { return columns[i]; }
 };
@@ -23,7 +20,7 @@ struct Matrix3 {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [math.cuh:463](../../solver/math.cuh#L463) | [`Matrix3::Matrix3()`](../../solver/math.cuh#L462) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:10](../../solver/scene_device.cuh#L10) | [`noise_rotation`](../../solver/scene_device.cuh#L10) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [math.cuh:464](../../solver/math.cuh#L464) | [`Matrix3::operator[]()`](../../solver/math.cuh#L464) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [math.cuh:465](../../solver/math.cuh#L465) | [`Matrix3::operator[]()`](../../solver/math.cuh#L465) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -34,9 +31,6 @@ Stores four `float3` columns for affine transforms.
 ```cpp
 struct Matrix4x3 {
     float3 columns[4];
-    Matrix4x3() = default;
-    __host__ __device__ Matrix4x3(float3 c0, float3 c1, float3 c2, float3 c3)
-        : columns{c0, c1, c2, c3} {}
     __host__ __device__ float3& operator[](int i) { return columns[i]; }
     __host__ __device__ const float3& operator[](int i) const { return columns[i]; }
 };
@@ -46,7 +40,7 @@ struct Matrix4x3 {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [math.cuh:472](../../solver/math.cuh#L472) | [`Matrix4x3::Matrix4x3()`](../../solver/math.cuh#L471) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:253](../../solver/scene_device.cuh#L253) | [`simplex_coordinates()`](../../solver/scene_device.cuh#L246) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [math.cuh:473](../../solver/math.cuh#L473) | [`Matrix4x3::operator[]()`](../../solver/math.cuh#L473) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [math.cuh:474](../../solver/math.cuh#L474) | [`Matrix4x3::operator[]()`](../../solver/math.cuh#L474) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -57,9 +51,6 @@ Stores three `float4` columns.
 ```cpp
 struct Matrix3x4 {
     float4 columns[3];
-    Matrix3x4() = default;
-    __host__ __device__ Matrix3x4(float4 c0, float4 c1, float4 c2)
-        : columns{c0, c1, c2} {}
     __host__ __device__ float4& operator[](int i) { return columns[i]; }
     __host__ __device__ const float4& operator[](int i) const { return columns[i]; }
 };
@@ -69,7 +60,7 @@ struct Matrix3x4 {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| [math.cuh:481](../../solver/math.cuh#L481) | [`Matrix3x4::Matrix3x4()`](../../solver/math.cuh#L480) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:266](../../solver/scene_device.cuh#L266) | [`simplex_fade_derivative()`](../../solver/scene_device.cuh#L261) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [math.cuh:482](../../solver/math.cuh#L482) | [`Matrix3x4::operator[]()`](../../solver/math.cuh#L482) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [math.cuh:483](../../solver/math.cuh#L483) | [`Matrix3x4::operator[]()`](../../solver/math.cuh#L483) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -82,7 +73,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | Source | Usage | Calls |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:490](../../solver/advection.cu#L490) | [`advect_resample_smoke_flames_cubic_shared()`](../../solver/advection.cu#L377) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:187](../../solver/collision.cu#L187) | [`prepare_collision_encode()`](../../solver/collision.cu#L187) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:40](../../solver/diffusion.cu#L40) | [`diffuse_kernel()`](../../solver/diffusion.cu#L20) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:90](../../solver/forces.cu#L90) | [`vorticity_confinement_fetch_and_encode()`](../../solver/forces.cu#L83) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:449](../../solver/forces.cu#L449) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
@@ -113,6 +103,7 @@ Counts are static call sites grouped by caller. Source links open the first site
 | [math.cuh:124](../../solver/math.cuh#L124) | [`operator*()`](../../solver/math.cuh#L124) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [math.cuh:198](../../solver/math.cuh#L198) | [`max()`](../../solver/math.cuh#L198) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [math.cuh:313](../../solver/math.cuh#L313) | [`swizzle()`](../../solver/math.cuh#L312) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:206](../../solver/collision.cu#L206) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L187) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `to_float3()`
 
@@ -766,9 +757,9 @@ Counts are static call sites grouped by caller. Source links open the first site
 | Source | Usage | Calls |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:109](../../solver/advection.cu#L109) | [`advect_resample_velocity_cubic_texture()`](../../solver/advection.cu#L90) | <span style="color: #2383e2"><strong>CALL</strong></span> ×64 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:819](../../solver/advection.cu#L819) | [`advect_kernel()`](../../solver/advection.cu#L790) | <span style="color: #2383e2"><strong>CALL</strong></span> ×13 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/vorticles.cu:241](../../solver/vorticles.cu#L241) | [`update_vorticles()`](../../solver/vorticles.cu#L46) | <span style="color: #2383e2"><strong>CALL</strong></span> ×6 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/vorticles.cu:292](../../solver/vorticles.cu#L292) | [`inject_vorticles()`](../../solver/vorticles.cu#L281) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:811](../../solver/advection.cu#L811) | [`advect_kernel()`](../../solver/advection.cu#L780) | <span style="color: #2383e2"><strong>CALL</strong></span> ×10 |
 
 ### `yz()`
 
@@ -1032,13 +1023,9 @@ Counts are static call sites grouped by caller. Source links open the first site
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:257](../../solver/forces.cu#L257) | [`inject_noise_continuous_in1_d_out3_d()`](../../solver/forces.cu#L250) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:120](../../app/simulation/volume_process.cu#L120) | [`OutputParameters::sample_input_tricubic()`](../../app/simulation/volume_process.cu#L113) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:47](../../solver/particles.cu#L47) | [`particle_noise()`](../../solver/particles.cu#L40) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:593](../../solver/pressure.cu#L593) | [`corner_sor_fetch_and_encode()`](../../solver/pressure.cu#L579) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1038](../../solver/pressure.cu#L1038) | [`corner_residual_fetch_and_encode()`](../../solver/pressure.cu#L1036) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1276](../../solver/pressure.cu#L1276) | [`vertex_correction_fetch_and_encode()`](../../solver/pressure.cu#L1273) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:230](../../solver/scene_device.cuh#L230) | [`simplex_coordinates()`](../../solver/scene_device.cuh#L229) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:258](../../solver/scene_device.cuh#L258) | [`simplex_noise_gradient()`](../../solver/scene_device.cuh#L251) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:276](../../solver/scene_device.cuh#L276) | [`curl_simplex()`](../../solver/scene_device.cuh#L269) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:332](../../solver/scene_device.cuh#L332) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:17](../../solver/shape.cuh#L17) | [`noise_in4_d_out1_d()`](../../solver/shape.cuh#L16) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `dot()`
@@ -1064,7 +1051,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:99](../../solver/shape.cuh#L99) | [`signed_distance_rounded_cone()`](../../solver/shape.cuh#L95) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:176](../../solver/shape.cuh#L176) | [`signed_distance_ellipsoid()`](../../solver/shape.cuh#L174) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:187](../../solver/shape.cuh#L187) | [`signed_distance_spiral()`](../../solver/shape.cuh#L182) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/vorticles.cu:21](../../solver/vorticles.cu#L21) | [`vorticle_length()`](../../solver/vorticles.cu#L21) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/vorticles.cu:22](../../solver/vorticles.cu#L22) | [`vorticle_normalize()`](../../solver/vorticles.cu#L22) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [math.cuh:203](../../solver/math.cuh#L203) | [`length()`](../../solver/math.cuh#L203) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | [math.cuh:216](../../solver/math.cuh#L216) | [`length()`](../../solver/math.cuh#L216) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
@@ -1103,6 +1089,8 @@ Counts are static call sites grouped by caller. Source links open the first site
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:96](../../solver/shape.cuh#L96) | [`signed_distance_rounded_cone()`](../../solver/shape.cuh#L95) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:124](../../solver/shape.cuh#L124) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:194](../../solver/shape.cuh#L194) | [`signed_distance_torus()`](../../solver/shape.cuh#L193) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/vorticles.cu:97](../../solver/vorticles.cu#L97) | [`update_vorticles()`](../../solver/vorticles.cu#L45) | <span style="color: #2383e2"><strong>CALL</strong></span> ×9 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/vorticles.cu:293](../../solver/vorticles.cu#L293) | [`inject_vorticles()`](../../solver/vorticles.cu#L280) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
 
 ### `greater_equal()`
 
@@ -1151,7 +1139,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | Source | Usage | Calls |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:50](../../solver/diffusion.cu#L50) | [`diffuse_kernel()`](../../solver/diffusion.cu#L20) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:368](../../solver/forces.cu#L368) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 
 ### `equal()`
 
@@ -1206,7 +1193,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:913](../../solver/advection.cu#L913) | [`advect_kernel()`](../../solver/advection.cu#L790) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:144](../../solver/collision.cu#L144) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:187](../../solver/collision.cu#L187) | [`prepare_collision_encode()`](../../solver/collision.cu#L187) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:40](../../solver/diffusion.cu#L40) | [`diffuse_kernel()`](../../solver/diffusion.cu#L20) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:90](../../solver/forces.cu#L90) | [`vorticity_confinement_fetch_and_encode()`](../../solver/forces.cu#L83) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:704](../../solver/particles.cu#L704) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>CALL</strong></span> ×13 |
@@ -1217,12 +1203,12 @@ Counts are static call sites grouped by caller. Source links open the first site
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1039](../../solver/pressure.cu#L1039) | [`corner_residual_fetch_and_encode()`](../../solver/pressure.cu#L1036) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1277](../../solver/pressure.cu#L1277) | [`vertex_correction_fetch_and_encode()`](../../solver/pressure.cu#L1273) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:445](../../solver/scene_device.cuh#L445) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:206](../../solver/collision.cu#L206) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L187) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 
 ### `unpack_half()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:354](../../solver/advection.cu#L354) | [`advect_unpack_b()`](../../solver/advection.cu#L348) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:363](../../solver/advection.cu#L363) | [`advect_unpack_ab3()`](../../solver/advection.cu#L357) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:373](../../solver/advection.cu#L373) | [`advect_unpack_ab()`](../../solver/advection.cu#L367) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:147](../../solver/collision.cu#L147) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
@@ -1238,6 +1224,7 @@ Counts are static call sites grouped by caller. Source links open the first site
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1041](../../solver/pressure.cu#L1041) | [`corner_residual_decode()`](../../solver/pressure.cu#L1041) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1279](../../solver/pressure.cu#L1279) | [`vertex_correction_decode()`](../../solver/pressure.cu#L1279) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:301](../../solver/scene_device.cuh#L301) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/advection.cu:378](../../solver/advection.cu#L378) | [`advect_resample_smoke_flames_cubic_shared()`](../../solver/advection.cu#L367) | <span style="color: #2383e2"><strong>CALL</strong></span> ×64 |
 
 ### `unpack_unorm()`
 
@@ -1253,15 +1240,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:837](../../solver/pressure.cu#L837) | [`corner_sor()`](../../solver/pressure.cu#L814) | <span style="color: #2383e2"><strong>CALL</strong></span> ×70 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/pressure.cu:1334](../../solver/pressure.cu#L1334) | [`vertex_correction()`](../../solver/pressure.cu#L1288) | <span style="color: #2383e2"><strong>CALL</strong></span> ×6 |
-
-### `sqrt()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:16](../../solver/scene_device.cuh#L16) | [`distance_capped_cone_segment()`](../../solver/scene_device.cuh#L11) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:390](../../solver/scene_device.cuh#L390) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:52](../../solver/shape.cuh#L52) | [`signed_distance_cutsphere()`](../../solver/shape.cuh#L51) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:98](../../solver/shape.cuh#L98) | [`signed_distance_rounded_cone()`](../../solver/shape.cuh#L95) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `to_int4()`
 
@@ -1281,7 +1259,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:137](../../app/simulation/volume_process.cu#L137) | [`OutputParameters::sample_input_tricubic()`](../../app/simulation/volume_process.cu#L113) | <span style="color: #2383e2"><strong>CALL</strong></span> ×16 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:384](../../app/simulation/volume_process.cu#L384) | [`mask()`](../../app/simulation/volume_process.cu#L171) | <span style="color: #2383e2"><strong>CALL</strong></span> ×18 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:59](../../solver/particles.cu#L59) | [`particle_noise()`](../../solver/particles.cu#L40) | <span style="color: #2383e2"><strong>CALL</strong></span> ×8 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:249](../../solver/scene_device.cuh#L249) | [`simplex_fade_derivative()`](../../solver/scene_device.cuh#L244) | <span style="color: #2383e2"><strong>CALL</strong></span> ×12 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:262](../../solver/scene_device.cuh#L262) | [`simplex_noise_gradient()`](../../solver/scene_device.cuh#L251) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:280](../../solver/scene_device.cuh#L280) | [`curl_simplex()`](../../solver/scene_device.cuh#L269) | <span style="color: #2383e2"><strong>CALL</strong></span> ×9 |
 | [math.cuh:266](../../solver/math.cuh#L266) | [`swizzle()`](../../solver/math.cuh#L265) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
@@ -1316,7 +1293,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 
 | Source | Usage | Calls |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:187](../../solver/collision.cu#L187) | [`prepare_collision_encode()`](../../solver/collision.cu#L187) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:319](../../solver/collision.cu#L319) | [`collision_boundaries()`](../../solver/collision.cu#L317) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/diffusion.cu:40](../../solver/diffusion.cu#L40) | [`diffuse_kernel()`](../../solver/diffusion.cu#L20) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:454](../../solver/forces.cu#L454) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>CALL</strong></span> ×7 |
@@ -1343,7 +1319,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:261](../../solver/forces.cu#L261) | [`inject_noise_continuous_in1_d_out3_d()`](../../solver/forces.cu#L250) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:38](../../solver/particles.cu#L38) | [`particle_noise_hash()`](../../solver/particles.cu#L32) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:111](../../solver/shape.cuh#L111) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
 
 ### `set_swizzle()`
 
@@ -1355,32 +1330,12 @@ Counts are static call sites grouped by caller. Source links open the first site
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1384](../../solver/particles.cu#L1384) | [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1368) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:19](../../solver/shape.cuh#L19) | [`noise_in4_d_out1_d()`](../../solver/shape.cuh#L16) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
-### `log2()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:152](../../solver/forces.cu#L152) | [`vorticity_confinement()`](../../solver/forces.cu#L96) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:445](../../solver/forces.cu#L445) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-
 ### `mod()`
 
 | Source | Usage | Calls |
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:199](../../solver/shape.cuh#L199) | [`signed_distance_tube()`](../../solver/shape.cuh#L197) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-
-### `pow()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:607](../../solver/forces.cu#L607) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:351](../../app/simulation/volume_process.cu#L351) | [`mask()`](../../app/simulation/volume_process.cu#L171) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:412](../../solver/scene_device.cuh#L412) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-
-### `Matrix3::Matrix3()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:10](../../solver/scene_device.cuh#L10) | [`File scope`](../../solver/scene_device.cuh#L10) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:384](../../solver/particles.cu#L384) | [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
 
 ### `Matrix3::operator[]`
 
@@ -1388,12 +1343,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | --- | --- | --- |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:287](../../solver/scene_device.cuh#L287) | [`curl_simplex()`](../../solver/scene_device.cuh#L269) | <span style="color: #2383e2"><strong>CALL</strong></span> ×9 |
 | [math.cuh:467](../../solver/math.cuh#L467) | [`operator*()`](../../solver/math.cuh#L467) | <span style="color: #2383e2"><strong>CALL</strong></span> ×9 |
-
-### `Matrix4x3::Matrix4x3()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:236](../../solver/scene_device.cuh#L236) | [`simplex_coordinates()`](../../solver/scene_device.cuh#L229) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Matrix4x3::operator[]`
 
@@ -1404,12 +1353,6 @@ Counts are static call sites grouped by caller. Source links open the first site
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:257](../../solver/scene_device.cuh#L257) | [`simplex_noise_gradient()`](../../solver/scene_device.cuh#L251) | <span style="color: #2383e2"><strong>CALL</strong></span> ×12 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:275](../../solver/scene_device.cuh#L275) | [`curl_simplex()`](../../solver/scene_device.cuh#L269) | <span style="color: #2383e2"><strong>CALL</strong></span> ×12 |
 | [math.cuh:476](../../solver/math.cuh#L476) | [`operator*()`](../../solver/math.cuh#L476) | <span style="color: #2383e2"><strong>CALL</strong></span> ×12 |
-
-### `Matrix3x4::Matrix3x4()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:249](../../solver/scene_device.cuh#L249) | [`simplex_fade_derivative()`](../../solver/scene_device.cuh#L244) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `Matrix3x4::operator[]`
 

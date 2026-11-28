@@ -1,19 +1,21 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 #ifndef PYRO_SCENE_DEVICE_CUH
 #define PYRO_SCENE_DEVICE_CUH
 #include "shape.cuh"
 namespace pyro {
-    static __device__ const Matrix3 noise_rotation = Matrix3(0.00f, 0.80f, 0.60f, -0.80f, 0.36f, -0.48f, -0.60f, -0.48f, 0.64f);
+    static __device__ const Matrix3 noise_rotation{.columns = {
+        {0.00f, 0.80f, 0.60f}, {-0.80f, 0.36f, -0.48f}, {-0.60f, -0.48f, 0.64f}
+    }};
     static __device__ __forceinline__ float distance_capped_cone_segment(float3 p, float3 a, float3 b, float ra, float rb) {
         float rba  = rb - ra;
         float baba = dot(b - a, b - a);
         float papa = dot(p - a, p - a);
         float paba = dot(p - a, b - a) / baba;
-        float x    = sqrt(papa - paba * paba * baba);
+        float x    = sqrtf(papa - paba * paba * baba);
         float cax  = max(0.0f, x - ((paba < 0.5f) ? ra : rb));
         float cay  = abs(paba - 0.5f) - 0.5f;
         float k    = rba * rba + baba;
@@ -21,7 +23,7 @@ namespace pyro {
         float cbx  = x - ra - f * rba;
         float cby  = paba - f;
         float s    = (cbx < 0.0f && cay < 0.0f) ? -1.0f : 1.0f;
-        return s * sqrt(min(cax * cax + cay * cay * baba, cbx * cbx + cby * cby * baba));
+        return s * sqrtf(min(cax * cax + cay * cay * baba, cbx * cbx + cby * cby * baba));
     }
     static __device__ __forceinline__ float trace_cone_distance(float3 p, float r, float3 pp, float pr) {
         float d_first_sphere  = signed_distance_sphere(p - pp, pr);
@@ -248,7 +250,7 @@ namespace pyro {
         float3 g       = step(swizzle<1, 2, 2>(tf), swizzle<0, 1, 0>(tf));
         g.z            = 1.0f - g.z;
         float3 h       = 1.f - swizzle<2, 0, 1>(g);
-        return Matrix4x3(base, base + min(g, h) - 1.f / 6.f, base + max(g, h) - 1.f / 3.f, base + 0.5f);
+        return {.columns = {base, base + min(g, h) - 1.f / 6.f, base + max(g, h) - 1.f / 3.f, base + 0.5f}};
     }
     static __device__ __forceinline__ float4 simplex_fade(Matrix4x3 f) {
         const float scale = 1024.f / 375.f;
@@ -261,7 +263,11 @@ namespace pyro {
         float4 d          = make_float4(dot(f[0], f[0]), dot(f[1], f[1]), dot(f[2], f[2]), dot(f[3], f[3]));
         float4 s          = clamp(2.f * d, 0.f, 1.f);
         s                 = -12.f * scale + s * (24.f * scale - s * (12.f * scale));
-        return Matrix3x4(s * make_float4(component(f[0], 0), component(f[1], 0), component(f[2], 0), component(f[3], 0)), s * make_float4(component(f[0], 1), component(f[1], 1), component(f[2], 1), component(f[3], 1)), s * make_float4(component(f[0], 2), component(f[1], 2), component(f[2], 2), component(f[3], 2)));
+        return {.columns = {
+            s * make_float4(f[0].x, f[1].x, f[2].x, f[3].x),
+            s * make_float4(f[0].y, f[1].y, f[2].y, f[3].y),
+            s * make_float4(f[0].z, f[1].z, f[2].z, f[3].z)
+        }};
     }
     static __device__ __forceinline__ float3 simplex_noise_gradient(float3 v, unsigned int offset) {
         const uint3 g_mask   = make_uint3(0x8000, 0x4000, 0x2000);
@@ -344,7 +350,7 @@ namespace pyro {
                 for (unsigned int i = 0; i < octaves; i++) {
                     if (curl_noise) {
                         if (animation_speed != 0.0f) {
-                            int offset     = int(seed) + 16807 * int(floor(anim_time));
+                            int offset     = int(seed) + 16807 * int(floorf(anim_time));
                             float fraction = fract(anim_time);
                             float3 c0      = curl_simplex(p * frequency, offset);
                             float3 c1      = curl_simplex(p * frequency, offset + 16807);
@@ -359,7 +365,7 @@ namespace pyro {
                             ff.z       = __fmaf_rn(c_2.z, 1.f / 7.f, ff.z);
                         }
                     } else if (animation_speed != 0.0f) {
-                        int offset_2     = int(seed) + 16807 * int(floor(anim_time));
+                        int offset_2     = int(seed) + 16807 * int(floorf(anim_time));
                         float fraction_2 = fract(anim_time);
                         float3 g0        = simplex_noise_gradient(p * frequency, offset_2);
                         float3 g1        = simplex_noise_gradient(p * frequency, offset_2 + 16807);
@@ -402,7 +408,7 @@ namespace pyro {
                     float x          = distance_from_line - inner_bound;
                     float y          = abs(distance_along_line) - segment_length / 2.0f;
                     float d          = max(0, abs(x) * x) + max(0, abs(y) * y);
-                    falloff_distance = sqrt(d) + inner_bound;
+                    falloff_distance = sqrtf(d) + inner_bound;
                 } else {
                     falloff_distance = distance_from_line;
                 }
@@ -424,7 +430,7 @@ namespace pyro {
                 force                   = qrot(force, f.rot);
             }
             float normalized_falloff_distance = clamp((falloff_distance - inner_bound) / width, 0.0f, 1.0f);
-            float falloff_intensity           = mix(inner_value, outer_value, pow(normalized_falloff_distance, inverse_exponent)) * weight;
+            float falloff_intensity           = mix(inner_value, outer_value, powf(normalized_falloff_distance, inverse_exponent)) * weight;
             force *= falloff_intensity;
             divergence *= falloff_intensity;
             float chaos_inverse_scale = f.chaos_params[0];

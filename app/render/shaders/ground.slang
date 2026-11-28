@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 import math;
@@ -65,10 +65,7 @@ RWTexture2D<float4> raytrace_image : register(u16, space0);
 Texture2D<float4> background_sampler : register(t3, space0);
 static float3 volume_size;
 static float3 ambient_size;
-float mod(float x, float y) { return x - y * floor(x / y); }
 float2 mod(float2 x, float2 y) { return x - y * floor(x / y); }
-float3 mod(float3 x, float3 y) { return x - y * floor(x / y); }
-float4 mod(float4 x, float4 y) { return x - y * floor(x / y); }
 float2 tri(float2 x) {
     float2 h = frac(x * 0.5f) - 0.5f.xx;
     return 1.0f.xx - (abs(h) * 2.0f);

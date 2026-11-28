@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 module;
@@ -27,16 +27,10 @@ namespace scene {
         return {bytes.begin(), bytes.end()};
     }
 
-    Document Document::open(const std::filesystem::path& path) {
-        auto identifier = usd_path(std::filesystem::absolute(path));
-        auto stage      = pxr::UsdStage::Open(identifier);
+    Document::Document(const std::filesystem::path& path) {
+        const auto identifier = usd_path(std::filesystem::absolute(path));
+        stage = pxr::UsdStage::Open(identifier);
         if (!stage) throw std::runtime_error("Cannot open USD stage: " + identifier);
-        return {std::move(stage)};
-    }
-
-    void Document::save() const {
-        auto root = stage->GetRootLayer();
-        if (!root->Save()) throw std::runtime_error("Cannot save USD layer: " + root->GetIdentifier());
     }
 
     void Document::save_as(const std::filesystem::path& path) {
@@ -54,7 +48,7 @@ namespace scene {
         };
         const auto source = from_usd(root->GetRealPath());
         if (matches_target(source)) {
-            save();
+            if (!root->Save()) throw std::runtime_error("Cannot save USD layer: " + root->GetIdentifier());
             return;
         }
 
@@ -96,7 +90,7 @@ namespace scene {
         for (const auto& layer : cached) {
             if (!layer->Reload(true)) throw std::runtime_error("Cannot reload saved layer: " + identifier);
         }
-        *this = open(destination);
+        *this = Document(destination);
     }
 
     void Document::write_points(const std::filesystem::path& path, std::span<const ParticlePoint> particles) {

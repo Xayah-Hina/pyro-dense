@@ -36,14 +36,11 @@ namespace render {
         // ============================================================================
         // Volume Shading and Illumination
         // ============================================================================
-        result.has_shading = result.has_skybox       = true;
+        result.has_shading                           = true;
         result.shading.element_flames_level          = settings.fire_intensity;
         result.shading.color_single_smoke            = {settings.smoke_color[0], settings.smoke_color[1], settings.smoke_color[2], 1};
         result.shading.advanced_extinction_color     = settings.extinction_color;
         result.shading.advanced_shadowing_scattering = settings.shadow_scattering;
-        result.sky.background_style                  = 1;
-        result.sky.background_color                  = settings.background_color;
-        result.sky.background_intensity = 100;
         result.scene.exposure = std::exp2(settings.exposure);
         result.scene.bloom_intensity = settings.bloom;
         result.checkerboard = result.half_resolution_lighting = settings.preview;
@@ -64,9 +61,36 @@ namespace render {
             source.intensity = light.intensity;
             source.azimuth = light.azimuth;
             source.elevation = light.elevation;
+            source.inherit_sky = 100.0 * light.sky_color_weight;
             source.bulb_size = light.radius;
             source.opening_angle = 2 * light.cone_angle;
             source.penumbra = source.opening_angle * light.softness;
+        }
+
+        // ============================================================================
+        // Sky Background and Ground Grid
+        // ============================================================================
+        result.has_skybox = true;
+        if (settings.atmosphere) {
+            const auto& sky = *settings.atmosphere;
+            result.sky.background_style = 2;
+            result.sky.background_atm_color = sky.color;
+            result.sky.background_intensity = 100.0 * sky.intensity;
+            result.sky.background_atm_rayleigh = 100.0 * sky.rayleigh;
+            result.sky.background_atm_mie = 100.0 * sky.mie;
+            if (sky.sun) result.sun = result.lights[*sky.sun];
+        } else {
+            result.sky.background_style = 1;
+            result.sky.background_color = settings.background_color;
+            result.sky.background_intensity = 100;
+        }
+        if (settings.ground_grid) {
+            const auto& grid = *settings.ground_grid;
+            result.ground.ground_style = 1;
+            result.ground.ground_scale = 1.0 / grid.spacing;
+            result.ground.ground_distance = -grid.offset;
+            result.ground.ground_lit_radius = grid.lit_radius;
+            result.ground.ground_shadow = 100.0 * grid.shadow;
         }
 
         // ============================================================================

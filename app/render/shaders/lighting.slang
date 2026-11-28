@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 import math;
@@ -72,7 +72,6 @@ float hash_in3_d_out1_d_symmetrical(inout float3 p) {
     p = frac((p * 0.318309903f) + float3(0.709999979f, 0.112999998f, 0.419f)) * 50.0f;
     return (-1.0f) + (2.0f * frac(((p.x * p.y) * p.z) * ((p.x + p.y) + p.z)));
 }
-float saturate(float x) { return clamp(x, 0.0f, 1.0f); }
 float3 henyey_greenstein(float3 g, float costh) { return ((1.0f.xxx - (g * g)) / ((1.0f.xxx + (g * g)) - ((g * 2.0f) * pow(clamp(costh, 0.0f, 1.0f), 1.5f)))) * 0.785398185f; }
 [numthreads(8, 8, 8)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
     int3 index = int3(dispatch_index) * quality_multiplier.xxx;
@@ -308,7 +307,7 @@ float3 henyey_greenstein(float3 g, float costh) { return ((1.0f.xxx - (g * g)) /
         float b                  = 1.0f;
         float c                  = 1.0f;
         float param_4            = lerp(1.0f, 1.0f - exp((-integrated_density) * 2.0f), powder_intensity);
-        float flt                = saturate(param_4);
+        float flt                = clamp(param_4, 0.0f, 1.0f);
         for (int n = 0; n < mopf_octaves; n++) {
             float3 param_5 = (g * c).xxx;
             float param_6  = costh;
@@ -328,7 +327,7 @@ float3 henyey_greenstein(float3 g, float costh) { return ((1.0f.xxx - (g * g)) /
         }
         if (light_mode == 2) {
             float angle     = dot_native(-normstep_dir, dir);
-            float intensity = opening_angle_pen > opening_angle ? saturate((angle - opening_angle) / (opening_angle_pen - opening_angle)) : step(opening_angle, angle);
+            float intensity = opening_angle_pen > opening_angle ? clamp((angle - opening_angle) / (opening_angle_pen - opening_angle), 0.0f, 1.0f) : step(opening_angle, angle);
             local_color *= pow(intensity, light_cone_ramp);
         }
 

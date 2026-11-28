@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-28
+ * Last Update: 2026-11-29
  */
 
 module;
@@ -13,8 +13,7 @@ export namespace scene {
     struct Document {
         pxr::UsdStageRefPtr stage;
 
-        static Document open(const std::filesystem::path& path);
-        void save() const;
+        explicit Document(const std::filesystem::path& path);
         void save_as(const std::filesystem::path& path);
         static void write_points(const std::filesystem::path& path, std::span<const ParticlePoint> particles);
 

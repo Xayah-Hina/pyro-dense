@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-27
+ * Last Update: 2026-11-29
  */
 
 #include "grid_device.cuh"
@@ -255,11 +255,6 @@ namespace pyro {
     // Pressure Gradient and Velocity Update
     // Pressure lives at vertices. The correction is evaluated at the cell center.
     // ============================================================================
-    static __device__ __forceinline__ float gradient_fetch_and_encode(const GradientParameters& params, int3 idx) {
-        float p = load(params.pressure_input, idx).x;
-        return p;
-    }
-    static __device__ __forceinline__ float gradient_decode(int3 idx, float (&shared_v)[17][17][17]) { return shared_v[idx.z][idx.y][idx.x]; }
     __global__ void gradient(GradientParameters params) {
         // ============================================================================
         // Stage the Vertex Pressure Tile
@@ -269,38 +264,38 @@ namespace pyro {
         int3 lid                                  = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
         int3 wid                                  = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
         int lindex                                = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
-        shared_v[lid.z + 0][lid.y + 0][lid.x + 0] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 0, 0));
-        shared_v[lid.z + 0][lid.y + 0][lid.x + 8] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 0, 0));
-        shared_v[lid.z + 0][lid.y + 8][lid.x + 0] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 8, 0));
-        shared_v[lid.z + 0][lid.y + 8][lid.x + 8] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 8, 0));
-        shared_v[lid.z + 8][lid.y + 0][lid.x + 0] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 0, 8));
-        shared_v[lid.z + 8][lid.y + 0][lid.x + 8] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 0, 8));
-        shared_v[lid.z + 8][lid.y + 8][lid.x + 0] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 8, 8));
-        shared_v[lid.z + 8][lid.y + 8][lid.x + 8] = gradient_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 8, 8));
+        shared_v[lid.z + 0][lid.y + 0][lid.x + 0] = load(params.pressure_input, 16 * wid + lid + make_int3(0, 0, 0)).x;
+        shared_v[lid.z + 0][lid.y + 0][lid.x + 8] = load(params.pressure_input, 16 * wid + lid + make_int3(8, 0, 0)).x;
+        shared_v[lid.z + 0][lid.y + 8][lid.x + 0] = load(params.pressure_input, 16 * wid + lid + make_int3(0, 8, 0)).x;
+        shared_v[lid.z + 0][lid.y + 8][lid.x + 8] = load(params.pressure_input, 16 * wid + lid + make_int3(8, 8, 0)).x;
+        shared_v[lid.z + 8][lid.y + 0][lid.x + 0] = load(params.pressure_input, 16 * wid + lid + make_int3(0, 0, 8)).x;
+        shared_v[lid.z + 8][lid.y + 0][lid.x + 8] = load(params.pressure_input, 16 * wid + lid + make_int3(8, 0, 8)).x;
+        shared_v[lid.z + 8][lid.y + 8][lid.x + 0] = load(params.pressure_input, 16 * wid + lid + make_int3(0, 8, 8)).x;
+        shared_v[lid.z + 8][lid.y + 8][lid.x + 8] = load(params.pressure_input, 16 * wid + lid + make_int3(8, 8, 8)).x;
         if (lindex < 256) {
             int2 lid_2                     = make_int2(lindex % 16, lindex / 16);
-            shared_v[lid_2.y][16][lid_2.x] = gradient_fetch_and_encode(params, 16 * wid + make_int3(lid_2.x, 16, lid_2.y));
-            shared_v[lid_2.y][lid_2.x][16] = gradient_fetch_and_encode(params, 16 * wid + make_int3(16, lid_2.x, lid_2.y));
+            shared_v[lid_2.y][16][lid_2.x] = load(params.pressure_input, 16 * wid + make_int3(lid_2.x, 16, lid_2.y)).x;
+            shared_v[lid_2.y][lid_2.x][16] = load(params.pressure_input, 16 * wid + make_int3(16, lid_2.x, lid_2.y)).x;
         } else {
             int2 lid_3                     = make_int2(lindex % 16, (lindex / 16) - 16);
-            shared_v[16][lid_3.y][lid_3.x] = gradient_fetch_and_encode(params, 16 * wid + make_int3(lid_3.x, lid_3.y, 16));
+            shared_v[16][lid_3.y][lid_3.x] = load(params.pressure_input, 16 * wid + make_int3(lid_3.x, lid_3.y, 16)).x;
             if (lindex < 256 + 1 * 64) {
                 if (lindex < 256 + 0 * 64 + 16) {
                     int lid_4               = lindex % 16;
-                    shared_v[lid_4][16][16] = gradient_fetch_and_encode(params, 16 * wid + make_int3(16, 16, lid_4));
+                    shared_v[lid_4][16][16] = load(params.pressure_input, 16 * wid + make_int3(16, 16, lid_4)).x;
                 }
             } else if (lindex < 256 + 2 * 64) {
                 if (lindex < 256 + 1 * 64 + 16) {
                     int lid_5               = lindex % 16;
-                    shared_v[16][lid_5][16] = gradient_fetch_and_encode(params, 16 * wid + make_int3(16, lid_5, 16));
+                    shared_v[16][lid_5][16] = load(params.pressure_input, 16 * wid + make_int3(16, lid_5, 16)).x;
                 }
             } else if (lindex < 256 + 3 * 64) {
                 if (lindex < 256 + 2 * 64 + 16) {
                     int lid_6               = lindex % 16;
-                    shared_v[16][16][lid_6] = gradient_fetch_and_encode(params, 16 * wid + make_int3(lid_6, 16, 16));
+                    shared_v[16][16][lid_6] = load(params.pressure_input, 16 * wid + make_int3(lid_6, 16, 16)).x;
                 }
             } else if (lindex < 256 + 4 * 64) {
-                if (lindex < 256 + 3 * 64 + 1) shared_v[16][16][16] = gradient_fetch_and_encode(params, 16 * wid + make_int3(16, 16, 16));
+                if (lindex < 256 + 3 * 64 + 1) shared_v[16][16][16] = load(params.pressure_input, 16 * wid + make_int3(16, 16, 16)).x;
             }
         }
         __threadfence_block();
@@ -320,14 +315,14 @@ namespace pyro {
                     if (wg_collision_mask != 0) collision_mask = load_uint(params.collision_mask_input, index).x == 255 ? 1.0f : 0.0f;
                     {
                         float3 v    = to_float3(load(params.velocity_input, index));
-                        float p_wsd = gradient_decode(lid_7 + make_int3(0, 0, 0), shared_v);
-                        float p_esd = gradient_decode(lid_7 + make_int3(+1, 0, 0), shared_v);
-                        float p_wnd = gradient_decode(lid_7 + make_int3(0, +1, 0), shared_v);
-                        float p_end = gradient_decode(lid_7 + make_int3(+1, +1, 0), shared_v);
-                        float p_wsu = gradient_decode(lid_7 + make_int3(0, 0, +1), shared_v);
-                        float p_esu = gradient_decode(lid_7 + make_int3(+1, 0, +1), shared_v);
-                        float p_wnu = gradient_decode(lid_7 + make_int3(0, +1, +1), shared_v);
-                        float p_enu = gradient_decode(lid_7 + make_int3(+1, +1, +1), shared_v);
+                        float p_wsd = shared_v[lid_7.z][lid_7.y][lid_7.x];
+                        float p_esd = shared_v[lid_7.z][lid_7.y][lid_7.x + 1];
+                        float p_wnd = shared_v[lid_7.z][lid_7.y + 1][lid_7.x];
+                        float p_end = shared_v[lid_7.z][lid_7.y + 1][lid_7.x + 1];
+                        float p_wsu = shared_v[lid_7.z + 1][lid_7.y][lid_7.x];
+                        float p_esu = shared_v[lid_7.z + 1][lid_7.y][lid_7.x + 1];
+                        float p_wnu = shared_v[lid_7.z + 1][lid_7.y + 1][lid_7.x];
+                        float p_enu = shared_v[lid_7.z + 1][lid_7.y + 1][lid_7.x + 1];
 
                         // ============================================================================
                         // Set the Outer High-Side Pressure
@@ -373,11 +368,6 @@ namespace pyro {
     // Multigrid Restriction
     // Transfer the fine residual to the next coarser RHS with separable full weighting.
     // ============================================================================
-    static __device__ __forceinline__ float restrict_fetch_and_encode(const RestrictParameters& params, int3 idx) {
-        float x = load(params.r_input, idx).x;
-        return x;
-    }
-    static __device__ __forceinline__ float restrict_decode(int3 idx, float (&shared_r)[17][17][17]) { return shared_r[idx.z][idx.y][idx.x]; }
     __global__ void restrict(RestrictParameters params) {
         // ============================================================================
         // Stage the Fine Residual Stencil
@@ -387,74 +377,74 @@ namespace pyro {
         int3 lid                                              = to_int3(make_uint3(threadIdx.x, threadIdx.y, threadIdx.z));
         int3 wid                                              = to_int3(make_uint3(blockIdx.x, blockIdx.y, blockIdx.z));
         int lindex                                            = int((threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)));
-        shared_r[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 0] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 0, 0));
-        shared_r[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 8] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 0, 0));
-        shared_r[1 + lid.z + 0][1 + lid.y + 8][1 + lid.x + 0] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 8, 0));
-        shared_r[1 + lid.z + 0][1 + lid.y + 8][1 + lid.x + 8] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 8, 0));
-        shared_r[1 + lid.z + 8][1 + lid.y + 0][1 + lid.x + 0] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 0, 8));
-        shared_r[1 + lid.z + 8][1 + lid.y + 0][1 + lid.x + 8] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 0, 8));
-        shared_r[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 0] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(0, 8, 8));
-        shared_r[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 8] = restrict_fetch_and_encode(params, 16 * wid + lid + make_int3(8, 8, 8));
+        shared_r[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 0] = load(params.r_input, 16 * wid + lid + make_int3(0, 0, 0)).x;
+        shared_r[1 + lid.z + 0][1 + lid.y + 0][1 + lid.x + 8] = load(params.r_input, 16 * wid + lid + make_int3(8, 0, 0)).x;
+        shared_r[1 + lid.z + 0][1 + lid.y + 8][1 + lid.x + 0] = load(params.r_input, 16 * wid + lid + make_int3(0, 8, 0)).x;
+        shared_r[1 + lid.z + 0][1 + lid.y + 8][1 + lid.x + 8] = load(params.r_input, 16 * wid + lid + make_int3(8, 8, 0)).x;
+        shared_r[1 + lid.z + 8][1 + lid.y + 0][1 + lid.x + 0] = load(params.r_input, 16 * wid + lid + make_int3(0, 0, 8)).x;
+        shared_r[1 + lid.z + 8][1 + lid.y + 0][1 + lid.x + 8] = load(params.r_input, 16 * wid + lid + make_int3(8, 0, 8)).x;
+        shared_r[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 0] = load(params.r_input, 16 * wid + lid + make_int3(0, 8, 8)).x;
+        shared_r[1 + lid.z + 8][1 + lid.y + 8][1 + lid.x + 8] = load(params.r_input, 16 * wid + lid + make_int3(8, 8, 8)).x;
         if (lindex < 256) {
             int2 lid_2                            = make_int2(lindex % 16, lindex / 16);
-            shared_r[0][1 + lid_2.y][1 + lid_2.x] = restrict_fetch_and_encode(params, 16 * wid + make_int3(lid_2.x, lid_2.y, -1));
+            shared_r[0][1 + lid_2.y][1 + lid_2.x] = load(params.r_input, 16 * wid + make_int3(lid_2.x, lid_2.y, -1)).x;
         } else {
             int2 lid_3                            = make_int2(lindex % 16, (lindex / 16) - 16);
-            shared_r[1 + lid_3.y][0][1 + lid_3.x] = restrict_fetch_and_encode(params, 16 * wid + make_int3(lid_3.x, -1, lid_3.y));
+            shared_r[1 + lid_3.y][0][1 + lid_3.x] = load(params.r_input, 16 * wid + make_int3(lid_3.x, -1, lid_3.y)).x;
         }
         if (lindex < 256) {
             int2 lid_4                            = make_int2(lindex % 16, lindex / 16);
-            shared_r[1 + lid_4.y][1 + lid_4.x][0] = restrict_fetch_and_encode(params, 16 * wid + make_int3(-1, lid_4.x, lid_4.y));
+            shared_r[1 + lid_4.y][1 + lid_4.x][0] = load(params.r_input, 16 * wid + make_int3(-1, lid_4.x, lid_4.y)).x;
         } else if (lindex < 256 + 1 * 64) {
             if (lindex < 256 + 0 * 64 + 16) {
                 int lid_5                 = lindex % 16;
-                shared_r[0][0][1 + lid_5] = restrict_fetch_and_encode(params, 16 * wid + make_int3(lid_5, -1, -1));
+                shared_r[0][0][1 + lid_5] = load(params.r_input, 16 * wid + make_int3(lid_5, -1, -1)).x;
             }
         } else if (lindex < 256 + 2 * 64) {
             if (lindex < 256 + 1 * 64 + 16) {
                 int lid_6                 = lindex % 16;
-                shared_r[0][1 + lid_6][0] = restrict_fetch_and_encode(params, 16 * wid + make_int3(-1, lid_6, -1));
+                shared_r[0][1 + lid_6][0] = load(params.r_input, 16 * wid + make_int3(-1, lid_6, -1)).x;
             }
         } else if (lindex < 256 + 3 * 64) {
             if (lindex < 256 + 2 * 64 + 16) {
                 int lid_7                 = lindex % 16;
-                shared_r[1 + lid_7][0][0] = restrict_fetch_and_encode(params, 16 * wid + make_int3(-1, -1, lid_7));
+                shared_r[1 + lid_7][0][0] = load(params.r_input, 16 * wid + make_int3(-1, -1, lid_7)).x;
             }
         } else if (lindex < 256 + 4 * 64) {
-            if (lindex < 256 + 3 * 64 + 1) shared_r[0][0][0] = restrict_fetch_and_encode(params, 16 * wid + make_int3(-1, -1, -1));
+            if (lindex < 256 + 3 * 64 + 1) shared_r[0][0][0] = load(params.r_input, 16 * wid + make_int3(-1, -1, -1)).x;
         }
         __threadfence_block();
         __syncthreads();
         {
             int3 idx    = 8 * wid + lid;
             int3 lid_8  = lid * 2;
-            float r_wsd = restrict_decode(1 + lid_8 + make_int3(-1, -1, -1), shared_r);
-            float r_wsc = restrict_decode(1 + lid_8 + make_int3(-1, -1, +0), shared_r);
-            float r_wsu = restrict_decode(1 + lid_8 + make_int3(-1, -1, +1), shared_r);
-            float r_wcd = restrict_decode(1 + lid_8 + make_int3(-1, +0, -1), shared_r);
-            float r_wcc = restrict_decode(1 + lid_8 + make_int3(-1, +0, +0), shared_r);
-            float r_wcu = restrict_decode(1 + lid_8 + make_int3(-1, +0, +1), shared_r);
-            float r_wnd = restrict_decode(1 + lid_8 + make_int3(-1, +1, -1), shared_r);
-            float r_wnc = restrict_decode(1 + lid_8 + make_int3(-1, +1, +0), shared_r);
-            float r_wnu = restrict_decode(1 + lid_8 + make_int3(-1, +1, +1), shared_r);
-            float r_csd = restrict_decode(1 + lid_8 + make_int3(+0, -1, -1), shared_r);
-            float r_csc = restrict_decode(1 + lid_8 + make_int3(+0, -1, +0), shared_r);
-            float r_csu = restrict_decode(1 + lid_8 + make_int3(+0, -1, +1), shared_r);
-            float r_ccd = restrict_decode(1 + lid_8 + make_int3(+0, +0, -1), shared_r);
-            float r_ccc = restrict_decode(1 + lid_8 + make_int3(+0, +0, +0), shared_r);
-            float r_ccu = restrict_decode(1 + lid_8 + make_int3(+0, +0, +1), shared_r);
-            float r_cnd = restrict_decode(1 + lid_8 + make_int3(+0, +1, -1), shared_r);
-            float r_cnc = restrict_decode(1 + lid_8 + make_int3(+0, +1, +0), shared_r);
-            float r_cnu = restrict_decode(1 + lid_8 + make_int3(+0, +1, +1), shared_r);
-            float r_esd = restrict_decode(1 + lid_8 + make_int3(+1, -1, -1), shared_r);
-            float r_esc = restrict_decode(1 + lid_8 + make_int3(+1, -1, +0), shared_r);
-            float r_esu = restrict_decode(1 + lid_8 + make_int3(+1, -1, +1), shared_r);
-            float r_ecd = restrict_decode(1 + lid_8 + make_int3(+1, +0, -1), shared_r);
-            float r_ecc = restrict_decode(1 + lid_8 + make_int3(+1, +0, +0), shared_r);
-            float r_ecu = restrict_decode(1 + lid_8 + make_int3(+1, +0, +1), shared_r);
-            float r_end = restrict_decode(1 + lid_8 + make_int3(+1, +1, -1), shared_r);
-            float r_enc = restrict_decode(1 + lid_8 + make_int3(+1, +1, +0), shared_r);
-            float r_enu = restrict_decode(1 + lid_8 + make_int3(+1, +1, +1), shared_r);
+            float r_wsd = shared_r[lid_8.z][lid_8.y][lid_8.x];
+            float r_wsc = shared_r[lid_8.z + 1][lid_8.y][lid_8.x];
+            float r_wsu = shared_r[lid_8.z + 2][lid_8.y][lid_8.x];
+            float r_wcd = shared_r[lid_8.z][lid_8.y + 1][lid_8.x];
+            float r_wcc = shared_r[lid_8.z + 1][lid_8.y + 1][lid_8.x];
+            float r_wcu = shared_r[lid_8.z + 2][lid_8.y + 1][lid_8.x];
+            float r_wnd = shared_r[lid_8.z][lid_8.y + 2][lid_8.x];
+            float r_wnc = shared_r[lid_8.z + 1][lid_8.y + 2][lid_8.x];
+            float r_wnu = shared_r[lid_8.z + 2][lid_8.y + 2][lid_8.x];
+            float r_csd = shared_r[lid_8.z][lid_8.y][lid_8.x + 1];
+            float r_csc = shared_r[lid_8.z + 1][lid_8.y][lid_8.x + 1];
+            float r_csu = shared_r[lid_8.z + 2][lid_8.y][lid_8.x + 1];
+            float r_ccd = shared_r[lid_8.z][lid_8.y + 1][lid_8.x + 1];
+            float r_ccc = shared_r[lid_8.z + 1][lid_8.y + 1][lid_8.x + 1];
+            float r_ccu = shared_r[lid_8.z + 2][lid_8.y + 1][lid_8.x + 1];
+            float r_cnd = shared_r[lid_8.z][lid_8.y + 2][lid_8.x + 1];
+            float r_cnc = shared_r[lid_8.z + 1][lid_8.y + 2][lid_8.x + 1];
+            float r_cnu = shared_r[lid_8.z + 2][lid_8.y + 2][lid_8.x + 1];
+            float r_esd = shared_r[lid_8.z][lid_8.y][lid_8.x + 2];
+            float r_esc = shared_r[lid_8.z + 1][lid_8.y][lid_8.x + 2];
+            float r_esu = shared_r[lid_8.z + 2][lid_8.y][lid_8.x + 2];
+            float r_ecd = shared_r[lid_8.z][lid_8.y + 1][lid_8.x + 2];
+            float r_ecc = shared_r[lid_8.z + 1][lid_8.y + 1][lid_8.x + 2];
+            float r_ecu = shared_r[lid_8.z + 2][lid_8.y + 1][lid_8.x + 2];
+            float r_end = shared_r[lid_8.z][lid_8.y + 2][lid_8.x + 2];
+            float r_enc = shared_r[lid_8.z + 1][lid_8.y + 2][lid_8.x + 2];
+            float r_enu = shared_r[lid_8.z + 2][lid_8.y + 2][lid_8.x + 2];
 
             // ============================================================================
             // Apply Three-Axis Full Weighting
@@ -499,10 +489,8 @@ namespace pyro {
             if ((params.bbox_collision_mask & 0x10) != 0) idx2.y = max(1, idx2.y);
             if ((params.bbox_collision_mask & 0x20) != 0) idx2.y = min(params.size.y - 1, idx2.y);
         }
-        float x = load(params.e_input, idx2).x;
-        return x;
+        return load(params.e_input, idx2).x;
     }
-    static __device__ __forceinline__ float prolongate_decode(int3 idx, float (&shared_e)[9][9][9]) { return shared_e[idx.z][idx.y][idx.x]; }
     __global__ void prolongate(ProlongateParameters params) {
         // ============================================================================
         // Stage Coarse Corrections
@@ -556,14 +544,14 @@ namespace pyro {
                     // ============================================================================
                     uint3 idx    = to_uint3(lid_8 / 2);
                     uint3 offset = to_uint3(lid_8 % 2);
-                    float e_wsd  = prolongate_decode(make_int3(idx.x, idx.y, idx.z), shared_e);
-                    float e_wsu  = prolongate_decode(make_int3(idx.x, idx.y, idx.z + offset.z), shared_e);
-                    float e_wnd  = prolongate_decode(make_int3(idx.x, idx.y + offset.y, idx.z), shared_e);
-                    float e_wnu  = prolongate_decode(make_int3(idx.x, idx.y + offset.y, idx.z + offset.z), shared_e);
-                    float e_esd  = prolongate_decode(make_int3(idx.x + offset.x, idx.y, idx.z), shared_e);
-                    float e_esu  = prolongate_decode(make_int3(idx.x + offset.x, idx.y, idx.z + offset.z), shared_e);
-                    float e_end  = prolongate_decode(make_int3(idx.x + offset.x, idx.y + offset.y, idx.z), shared_e);
-                    float e_enu  = prolongate_decode(make_int3(idx.x + offset.x, idx.y + offset.y, idx.z + offset.z), shared_e);
+                    float e_wsd  = shared_e[idx.z][idx.y][idx.x];
+                    float e_wsu  = shared_e[idx.z + offset.z][idx.y][idx.x];
+                    float e_wnd  = shared_e[idx.z][idx.y + offset.y][idx.x];
+                    float e_wnu  = shared_e[idx.z + offset.z][idx.y + offset.y][idx.x];
+                    float e_esd  = shared_e[idx.z][idx.y][idx.x + offset.x];
+                    float e_esu  = shared_e[idx.z + offset.z][idx.y][idx.x + offset.x];
+                    float e_end  = shared_e[idx.z][idx.y + offset.y][idx.x + offset.x];
+                    float e_enu  = shared_e[idx.z + offset.z][idx.y + offset.y][idx.x + offset.x];
                     float e      = 0.125f * (e_wsd + e_wsu + e_wnd + e_wnu + e_esd + e_esu + e_end + e_enu);
                     float x      = load(params.x_input, idx2).x;
                     store(params.x_output, idx2, make_float4(x + e, 0.0f, 0.0f, 0.0f));
@@ -590,7 +578,7 @@ namespace pyro {
         if (lower_y) idx2.y = max(0, idx2.y);
         if (lower_z) idx2.z = max(0, idx2.z);
         float x = load(params.x_input, idx2).x;
-        float o = floor(unpack_unorm(load_uint(params.o_input, idx2).x).x);
+        float o = floorf(unpack_unorm(load_uint(params.o_input, idx2).x).x);
         return pack_half(make_float2(x, o));
     }
     static __device__ __forceinline__ float2 corner_sor_decode(int3 idx, unsigned int (&shared_x)[19][20][20]) { return unpack_half(shared_x[idx.z][idx.y][idx.x]); }
@@ -1035,7 +1023,7 @@ namespace pyro {
     template <bool top_level>
     static __device__ __forceinline__ unsigned int corner_residual_fetch_and_encode(const CornerResidualParameters<top_level>& params, int3 idx) {
         float x = load(params.x_input, idx).x;
-        float o = floor(unpack_unorm(load_uint(params.o_input, idx).x).x);
+        float o = floorf(unpack_unorm(load_uint(params.o_input, idx).x).x);
         return pack_half(make_float2(x, o));
     }
     static __device__ __forceinline__ float2 corner_residual_decode(int3 idx, unsigned int (&shared_x)[18][18][18]) { return unpack_half(shared_x[idx.z][idx.y][idx.x]); }
@@ -1273,7 +1261,7 @@ namespace pyro {
     static __device__ __forceinline__ unsigned int vertex_correction_fetch_and_encode(const VertexCorrectionParameters<top_level>& params, uint3 idx) {
         if (any(greater_equal(idx, params.size))) return 0;
         float x = load(params.x_input, to_int3(idx)).x;
-        float o = floor(unpack_unorm(load_uint(params.o_input, to_int3(idx)).x).x);
+        float o = floorf(unpack_unorm(load_uint(params.o_input, to_int3(idx)).x).x);
         return pack_half(make_float2(x, o));
     }
     static __device__ __forceinline__ float2 vertex_correction_decode(uint3 idx, unsigned int (&shared_x)[18][18][18]) { return unpack_half(shared_x[idx.z][idx.y][idx.x]); }
