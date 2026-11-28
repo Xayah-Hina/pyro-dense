@@ -6,7 +6,7 @@ Counts cover direct field accesses and explicit initialization. Writes through a
 
 ## `SourceConfig`
 
-Controls emission, velocity sources, scalar decay, thermochemistry, buoyancy, and volume masking. The node definitions use one list of percentage-valued source parameters when building node defaults and when converting authored values back to solver units. [Percentage keys](../../headless/graph/definitions/physics_bindings.hpp#L39) · [Node defaults](../../headless/graph/definitions/simulation.cpp#L294) · [Solver input conversion](../../headless/playback/playback.cu#L335)
+Controls emission, velocity sources, scalar decay, thermochemistry, buoyancy, and volume masking. The runtime converts the USD domain gravity scale to solver units using the voxel size. [Scene binding](../../app/simulation/simulation.cu)
 
 Defaults are declared on the members of [`SourceConfig`](../../solver/forces.cuh#L11).
 
@@ -80,107 +80,90 @@ Bit 0 enables velocity and divergence stores. Bit 1 enables scalar stores.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/playback/playback.cu:70](../../headless/playback/playback.cu#L70) | [`Playback::apply_inputs()`](../../headless/playback/playback.cu#L36) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:644](../../solver/forces.cu#L644) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `buoyancy`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:124](../../headless/graph/definitions/physics_bindings.hpp#L124) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:564](../../solver/forces.cu#L564) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `smoke_weight`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:125](../../headless/graph/definitions/physics_bindings.hpp#L125) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:562](../../solver/forces.cu#L562) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `fuel_weight`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:126](../../headless/graph/definitions/physics_bindings.hpp#L126) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:563](../../solver/forces.cu#L563) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `overall_gravity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:127](../../headless/graph/definitions/physics_bindings.hpp#L127) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:565](../../solver/forces.cu#L565) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `start_forces`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/playback/playback.cu:147](../../headless/playback/playback.cu#L147) | [`Playback::apply_inputs()`](../../headless/playback/playback.cu#L36) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:506](../../solver/forces.cu#L506) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `num_forces`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/playback/playback.cu:150](../../headless/playback/playback.cu#L150) | [`Playback::apply_inputs()`](../../headless/playback/playback.cu#L36) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:505](../../solver/forces.cu#L505) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `force_tightness`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:128](../../headless/graph/definitions/physics_bindings.hpp#L128) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:509](../../solver/forces.cu#L509) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `force_dissipation_rate`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:129](../../headless/graph/definitions/physics_bindings.hpp#L129) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:438](../../solver/forces.cu#L438) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `wind_direction`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/playback/playback.cu:66](../../headless/playback/playback.cu#L66) | [`Playback::apply_inputs()`](../../headless/playback/playback.cu#L36) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:130](../../headless/graph/definitions/physics_bindings.hpp#L130) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:423](../../solver/forces.cu#L423) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `wind_speed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/playback/playback.cu:67](../../headless/playback/playback.cu#L67) | [`Playback::apply_inputs()`](../../headless/playback/playback.cu#L36) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:131](../../headless/graph/definitions/physics_bindings.hpp#L131) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:422](../../solver/forces.cu#L422) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ### `wind_chaos`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:132](../../headless/graph/definitions/physics_bindings.hpp#L132) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:422](../../solver/forces.cu#L422) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `wind_randomization`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:133](../../headless/graph/definitions/physics_bindings.hpp#L133) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:427](../../solver/forces.cu#L427) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `temperature_cooling`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:134](../../headless/graph/definitions/physics_bindings.hpp#L134) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:347](../../solver/forces.cu#L347) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `smoke_dissipation`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:135](../../headless/graph/definitions/physics_bindings.hpp#L135) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:348](../../solver/forces.cu#L348) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [forces.cu:517](../../solver/forces.cu#L517) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -188,7 +171,6 @@ Bit 0 enables velocity and divergence stores. Bit 1 enables scalar stores.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:136](../../headless/graph/definitions/physics_bindings.hpp#L136) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:348](../../solver/forces.cu#L348) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [forces.cu:517](../../solver/forces.cu#L517) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -196,133 +178,114 @@ Bit 0 enables velocity and divergence stores. Bit 1 enables scalar stores.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:137](../../headless/graph/definitions/physics_bindings.hpp#L137) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:345](../../solver/forces.cu#L345) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `fuel_dissipation_rate`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:138](../../headless/graph/definitions/physics_bindings.hpp#L138) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:345](../../solver/forces.cu#L345) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `flames_dissipation`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:139](../../headless/graph/definitions/physics_bindings.hpp#L139) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:346](../../solver/forces.cu#L346) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `flames_dissipation_rate`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:140](../../headless/graph/definitions/physics_bindings.hpp#L140) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:346](../../solver/forces.cu#L346) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `combustion_ignition_temperature`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:141](../../headless/graph/definitions/physics_bindings.hpp#L141) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:383](../../solver/forces.cu#L383) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `combustion_prog_combustion`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:142](../../headless/graph/definitions/physics_bindings.hpp#L142) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:385](../../solver/forces.cu#L385) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `combustion_fuel_loss`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:143](../../headless/graph/definitions/physics_bindings.hpp#L143) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:388](../../solver/forces.cu#L388) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `combustion_flames_gain`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:144](../../headless/graph/definitions/physics_bindings.hpp#L144) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:389](../../solver/forces.cu#L389) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `combustion_temperature_gain`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:145](../../headless/graph/definitions/physics_bindings.hpp#L145) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:390](../../solver/forces.cu#L390) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `combustion_gas_release`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:146](../../headless/graph/definitions/physics_bindings.hpp#L146) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:391](../../solver/forces.cu#L391) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `fuel_oif`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:147](../../headless/graph/definitions/physics_bindings.hpp#L147) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:359](../../solver/forces.cu#L359) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `flames_oxygen_weight`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:148](../../headless/graph/definitions/physics_bindings.hpp#L148) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:358](../../solver/forces.cu#L358) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `extinction_smoke_temperature`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:149](../../headless/graph/definitions/physics_bindings.hpp#L149) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:367](../../solver/forces.cu#L367) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `combustion_prog_extinction`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:150](../../headless/graph/definitions/physics_bindings.hpp#L150) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:370](../../solver/forces.cu#L370) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `extinction_flames_loss`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:151](../../headless/graph/definitions/physics_bindings.hpp#L151) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:373](../../solver/forces.cu#L373) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `extinction_smoke_gain`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:152](../../headless/graph/definitions/physics_bindings.hpp#L152) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:374](../../solver/forces.cu#L374) | [`inject_emit_voxel_combustion()`](../../solver/forces.cu#L339) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `shredding_intensity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:153](../../headless/graph/definitions/physics_bindings.hpp#L153) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:540](../../solver/forces.cu#L540) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `shredding_temp_threshold`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:154](../../headless/graph/definitions/physics_bindings.hpp#L154) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:538](../../solver/forces.cu#L538) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `shredding_threshold_width`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:155](../../headless/graph/definitions/physics_bindings.hpp#L155) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:539](../../solver/forces.cu#L539) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `mask_shape`
@@ -331,21 +294,18 @@ Selects a sphere, box, or cylinder mask in normalized domain coordinates.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:156](../../headless/graph/definitions/physics_bindings.hpp#L156) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:595](../../solver/forces.cu#L595) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `mask_intensity`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:157](../../headless/graph/definitions/physics_bindings.hpp#L157) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:593](../../solver/forces.cu#L593) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `mask_distance`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:158](../../headless/graph/definitions/physics_bindings.hpp#L158) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:596](../../solver/forces.cu#L596) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `pressure_offset`
@@ -354,7 +314,6 @@ Offset used when sampling animated emitter divergence noise.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/playback/playback.cu:57](../../headless/playback/playback.cu#L57) | [`Playback::apply_inputs()`](../../headless/playback/playback.cu#L36) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:642](../../solver/forces.cu#L642) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `VorticityConfig`
@@ -381,7 +340,6 @@ struct VorticityConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:159](../../headless/graph/definitions/physics_bindings.hpp#L159) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:71](../../solver/solver.cu#L71) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [forces.cu:167](../../solver/forces.cu#L167) | [`vorticity_confinement()`](../../solver/forces.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
@@ -389,7 +347,6 @@ struct VorticityConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:160](../../headless/graph/definitions/physics_bindings.hpp#L160) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:71](../../solver/solver.cu#L71) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [forces.cu:195](../../solver/forces.cu#L195) | [`vorticity_confinement()`](../../solver/forces.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
@@ -397,49 +354,42 @@ struct VorticityConfig {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:161](../../headless/graph/definitions/physics_bindings.hpp#L161) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:160](../../solver/forces.cu#L160) | [`vorticity_confinement()`](../../solver/forces.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `vorticity_temperature`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:162](../../headless/graph/definitions/physics_bindings.hpp#L162) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:159](../../solver/forces.cu#L159) | [`vorticity_confinement()`](../../solver/forces.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `vorticity_smoke`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:163](../../headless/graph/definitions/physics_bindings.hpp#L163) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:161](../../solver/forces.cu#L161) | [`vorticity_confinement()`](../../solver/forces.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `vorticity_constant`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:164](../../headless/graph/definitions/physics_bindings.hpp#L164) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:162](../../solver/forces.cu#L162) | [`vorticity_confinement()`](../../solver/forces.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `vorticity_temperature_thresholds`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:165](../../headless/graph/definitions/physics_bindings.hpp#L165) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:163](../../solver/forces.cu#L163) | [`vorticity_confinement()`](../../solver/forces.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `vorticity_smoke_thresholds`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:166](../../headless/graph/definitions/physics_bindings.hpp#L166) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:164](../../solver/forces.cu#L164) | [`vorticity_confinement()`](../../solver/forces.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `vorticity_ramp`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:167](../../headless/graph/definitions/physics_bindings.hpp#L167) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [forces.cu:188](../../solver/forces.cu#L188) | [`vorticity_confinement()`](../../solver/forces.cu#L96) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 
 ## `VelocityReductionParameters`

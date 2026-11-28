@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-28
  */
 
 #include "diffusion.cuh"
@@ -67,6 +67,12 @@ namespace pyro {
         }
         store(params.output, index, sum);
     }
+    void Diffusion::reset() {
+        variance = {};
+        color_variance = velocity_variance = 0;
+        passes.clear();
+    }
+
     void Diffusion::prepare(const DiffusionConfig& config, float fps, float voxel_size, bool colored_smoke, int upscale) {
         this->passes.clear();
 

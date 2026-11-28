@@ -53,7 +53,7 @@ The evaluator takes the particle buffer, simulation time and sphere-trace flag e
 | [scene_device.cuh:442](../../solver/scene_device.cuh#L442) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:66](../../solver/collision.cu#L66) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:141](../../solver/collision.cu#L141) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/volume_process.cu:57](../../headless/volume_process.cu#L57) | [`OutputParameters::mask_distance()`](../../headless/volume_process.cu#L45) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:55](../../app/simulation/volume_process.cu#L55) | [`OutputParameters::mask_distance()`](../../app/simulation/volume_process.cu#L43) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `distance_force_mask()`
 

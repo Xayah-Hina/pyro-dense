@@ -22,14 +22,11 @@ set(CMAKE_CUDA_RUNTIME_LIBRARY Shared)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # ============================================================================
-# Dependencies
+# CUDA Solver
 # ============================================================================
 find_package(CUDAToolkit REQUIRED)
-
-# ============================================================================
-# Pyro
-# ============================================================================
-add_library(pyro_solver STATIC
+add_library(pyro_solver STATIC)
+target_sources(pyro_solver PRIVATE
         solver/grid.cu
         solver/scene.cu
         solver/particles.cu
@@ -41,163 +38,115 @@ add_library(pyro_solver STATIC
         solver/pressure.cu
         solver/solver.cu
 )
-target_compile_options(pyro_solver PRIVATE "$<$<COMPILE_LANGUAGE:CUDA>:--use_fast_math>")
+target_compile_options(pyro_solver PRIVATE --use_fast_math)
 target_include_directories(pyro_solver PUBLIC solver)
 target_link_libraries(pyro_solver PUBLIC CUDA::cudart)
 
 if (WIN32)
-    target_compile_options(pyro_solver PRIVATE "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=/Zc:preprocessor>")
-    target_compile_definitions(pyro_solver PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-
-    option(PYRO_BUILD_HEADLESS "Build the Windows headless command-line application" ON)
-    option(PYRO_BUILD_EDITOR "Build the Windows visualization editor" ON)
+    target_compile_options(pyro_solver PUBLIC
+            "$<$<COMPILE_LANGUAGE:CXX>:/Zc:preprocessor>"
+            "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=/Zc:preprocessor>"
+    )
+    target_compile_definitions(pyro_solver PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
+    configure_file("${CUDAToolkit_BIN_DIR}/x64/cudart64_${CUDAToolkit_VERSION_MAJOR}.dll" "${PROJECT_BINARY_DIR}" COPYONLY)
 
     # ============================================================================
-    # Headless Scene Runtime
+    # Windows Application Dependencies
     # ============================================================================
-    if (PYRO_BUILD_HEADLESS OR PYRO_BUILD_EDITOR)
-        include("cmake/json.cmake")
-        include("cmake/vulkan.cmake")
-        include("cmake/slang.cmake")
-
-        # ============================================================================
-        # Compile Render Shaders
-        # ============================================================================
-        set(render_shaders "")
-        foreach (shader IN ITEMS
-                shadow-x shadow-y shadow-z
-                volume_colored volume_unlit volume_unlit_colored
-                shape_inject mip_reduce mip_mix occupancy lighting
-                scatter-x scatter-y scatter-z scatter_merge
-                volume_depth shape_depth sky ground shapes volume tonemap fxaa color
-                bloom-downsample bloom-horizontal bloom-vertical
-                composite-vertex composite-fragment
-        )
-            set(source "${shader}")
-            set(entry main)
-            set(stage compute)
-            if (shader MATCHES "^composite-(.+)$")
-                set(source composite)
-                set(stage "${CMAKE_MATCH_1}")
-                set(entry "${stage}_main")
-            elseif (shader MATCHES "^bloom-(.+)$")
-                set(source bloom)
-                set(entry "${CMAKE_MATCH_1}")
-            elseif (shader MATCHES "^(shadow|scatter)-([xyz])$")
-                set(source "${CMAKE_MATCH_1}")
-                set(entry "${CMAKE_MATCH_2}_main")
-            endif ()
-            set(shader_output "${CMAKE_CURRENT_BINARY_DIR}/headless/render/shaders/${shader}.spv")
-            add_custom_command(OUTPUT "${shader_output}"
-                    COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/headless/render/shaders"
-                    COMMAND Slang::Compiler "${CMAKE_CURRENT_SOURCE_DIR}/headless/render/shaders/${source}.slang"
-                            -target spirv -profile spirv_1_6 -entry "${entry}" -stage "${stage}"
-                            -matrix-layout-column-major -fp-mode fast -O3
-                            -o "${shader_output}" -depfile "${shader_output}.d"
-                    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/headless/render/shaders/${source}.slang" Slang::Compiler
-                    DEPFILE "${shader_output}.d"
-                    DEPENDS_EXPLICIT_ONLY
-                    VERBATIM
-            )
-            list(APPEND render_shaders "${shader_output}")
-        endforeach ()
-        set_source_files_properties(${render_shaders} PROPERTIES HEADER_FILE_ONLY TRUE)
-
-        # ============================================================================
-        # Build the Headless Library
-        # ============================================================================
-        set(CMAKE_CXX_SCAN_FOR_MODULES ON)
-        set_source_files_properties(headless/volume_process.cu PROPERTIES COMPILE_OPTIONS --use_fast_math)
-        set_property(SOURCE headless/render/renderer.cpp PROPERTY COMPILE_DEFINITIONS
-                PYRO_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
-                PYRO_VERSION_MINOR=${PROJECT_VERSION_MINOR}
-                PYRO_VERSION_PATCH=${PROJECT_VERSION_PATCH}
-        )
-        configure_file("${CUDAToolkit_BIN_DIR}/x64/cudart64_${CUDAToolkit_VERSION_MAJOR}.dll" "${PROJECT_BINARY_DIR}" COPYONLY)
-        add_library(pyro_headless_core STATIC
-                headless/graph/curve.cpp
-                headless/graph/definitions/catalog.cpp
-                headless/graph/definitions/forces.cpp
-                headless/graph/definitions/particles.cpp
-                headless/graph/definitions/rendering.cpp
-                headless/graph/definitions/shapes.cpp
-                headless/graph/definitions/signals.cpp
-                headless/graph/definitions/simulation.cpp
-                headless/graph/definitions/sources.cpp
-                headless/graph/evaluation.cpp
-                headless/graph/gradient.cpp
-                headless/graph/graph.cpp
-                headless/graph/math.cpp
-                headless/graph/modulation.cpp
-                headless/graph/scene_file.cpp
-                headless/playback/burst.cu
-                headless/playback/domain.cpp
-                headless/playback/particle_sources.cu
-                headless/playback/playback.cu
-                headless/playback/shape_inputs.cu
-                headless/playback/shape_particles.cu
-                headless/volume_process.cu
-                headless/render/image_output.cpp
-                headless/render/interop.cu
-                headless/render/renderer.cpp
-                headless/render/shared_volume.cpp
-                headless/render/targets.cpp
-                headless/session.cpp
-                ${render_shaders}
-        )
-        target_sources(pyro_headless_core PUBLIC
-                FILE_SET CXX_MODULES BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/headless" FILES
-                headless/graph/scene_file.ixx
-                headless/render/image_output.ixx
-                headless/render/renderer.ixx
-                headless/render/targets.ixx
-                headless/session.ixx
-        )
-        target_include_directories(pyro_headless_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/headless")
-        target_compile_options(pyro_headless_core PUBLIC
-                "$<$<COMPILE_LANGUAGE:CXX>:/W4;/permissive-;/Zc:preprocessor>"
-                "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=/Zc:preprocessor>"
-        )
-        target_compile_definitions(pyro_headless_core PRIVATE PYRO_RENDER_SHADER_DIR="${CMAKE_CURRENT_BINARY_DIR}/headless/render/shaders")
-        target_link_libraries(pyro_headless_core PUBLIC pyro_solver vulkan PRIVATE nlohmann_json::nlohmann_json windowscodecs ole32 uuid)
-    endif ()
+    include("cmake/onetbb.cmake")
+    include("cmake/openusd.cmake")
+    include("cmake/vulkan.cmake")
+    include("cmake/slang.cmake")
 
     # ============================================================================
     # Headless Command Line
     # ============================================================================
-    if (PYRO_BUILD_HEADLESS)
-        add_executable(pyro_headless headless/main.cpp)
-        target_link_libraries(pyro_headless PRIVATE pyro_headless_core ole32)
-    endif ()
+    add_executable(pyro_headless)
+    target_sources(pyro_headless
+        PRIVATE
+            app/headless/main.cpp
+            app/headless/commands.cpp
+            app/headless/image_writer.cpp
+        PRIVATE FILE_SET CXX_MODULES BASE_DIRS app FILES
+            app/headless/commands.ixx
+            app/headless/image_writer.ixx
+    )
+    target_link_libraries(pyro_headless PRIVATE windowscodecs ole32 uuid)
 
     # ============================================================================
     # Interactive Editor
     # ============================================================================
-    if (PYRO_BUILD_EDITOR)
-        include("cmake/imgui.cmake")
-        add_executable(pyro_editor WIN32
-                editor/curve_editor.cpp
-                editor/document.cpp
-                editor/inspector.cpp
-                editor/main.cpp
-                editor/node_canvas.cpp
-                editor/presentation.cpp
-                editor/ui.cpp
-                editor/window.cpp
-                editor/workspace.cpp
+    add_executable(pyro_editor WIN32)
+    target_sources(pyro_editor
+        PRIVATE
+            app/editor/editor.cpp
+            app/editor/window.cpp
+            app/editor/presentation.cpp
+        PRIVATE FILE_SET CXX_MODULES BASE_DIRS app FILES
+            app/editor/window.ixx
+            app/editor/presentation.ixx
+    )
+    target_link_libraries(pyro_editor PRIVATE user32 shell32 dwmapi)
+
+    # ============================================================================
+    # Shared Application Sources
+    # ============================================================================
+    set_source_files_properties(app/simulation/volume_process.cu PROPERTIES COMPILE_OPTIONS --use_fast_math)
+    set_property(SOURCE app/headless/main.cpp app/editor/editor.cpp PROPERTY COMPILE_DEFINITIONS
+            PYRO_DEFAULT_SCENE="${PROJECT_SOURCE_DIR}/scenes/smoke_plume.usda"
+    )
+    set_property(SOURCE app/render/device.cpp PROPERTY COMPILE_DEFINITIONS
+            PYRO_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
+            PYRO_VERSION_MINOR=${PROJECT_VERSION_MINOR}
+            PYRO_VERSION_PATCH=${PROJECT_VERSION_PATCH}
+    )
+
+    foreach (target IN ITEMS pyro_headless pyro_editor)
+        target_sources(${target}
+            PRIVATE
+                app/scene/document.cpp
+                app/scene/stage_reader.cpp
+                app/simulation/mesh_volume.cu
+                app/simulation/simulation.cu
+                app/simulation/volume_process.cu
+                app/render/device.cpp
+                app/render/interop.cu
+                app/render/shared_volume.cpp
+                app/render/renderer.cpp
+                app/render/volume_view.cpp
+            PRIVATE FILE_SET CXX_MODULES FILES
+                app/scene/document.ixx
+                app/scene/stage_reader.ixx
+                app/simulation/playback.ixx
+                app/render/device.ixx
+                app/render/renderer.ixx
+                app/render/volume_view.ixx
         )
-        target_sources(pyro_editor PRIVATE
-                FILE_SET CXX_MODULES BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/editor" FILES
-                editor/curve_editor.ixx
-                editor/document.ixx
-                editor/inspector.ixx
-                editor/layout.ixx
-                editor/node_canvas.ixx
-                editor/presentation.ixx
-                editor/ui.ixx
-                editor/window.ixx
-                editor/workspace.ixx
+        target_include_directories(${target} PRIVATE app)
+        target_link_libraries(${target} PRIVATE pyro_solver OpenUSD::Core vulkan)
+        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/W4;/permissive->")
+
+        # ============================================================================
+        # Compile Render Shaders
+        # ============================================================================
+        set(shader_dir "${PROJECT_BINARY_DIR}/app/${target}/shaders")
+        target_compile_definitions(${target} PRIVATE PYRO_RENDER_SHADER_DIR="${shader_dir}")
+        foreach (shader IN ITEMS
+                volume_colored volume_unlit volume_unlit_colored
+                shape_inject mip_reduce mip_mix occupancy lighting scatter_merge
+                volume_depth shape_depth sky ground shapes volume tonemap fxaa color
         )
-        target_link_libraries(pyro_editor PRIVATE pyro_headless_core imgui user32 gdi32 dwmapi ole32 uuid shell32)
-    endif ()
+            compile_slang_shader(${target} "${shader_dir}" ${shader} main compute ${shader})
+        endforeach ()
+        foreach (axis IN ITEMS x y z)
+            compile_slang_shader(${target} "${shader_dir}" shadow ${axis}_main compute shadow-${axis})
+            compile_slang_shader(${target} "${shader_dir}" scatter ${axis}_main compute scatter-${axis})
+        endforeach ()
+        foreach (pass IN ITEMS downsample horizontal vertical)
+            compile_slang_shader(${target} "${shader_dir}" bloom ${pass} compute bloom-${pass})
+        endforeach ()
+        foreach (stage IN ITEMS vertex fragment)
+            compile_slang_shader(${target} "${shader_dir}" composite ${stage}_main ${stage} composite-${stage})
+        endforeach ()
+    endforeach ()
 endif ()

@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-27
+ * Last Update: 2026-11-28
  */
 
 #ifndef PYRO_SCENE_DEVICE_CUH
@@ -162,6 +162,21 @@ namespace pyro {
                 extra_speed = make_float3(0.0f, 0.0f, 1.0f) * op.params[4];
                 extra_speed = qrot(extra_speed, op.rot);
             }
+        } else if (op.type == 18) {
+            const float3 inverse = make_float3(op.params[3], op.params[4], op.params[5]);
+            const float3 local = p / op.params[6] - make_float3(op.params[0], op.params[1], op.params[2]);
+            const float3 edge = clamp(local, to_float3(.5f), to_float3(1.f) / inverse - .5f);
+            const float3 uv = edge * inverse;
+            dist = tex3D<float>(op.mesh_texture, uv.x, uv.y, uv.z);
+            const float3 outside = local - edge;
+            if (dot(outside, outside) > 0.f) {
+                // Interpolating exact vertex distances can overestimate by the RMS corner offset.
+                // Projection onto the texture box makes the exterior and interior legs obtuse at the edge.
+                const float3 f = fract(edge - .5f);
+                const float lower = max(0.f, dist - sqrtf(dot(f, 1.f - f)) - .004f);
+                dist = sqrtf(dot(outside, outside) + lower * lower);
+            }
+            dist *= op.params[6];
         } else if (op.type == 15) {
             unsigned int packed_float = __float_as_uint(op.params[0]);
             unsigned int seed         = packed_float & 0xFFFF;
@@ -431,7 +446,7 @@ namespace pyro {
     template <int capacity, typename Parameters>
     static __device__ __forceinline__ float collider_closest(const Parameters& params, float3 p, int id, int& closest, float3& extra_speed) {
         const Collider& collider = params.colliders[id];
-        unsigned int stack[capacity];
+        float2 stack[capacity];
         unsigned int length = 0;
         closest             = collider.start_shapes;
         extra_speed         = to_float3(0.f);
@@ -440,27 +455,26 @@ namespace pyro {
             if (op.type < 99) {
                 float3 speed = to_float3(0.f);
                 float d      = evaluate_shape_distance(params.queries.particles, params.queries.time, true, p, op, speed);
-                d            = __fadd_rn(__fmaf_rn(-1.f, 1000.f, d), 1000.f);
                 extra_speed += speed;
-                stack[length++] = pack_half(make_float2(d, float(i)));
+                stack[length++] = make_float2(d, float(i));
             } else if (op.type < 199) {
-                float2 top   = unpack_half(stack[length - 1]);
+                float2 top   = stack[length - 1];
                 float3 speed = to_float3(0.f);
                 top.x        = signed_distance_distance_op_modifier(p, op, top.x, speed);
                 extra_speed += speed;
-                stack[length - 1] = pack_half(top);
+                stack[length - 1] = top;
             } else if (op.type < 299) {
-                float2 a = unpack_half(stack[length - 2]), b = unpack_half(stack[length - 1]);
+                float2 a = stack[length - 2], b = stack[length - 1];
                 int winner = 2;
                 if (op.type == 200 || op.type == 201 || op.type == 206 || op.type == 207) winner = a.x < b.x ? 0 : 1;
                 else if (op.type == 204 || op.type == 205) winner = a.x < b.x ? 1 : 0;
                 else if (op.type == 202 || op.type == 203) winner = 0;
-                stack[length - 2] = pack_half(make_float2(signed_distance_distance_op_blend(op, a.x, b.x), winner == 1 ? b.y : a.y));
+                stack[length - 2] = make_float2(signed_distance_distance_op_blend(op, a.x, b.x), winner == 1 ? b.y : a.y);
                 --length;
             }
         }
         if (length == 0) return 1e9f;
-        float2 result = unpack_half(stack[0]);
+        float2 result = stack[0];
         closest       = int(result.y);
         return result.x;
     }
@@ -477,8 +491,15 @@ namespace pyro {
         SceneQueries queries = params.queries;
         queries.shape_ops    = params.collision_shapes;
         const Collider& c    = params.colliders[id];
-        float3 gradient      = make_float3(distance_force_mask<capacity>(queries, p + make_float3(1, 0, 0), c.start_shapes, c.num_shapes) - distance_force_mask<capacity>(queries, p - make_float3(1, 0, 0), c.start_shapes, c.num_shapes), distance_force_mask<capacity>(queries, p + make_float3(0, 1, 0), c.start_shapes, c.num_shapes) - distance_force_mask<capacity>(queries, p - make_float3(0, 1, 0), c.start_shapes, c.num_shapes), distance_force_mask<capacity>(queries, p + make_float3(0, 0, 1), c.start_shapes, c.num_shapes) - distance_force_mask<capacity>(queries, p - make_float3(0, 0, 1), c.start_shapes, c.num_shapes));
-        return gradient * rsqrtf(__fmaf_rn(gradient.z, gradient.z, __fmaf_rn(gradient.y, gradient.y, __fmul_rn(gradient.x, gradient.x))));
+        const auto x = make_float3(1, 0, 0), y = make_float3(0, 1, 0), z = make_float3(0, 0, 1);
+        auto distance = [&](float3 offset) { return distance_force_mask<capacity>(queries, p + offset, c.start_shapes, c.num_shapes); };
+        const float3 positive = make_float3(distance(x), distance(y), distance(z));
+        const float3 gradient = positive - make_float3(distance(-x), distance(-y), distance(-z));
+        const float norm2 = __fmaf_rn(gradient.z, gradient.z, __fmaf_rn(gradient.y, gradient.y, __fmul_rn(gradient.x, gradient.x)));
+        if (norm2 > 0.f) return gradient * rsqrtf(norm2);
+        // A particle on a symmetry plane can have several equally close exit directions.
+        if (positive.x >= positive.y && positive.x >= positive.z) return x;
+        return positive.y >= positive.z ? y : z;
     }
 }
 #endif

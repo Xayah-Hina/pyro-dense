@@ -1,0 +1,587 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-28
+ */
+
+static const int render_layer = 0;
+import math;
+import volume_sampling;
+import volume_color;
+[[vk::binding(30, 0)]]
+cbuffer NativeParameters : register(b30, space0) {
+    uint enable_fxaa_export : packoffset(c0);
+    float3 cam_f : packoffset(c1);
+    float3 cam_r : packoffset(c2);
+    float3 cam_u : packoffset(c3);
+    float3 cam_pos : packoffset(c4);
+    uint checkerboard_rendering : packoffset(c4.w);
+    float translucency_limit : packoffset(c5);
+    float translucency_sharpen : packoffset(c5.y);
+    float element_smoke_level : packoffset(c5.z);
+    uint raymarch_sharpening : packoffset(c5.w);
+    uint raymarch_tricubic : packoffset(c6);
+    float scattering_intensity : packoffset(c6.y);
+    float scaling : packoffset(c6.z);
+    float raymarch_sharpening_intensity_s : packoffset(c6.w);
+    uint raymarch_tricubic_smoke : packoffset(c7);
+    uint raymarch_tricubic_shadows : packoffset(c7.y);
+    float raymarch_step_len : packoffset(c7.z);
+    uint raymarch_dithering : packoffset(c7.w);
+    float raymarch_dithering_intensity : packoffset(c8);
+    uint use_orthographic : packoffset(c8.y);
+    float orthographic_width : packoffset(c8.z);
+    float masking_intensity : packoffset(c8.w);
+    uint show_shapes : packoffset(c9);
+    uint raymarch_tricubic_ambient : packoffset(c9.y);
+    uint masking_active : packoffset(c9.z);
+    float masking_ramp : packoffset(c9.w);
+    float masking_reference : packoffset(c10);
+    float masking_width : packoffset(c10.y);
+    int frame_oddness : packoffset(c10.z);
+    float3 ao_intensity_em : packoffset(c11);
+    float ao_max_attenuation_em : packoffset(c11.w);
+    float3 ao_intensity_dl : packoffset(c12);
+    uint ao_active : packoffset(c12.w);
+    float ao_radius : packoffset(c13);
+    float ao_max_attenuation_dl : packoffset(c13.y);
+    int lighting_quality_multiplier : packoffset(c13.z);
+    int2 pixel_offset : packoffset(c14);
+    float2 camera_pixel_offset : packoffset(c14.z);
+    float2 image_size : packoffset(c15);
+    int max_step_count : packoffset(c15.z);
+}
+[[vk::binding(0, 0)]]
+Texture3D<float4> voxel_sampler : register(t0, space0);
+[[vk::binding(32, 0)]]
+SamplerState _voxel_sampler_sampler : register(s0, space0);
+[[vk::binding(3, 0)]]
+Texture3D<float4> mip0_sampler : register(t3, space0);
+[[vk::binding(35, 0)]]
+SamplerState _mip0_sampler_sampler : register(s3, space0);
+[[vk::binding(1, 0)]]
+Texture3D<float4> shadow_sampler : register(t1, space0);
+[[vk::binding(33, 0)]]
+SamplerState _shadow_sampler_sampler : register(s1, space0);
+[[vk::binding(5, 0)]]
+Texture3D<float4> mip0_adv_sampler : register(t5, space0);
+[[vk::binding(37, 0)]]
+SamplerState _mip0_adv_sampler_sampler : register(s5, space0);
+[[vk::binding(8, 0)]]
+Texture2D<float4> background_sampler : register(t8, space0);
+[[vk::binding(6, 0)]]
+Texture2D<float4> accelerator_sampler : register(t6, space0);
+[[vk::binding(16, 0)]]
+RWTexture2D<float4> raytrace_image : register(u16, space0);
+static float3 volume_size;
+static float3 ambient_size;
+static float3 shadow_size;
+static float eps;
+float4 get_color_smoke(float3 color, inout float density, float3 shadow, float3 emissive, float4 feature_mask) {
+    float3 smoke_color = shadow * max(feature_mask.x, feature_mask.y);
+    smoke_color += (emissive * scattering_intensity);
+    float param = density;
+    density     = shape_smoke_density(param, translucency_limit, translucency_sharpen);
+    density *= element_smoke_level;
+    float4 output_color = float4(color * smoke_color, density);
+    output_color.w      = clamp(output_color.w, 0.0f, 1.0f);
+    return output_color;
+}
+float4 raymarch(uint2 dispatch_pixel, float3 dir, float3 ray_pos, inout float2 accelerator, float max_distance) {
+    VolumeSampling sampling = {
+        voxel_sampler, _voxel_sampler_sampler, shadow_sampler, _shadow_sampler_sampler, mip0_sampler, _mip0_sampler_sampler,
+        volume_size, shadow_size, float(lighting_quality_multiplier), float4(raymarch_sharpening_intensity_s, 0.0f, 0.0f, 0.0f),
+        raymarch_sharpening != 0u, raymarch_tricubic != 0u || raymarch_tricubic_smoke != 0u, raymarch_tricubic_shadows != 0u, raymarch_tricubic_ambient != 0u
+    };
+    float3 param         = dir;
+    float3 offset_dither = get_offset_dither(dispatch_pixel, param, raymarch_dithering, checkerboard_rendering, raymarch_dithering_intensity);
+    float3 grid_origin = ray_pos + ((volume_size * 0.5f) * scaling);
+    VoxelRay grid_ray = intersect_voxel_grid(grid_origin, dir, volume_size * scaling);
+    max_distance = min(max_distance, grid_ray.exit);
+    float3 p_entry    = grid_ray.origin + (dir * grid_ray.entry);
+    if (grid_ray.entry > grid_ray.exit) return 0.0f.xxxx;
+    float3 pos = grid_ray.origin + (dir * max(grid_ray.entry, 0.0f));
+    if (use_orthographic != 0u) {
+        pos = grid_ray.origin + (dir * grid_ray.entry);
+    }
+    float3 pos_prev         = pos;
+    float3 param_1          = pos_prev + offset_dither;
+    float3 param_2          = grid_ray.dimensions;
+    float4 d_prev           = sampling.sample_voxels(param_1, param_2);
+    float4 sample_prev      = 0.0f.xxxx;
+    float2 s_mask_prev      = 0.0f.xx;
+    float4 no_emissive_prev = 0.0f.xxxx;
+    float flames_prev       = 0.0f;
+    float4 shadow_prev      = 0.0f.xxxx;
+    float3 param_3          = pos_prev;
+    float3 param_4          = grid_ray.dimensions;
+    shadow_prev             = sampling.sample_shadow(param_3, param_4);
+    float4 feature_mask     = 1.0f.xxxx;
+    float3 param_5          = d_prev.yzw;
+    float param_6           = d_prev.x;
+    float3 param_7          = shadow_prev.xyz;
+    float3 param_9          = 0.0f.xxx;
+    float4 param_10         = feature_mask;
+    float4 _1359            = get_color_smoke(param_5, param_6, param_7, param_9, param_10);
+    sample_prev             = _1359;
+    flames_prev             = 0.0f;
+    float3 t                = ((((floor(pos - 0.5f.xxx) + 0.5f.xxx) + 0.5f.xxx) + (grid_ray.cell_step * 0.5f)) - grid_ray.origin) / dir;
+    float3 original_pos     = pos;
+    accelerator -= 3.0f.xx;
+    for (;;) {
+        float dist_done = length_native(original_pos - pos);
+        bool _1405      = dist_done > (grid_ray.exit - grid_ray.entry);
+        bool _1413;
+        if (!_1405) {
+            _1413 = dist_done > accelerator.x;
+        } else {
+            _1413 = _1405;
+        }
+        if (_1413) break;
+        pos_prev = pos;
+        pos += (dir * max(raymarch_step_len, 1.0f));
+        continue;
+    }
+    grid_ray.exit -= accelerator.y;
+    float extra_dist          = length_native(ray_pos - p_entry);
+    float transmittance       = 1.0f;
+    int clip_num              = 8;
+    float4 c                  = 0.0f.xxxx;
+    float2 masking            = 0.0f.xx;
+    float4 no_emissive        = 0.0f.xxxx;
+    float f                   = 0.0f;
+    float4 prev_data2         = 0.0f.xxxx;
+    float4 prev_data3         = 0.0f.xxxx;
+    float4 prev_prev_data2    = 0.0f.xxxx;
+    float4 prev_prev_data3    = 0.0f.xxxx;
+    float accumulated_density = 0.0f;
+    float2 s_mask2;
+    float2 s_mask3;
+    float2 s_mask2_1;
+    float2 s_mask3_1;
+    for (int step_index = 0; step_index < max_step_count; step_index++) {
+        float dist_to_cam = length_native((pos - ((volume_size * 0.5f) * scaling)) - ray_pos);
+        bool _1497        = (length_native(original_pos - pos) >= (grid_ray.exit - grid_ray.entry)) || (dist_to_cam >= max_distance - 1e-4f);
+        bool _1505;
+        if (!_1497) {
+            _1505 = c.w >= 0.999899983f;
+        } else {
+            _1505 = _1497;
+        }
+        if (_1505) {
+            break;
+        }
+        pos_prev            = pos;
+        float real_step_len = min(max(raymarch_step_len, .1f), max_distance - dist_to_cam);
+        pos += (dir * real_step_len);
+        float3 mid = (pos_prev + pos) * 0.5f;
+        float dt   = length_native(pos - pos_prev);
+        float mip0 = mip0_adv_sampler.SampleLevel(_mip0_adv_sampler_sampler, (mid + offset_dither) / grid_ray.dimensions, 0.0f).x;
+        if (mip0 == 0.0f) {
+            float3 param_11     = mid;
+            float3 param_12     = grid_ray.dimensions;
+            float4 shadow2      = sampling.sample_shadow(param_11, param_12);
+            float3 param_13     = pos;
+            float3 param_14     = grid_ray.dimensions;
+            float4 shadow3      = sampling.sample_shadow(param_13, param_14);
+            s_mask2.x           = shadow2.w;
+            s_mask2.y           = 0.0f;
+            s_mask3.x           = shadow3.w;
+            s_mask3.y           = 0.0f;
+            float2 s_mask1      = s_mask_prev;
+            sample_prev         = 0.0f.xxxx;
+            flames_prev         = 0.0f;
+            s_mask_prev         = s_mask3;
+            no_emissive_prev    = 0.0f.xxxx;
+            float2 m1           = s_mask1 * (1.0f - masking.y);
+            float2 m2           = s_mask2 * (1.0f - (masking.y + ((0.5f * dt) * m1.y)));
+            float2 m3           = s_mask2 * (1.0f - (masking.y + ((0.5f * dt) * m2.y)));
+            float2 m4           = s_mask3 * (1.0f - (masking.y + (dt * m3.y)));
+            float2 current_mask = (((m1 + (m2 * 2.0f)) + (m3 * 2.0f)) + m4) * (dt / 6.0f);
+            masking += current_mask;
+            continue;
+        }
+        float3 param_15 = mid + offset_dither;
+        float3 param_16 = grid_ray.dimensions;
+        float4 data2    = sampling.sample_voxels(param_15, param_16);
+        accumulated_density += (real_step_len * data2.x);
+        float3 param_17          = pos + offset_dither;
+        float3 param_18          = grid_ray.dimensions;
+        float4 data3             = sampling.sample_voxels(param_17, param_18);
+        float3 emissive2         = 0.0f.xxx;
+        float3 emissive3         = 0.0f.xxx;
+        float ambient_shadow     = 0.0f;
+        float3 shadow            = 0.0f.xxx;
+        float3 uvw3              = ((pos + 1.0f.xxx) + offset_dither) / grid_ray.dimensions;
+        float3 param_19          = uvw3;
+        float3 param_20          = ambient_size;
+        float4 full_scatter_data = sampling.sample_ambient(param_19, param_20);
+        emissive3                = full_scatter_data.yzw;
+        emissive2                = emissive3;
+        ambient_shadow           = full_scatter_data.x * 2.0f;
+        float4 no_emissive2      = 0.0f.xxxx;
+        float4 no_emissive3      = 0.0f.xxxx;
+        float4 feature_mask_1    = 1.0f.xxxx;
+        float3 param_21          = mid;
+        float3 param_22          = grid_ray.dimensions;
+        float4 shadow2_1         = sampling.sample_shadow(param_21, param_22);
+        float3 param_23          = pos;
+        float3 param_24          = grid_ray.dimensions;
+        float4 shadow3_1         = sampling.sample_shadow(param_23, param_24);
+        if (ao_active != 0u) {
+            float3 inv_volume_size = 1.25f.xxx / volume_size;
+            float3 uvw_base        = ((pos + offset_dither) - (dir * 1.5f)) / grid_ray.dimensions;
+            float3 cam_r           = ((normalize_native(cam_r) * inv_volume_size) * ao_radius) * 5.0f;
+            float3 cam_u           = ((normalize_native(cam_u) * inv_volume_size) * ao_radius) * 5.0f;
+            float3 cam_f           = (normalize_native(cam_f) * inv_volume_size) * 12.0f;
+            float ao_data          = 0.0f;
+            float3 param_25        = float3(0.677190006f, -0.134020001f, -0.404110014f);
+            float3 param_26        = cam_r;
+            float3 param_27        = cam_u;
+            float3 param_28        = cam_f;
+            float3 param_29        = uvw_base;
+            ao_data += sampling.sample_occlusion(param_25, param_26, param_27, param_28, param_29);
+            float3 param_30 = float3(-0.993449986f, -0.486799985f, -0.582520008f);
+            float3 param_31 = cam_r;
+            float3 param_32 = cam_u;
+            float3 param_33 = cam_f;
+            float3 param_34 = uvw_base;
+            ao_data += sampling.sample_occlusion(param_30, param_31, param_32, param_33, param_34);
+            float3 param_35 = float3(0.918489993f, 0.693910003f, -0.575929999f);
+            float3 param_36 = cam_r;
+            float3 param_37 = cam_u;
+            float3 param_38 = cam_f;
+            float3 param_39 = uvw_base;
+            ao_data += sampling.sample_occlusion(param_35, param_36, param_37, param_38, param_39);
+            float3 param_40 = float3(-0.910570025f, 0.710309982f, -0.872770011f);
+            float3 param_41 = cam_r;
+            float3 param_42 = cam_u;
+            float3 param_43 = cam_f;
+            float3 param_44 = uvw_base;
+            ao_data += sampling.sample_occlusion(param_40, param_41, param_42, param_43, param_44);
+            float3 param_45 = float3(-0.0324399993f, -0.218710005f, -0.0374299996f);
+            float3 param_46 = cam_r;
+            float3 param_47 = cam_u;
+            float3 param_48 = cam_f;
+            float3 param_49 = uvw_base;
+            ao_data += sampling.sample_occlusion(param_45, param_46, param_47, param_48, param_49);
+            float3 param_50 = float3(0.453099996f, -0.803049982f, -0.506250024f);
+            float3 param_51 = cam_r;
+            float3 param_52 = cam_u;
+            float3 param_53 = cam_f;
+            float3 param_54 = uvw_base;
+            ao_data += sampling.sample_occlusion(param_50, param_51, param_52, param_53, param_54);
+            float3 param_55 = float3(0.193159997f, 0.550629973f, -0.880020022f);
+            float3 param_56 = cam_r;
+            float3 param_57 = cam_u;
+            float3 param_58 = cam_f;
+            float3 param_59 = uvw_base;
+            ao_data += sampling.sample_occlusion(param_55, param_56, param_57, param_58, param_59);
+            float3 param_60 = float3(0.0708800033f, 0.498670012f, -0.0309200007f);
+            float3 param_61 = cam_r;
+            float3 param_62 = cam_u;
+            float3 param_63 = cam_f;
+            float3 param_64 = uvw_base;
+            ao_data += sampling.sample_occlusion(param_60, param_61, param_62, param_63, param_64);
+            float3 param_65 = float3(0.729669988f, -0.680119991f, -0.530539989f);
+            float3 param_66 = cam_r;
+            float3 param_67 = cam_u;
+            float3 param_68 = cam_f;
+            float3 param_69 = uvw_base;
+            ao_data += sampling.sample_occlusion(param_65, param_66, param_67, param_68, param_69);
+            float3 param_70 = float3(0.508599997f, -0.659489989f, -0.524909973f);
+            float3 param_71 = cam_r;
+            float3 param_72 = cam_u;
+            float3 param_73 = cam_f;
+            float3 param_74 = uvw_base;
+            ao_data += sampling.sample_occlusion(param_70, param_71, param_72, param_73, param_74);
+            float3 param_75 = float3(-0.468109995f, 0.880509973f, -0.507200003f);
+            float3 param_76 = cam_r;
+            float3 param_77 = cam_u;
+            float3 param_78 = cam_f;
+            float3 param_79 = uvw_base;
+            ao_data += sampling.sample_occlusion(param_75, param_76, param_77, param_78, param_79);
+            float3 param_80 = float3(0.957750022f, -0.806079984f, -0.292849988f);
+            float3 param_81 = cam_r;
+            float3 param_82 = cam_u;
+            float3 param_83 = cam_f;
+            float3 param_84 = uvw_base;
+            ao_data += sampling.sample_occlusion(param_80, param_81, param_82, param_83, param_84);
+            float delta_1    = max(0.0f, ao_data);
+            float3 param_85  = (1.0f - ao_max_attenuation_em).xxx;
+            float3 param_86  = exp(ao_intensity_em * (-delta_1));
+            float3 attenu_em = soft_max_vec3_10(param_85, param_86);
+            float3 param_87  = (1.0f - ao_max_attenuation_dl).xxx;
+            float3 param_88  = exp(ao_intensity_dl * (-delta_1));
+            float3 attenu_dl = soft_max_vec3_10(param_87, param_88);
+            emissive2 *= attenu_em;
+            emissive3 *= attenu_em;
+            float4 _2028 = shadow2_1;
+            float3 _2030 = _2028.xyz * attenu_dl;
+            shadow2_1.x  = _2030.x;
+            shadow2_1.y  = _2030.y;
+            shadow2_1.z  = _2030.z;
+            float4 _2038 = shadow3_1;
+            float3 _2040 = _2038.xyz * attenu_dl;
+            shadow3_1.x  = _2040.x;
+            shadow3_1.y  = _2040.y;
+            shadow3_1.z  = _2040.z;
+        }
+        s_mask2_1.x = shadow2_1.w;
+        s_mask2_1.y = data2.x;
+        s_mask3_1.x = shadow2_1.w;
+        s_mask3_1.y = data3.x;
+        bool _2063  = render_layer == 3;
+        bool _2070;
+        if (!_2063) {
+            _2070 = render_layer == 5;
+        } else {
+            _2070 = _2063;
+        }
+        if (_2070) {
+            shadow3_1.x = 0.0f;
+            shadow3_1.y = 0.0f;
+            shadow3_1.z = 0.0f;
+            shadow2_1.x = 0.0f;
+            shadow2_1.y = 0.0f;
+            shadow2_1.z = 0.0f;
+        }
+        shadow           = min(shadow2_1.xyz, shadow3_1.xyz);
+        float3 param_89  = data2.yzw;
+        float param_90   = data2.x;
+        float3 param_91  = shadow2_1.xyz;
+        float3 param_93  = emissive2;
+        float4 param_94  = feature_mask_1;
+        float4 _2106     = get_color_smoke(param_89, param_90, param_91, param_93, param_94);
+        float4 s2        = _2106;
+        float3 param_95  = data3.yzw;
+        float param_96   = data3.x;
+        float3 param_97  = shadow3_1.xyz;
+        float3 param_99  = emissive3;
+        float4 param_100 = feature_mask_1;
+        float4 _2123     = get_color_smoke(param_95, param_96, param_97, param_99, param_100);
+        float4 s3        = _2123;
+        float flames2    = 0.0f;
+        float flames3    = 0.0f;
+        shadow_prev      = shadow3_1;
+        if (clip_num > 0) {
+            float dist2       = dot_native((mid - ((volume_size * 0.5f) * scaling)) - ray_pos, cam_f);
+            float dist3       = dot_native((pos - ((volume_size * 0.5f) * scaling)) - ray_pos, cam_f);
+            float smooth_size = 1.0f;
+            s2 *= smoothstep(-smooth_size, smooth_size, dist2);
+            s3 *= smoothstep(-smooth_size, smooth_size, dist3);
+            clip_num--;
+        }
+        float4 s1_1             = sample_prev;
+        float2 s_mask1_1        = s_mask_prev;
+        float4 no_emissive1_1   = no_emissive_prev;
+        float flames1_1         = flames_prev;
+        sample_prev             = s3;
+        flames_prev             = flames3;
+        s_mask_prev             = s_mask3_1;
+        no_emissive_prev        = no_emissive3;
+        float4 color_step_1     = s1_1 * (1.0f - c.w);
+        float4 color_step_2     = s2 * (1.0f - (c.w + ((0.5f * dt) * color_step_1.w)));
+        float4 color_step_3     = s2 * (1.0f - (c.w + ((0.5f * dt) * color_step_2.w)));
+        float4 color_step_4     = s3 * (1.0f - (c.w + (dt * color_step_3.w)));
+        float4 current_color    = (((color_step_1 + (color_step_2 * 2.0f)) + (color_step_3 * 2.0f)) + color_step_4) * (dt / 6.0f);
+        float4 f_ne1            = no_emissive1_1 * (1.0f - c.w);
+        float4 f_ne2            = no_emissive2 * (1.0f - (c.w + ((0.5f * dt) * color_step_1.w)));
+        float4 f_ne3            = no_emissive2 * (1.0f - (c.w + ((0.5f * dt) * color_step_2.w)));
+        float4 f_ne4            = no_emissive3 * (1.0f - (c.w + (dt * color_step_3.w)));
+        float4 current_color_ne = (((f_ne1 + (f_ne2 * 2.0f)) + (f_ne3 * 2.0f)) + f_ne4) * (dt / 6.0f);
+        float flame_step_1      = flames1_1 * (1.0f - f);
+        float flame_step_2      = flames2 * (1.0f - (f + ((0.5f * dt) * flame_step_1)));
+        float flame_step_3      = flames2 * (1.0f - (f + ((0.5f * dt) * flame_step_2)));
+        float flame_step_4      = flames3 * (1.0f - (f + (dt * flame_step_3)));
+        float current_flames    = (dt / 6.0f) * (((flame_step_1 + (2.0f * flame_step_2)) + (2.0f * flame_step_3)) + flame_step_4);
+        float2 m1_1             = s_mask1_1 * (1.0f - masking.y);
+        float2 m2_1             = s_mask2_1 * (1.0f - (masking.y + ((0.5f * dt) * m1_1.y)));
+        float2 m3_1             = s_mask2_1 * (1.0f - (masking.y + ((0.5f * dt) * m2_1.y)));
+        float2 m4_1             = s_mask3_1 * (1.0f - (masking.y + (dt * m3_1.y)));
+        float2 current_mask_1   = (((m1_1 + (m2_1 * 2.0f)) + (m3_1 * 2.0f)) + m4_1) * (dt / 6.0f);
+        prev_prev_data2         = prev_data2;
+        prev_prev_data3         = prev_data3;
+        prev_data2              = data2;
+        prev_data3              = data3;
+        no_emissive += current_color_ne;
+        f += current_flames;
+        masking += current_mask_1;
+        transmittance *= (1.0f - current_color.w);
+        float4 _2434 = c;
+        float3 _2436 = _2434.xyz + (((current_color.xyz * current_color.w) * transmittance) / raymarch_step_len.xxx);
+        c.x          = _2436.x;
+        c.y          = _2436.y;
+        c.z          = _2436.z;
+    }
+    no_emissive      = c;
+    c.w              = 1.0f - transmittance;
+    float param_101  = masking_reference - (masking_width * 0.5f);
+    float param_102  = masking_reference + (masking_width * 0.5f);
+    float param_103  = masking.x * 0.100000001f;
+    float remap_mask = 1.0f - linearstep(param_101, param_102, param_103);
+    if (masking_active != 0u) {
+        float4 _2478 = c;
+        float3 _2494 = lerp(_2478.xyz, no_emissive.xyz, (pow(masking_intensity, 0.100000001f) * smoothstep(0.0f, 1.0f, pow(remap_mask, masking_ramp))).xxx);
+        c.x          = _2494.x;
+        c.y          = _2494.y;
+        c.z          = _2494.z;
+    }
+    c = clamp(c, 0.0f.xxxx, float4(1000.0f, 1000.0f, 1000.0f, 1.0f));
+    return c;
+}
+[numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
+    volume_size = float3(int3(texture_dimensions(voxel_sampler)));
+    ambient_size = float3(int3(texture_dimensions(mip0_sampler)));
+    shadow_size = float3(int3(texture_dimensions(shadow_sampler)));
+    eps         = 9.99999975e-05f;
+    int2 index;
+    float2 ndc = camera_pixel_ndc(dispatch_index.xy, pixel_offset, checkerboard_rendering, frame_oddness, camera_pixel_offset, image_size, index);
+    float3 ray_direction = camera_direction(ndc, use_orthographic, cam_f, cam_r, cam_u);
+    float3 ray_position = camera_position(ndc, use_orthographic, cam_pos, cam_r, cam_u, orthographic_width);
+    float4 color           = 0.0f.xxxx;
+    float4 color_colliders = 0.0f.xxxx;
+    float max_distance     = 1e+09f;
+    if (show_shapes != 0u) {
+        color_colliders = background_sampler.Load(int3(index, 0));
+        if (color_colliders.w > 50000.0f) {
+            color_colliders.w = 0.0f;
+            max_distance      = 1e+09f;
+        } else {
+            max_distance      = color_colliders.w;
+            color_colliders.w = 1.0f;
+        }
+    }
+    ray_direction     = normalize_native(ray_direction);
+    {
+        float2 accelerator = accelerator_sampler.Load(int3((index + int2(0, 0)) / int2(4, 4), 0)).xy;
+        accelerator        = min(accelerator, accelerator_sampler.Load(int3((index + int2(-4, -4)) / int2(4, 4), 0)).xy);
+        accelerator        = min(accelerator, accelerator_sampler.Load(int3((index + int2(-4, 4)) / int2(4, 4), 0)).xy);
+        accelerator        = min(accelerator, accelerator_sampler.Load(int3((index + int2(4, -4)) / int2(4, 4), 0)).xy);
+        accelerator        = min(accelerator, accelerator_sampler.Load(int3((index + int2(4, 4)) / int2(4, 4), 0)).xy);
+        if (accelerator.x < 100000.0f) {
+            float3 param_2 = ray_direction;
+            float3 param_3 = ray_position;
+            float2 param_4 = accelerator;
+            float param_5  = max_distance;
+            float4 _2740   = raymarch(dispatch_index.xy, param_2, param_3, param_4, param_5);
+            color          = _2740;
+            color.w *= 1.0f;
+        } else {
+        }
+    }
+
+    color                       = lerp(color, float4((color_colliders.xyz * (1.0f - color.w)) + color.xyz, 1.0f), color_colliders.w.xxxx);
+    float4 background_color     = background_sampler.Load(int3(index, 0));
+    float _2878                 = color.w;
+    float4 _2881                = color;
+    float3 _2883                = (background_color.xyz * (1.0f - _2878)) + _2881.xyz;
+    color.x                     = _2883.x;
+    color.y                     = _2883.y;
+    color.z                     = _2883.z;
+    color.w                     = min(1.0f, color.w);
+    color.w = saturate(color.w);
+    float sdf_depth_range_final = 0.0f;
+    if (enable_fxaa_export != 0u) {
+        float2 tex_size = float2(int2(texture_dimensions(background_sampler)));
+        int2 tex_size_i = int2(tex_size);
+        int2 index0     = clamp(index + int2(0, -1), int2(0, 0), tex_size_i - int2(1, 1));
+        int2 index1     = clamp(index + int2(0, 1), int2(0, 0), tex_size_i - int2(1, 1));
+        int2 index2     = clamp(index + int2(-1, 0), int2(0, 0), tex_size_i - int2(1, 1));
+        int2 index3     = clamp(index + int2(1, 0), int2(0, 0), tex_size_i - int2(1, 1));
+        float4 sdf_m    = background_sampler.Load(int3(index, 0));
+        float4 sdf0     = background_sampler.Load(int3(index0, 0));
+        float4 sdf1     = background_sampler.Load(int3(index1, 0));
+        float4 sdf2     = background_sampler.Load(int3(index2, 0));
+        float4 sdf3     = background_sampler.Load(int3(index3, 0));
+        bool _3081      = sdf_m.w < 10000.0f;
+        bool _3088;
+        if (!_3081) {
+            _3088 = sdf0.w < 10000.0f;
+        } else {
+            _3088 = _3081;
+        }
+        bool _3095;
+        if (!_3088) {
+            _3095 = sdf1.w < 10000.0f;
+        } else {
+            _3095 = _3088;
+        }
+        bool _3102;
+        if (!_3095) {
+            _3102 = sdf2.w < 10000.0f;
+        } else {
+            _3102 = _3095;
+        }
+        bool _3109;
+        if (!_3102) {
+            _3109 = sdf3.w < 10000.0f;
+        } else {
+            _3109 = _3102;
+        }
+        bool any_sdf = _3109;
+        bool _3113   = sdf_m.w >= 10000.0f;
+        bool _3120;
+        if (!_3113) {
+            _3120 = sdf0.w >= 10000.0f;
+        } else {
+            _3120 = _3113;
+        }
+        bool _3127;
+        if (!_3120) {
+            _3127 = sdf1.w >= 10000.0f;
+        } else {
+            _3127 = _3120;
+        }
+        bool _3134;
+        if (!_3127) {
+            _3134 = sdf2.w >= 10000.0f;
+        } else {
+            _3134 = _3127;
+        }
+        bool _3141;
+        if (!_3134) {
+            _3141 = sdf3.w >= 10000.0f;
+        } else {
+            _3141 = _3134;
+        }
+        bool any_nonsdf = _3141;
+        float sdf_min   = min(sdf_m.w, min(sdf0.w, min(sdf1.w, min(sdf2.w, sdf3.w))));
+        float sdf_max   = max(sdf_m.w, max(sdf0.w, max(sdf1.w, max(sdf2.w, sdf3.w))));
+        bool _3174;
+        if (any_nonsdf) {
+            _3174 = false;
+        } else {
+            _3174 = (sdf_max - sdf_min) > 20.0f;
+        }
+        bool any_large_sdf_changes = _3174;
+        float4 param_19            = sdf_m;
+        float luma_m               = fxaa_luma_better(param_19);
+        float4 param_20            = sdf0;
+        float luma0                = fxaa_luma_better(param_20);
+        float4 param_21            = sdf1;
+        float luma1                = fxaa_luma_better(param_21);
+        float4 param_22            = sdf2;
+        float luma2                = fxaa_luma_better(param_22);
+        float4 param_23            = sdf3;
+        float luma3                = fxaa_luma_better(param_23);
+        float min_luma             = min(luma_m, min(luma0, min(luma1, min(luma2, luma3))));
+        float max_luma             = max(luma_m, max(luma0, max(luma1, max(luma2, luma3))));
+        float _3225;
+        if (any_sdf) {
+            _3225 = max_luma - min_luma;
+        } else {
+            _3225 = 0.0f;
+        }
+        float luma_range      = _3225;
+        sdf_depth_range_final = step(0.15625f, luma_range);
+        sdf_depth_range_final = ((any_sdf && any_nonsdf) || any_large_sdf_changes) ? 1.0f : sdf_depth_range_final;
+    }
+    float _3250;
+    if (sdf_depth_range_final != 0.0f) {
+        _3250 = -color.w;
+    } else {
+        _3250 = color.w;
+    }
+    color.w = _3250;
+    raytrace_image[index] = color;
+}

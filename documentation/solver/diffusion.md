@@ -53,7 +53,6 @@ Per-channel diffusion speed before the mode-specific color substitution.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:180](../../headless/graph/definitions/physics_bindings.hpp#L180) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
 | [diffusion.cu:80](../../solver/diffusion.cu#L80) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `color_speed`
@@ -62,14 +61,12 @@ Shared diffusion speed for the RGB lanes in colored-smoke mode.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:184](../../headless/graph/definitions/physics_bindings.hpp#L184) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [diffusion.cu:86](../../solver/diffusion.cu#L86) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `velocity_speed`
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:185](../../headless/graph/definitions/physics_bindings.hpp#L185) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [diffusion.cu:86](../../solver/diffusion.cu#L86) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `DiffusionPass`

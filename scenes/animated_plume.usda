@@ -1,0 +1,87 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = "A moving source and kinematic paddle form the plume. From time code 120 through 179 the simulation is frozen while the camera, light and output mask continue moving."
+    startTimeCode = 0
+    endTimeCode = 240
+    timeCodesPerSecond = 60
+    framesPerSecond = 60
+    metersPerUnit = 1
+    upAxis = "Z"
+    renderSettingsPrimPath = "/Render/Settings"
+    subLayers = [@smoke_plume.usda@]
+)
+
+over "World"
+{
+    over "Domain"
+    {
+        custom bool pyro:frozen.timeSamples = {0: false, 120: true, 180: false}
+        custom token pyro:output:filter = "smooth"
+        custom float pyro:output:maskFeather = 4
+        custom rel pyro:output:maskGeometry = </World/Mask>
+    }
+
+    over "SmokeSource"
+    {
+        double3 xformOp:translate.timeSamples = {0: (-4, 0, 2), 90: (4, 0, 2), 240: (-4, 0, 2)}
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    over "SmokeEmitter"
+    {
+        custom bool pyro:emitter:enabled.timeSamples = {0: true, 90: false, 200: true}
+        custom double pyro:emitter:smoke:rate.timeSamples = {0: 4, 60: 10, 90: 2}
+    }
+
+    def Cube "Paddle" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        bool physics:kinematicEnabled = true
+        double size = 2
+        double3 xformOp:translate.timeSamples = {0: (-6, 0, 4), 100: (6, 0, 4)}
+        float xformOp:rotateY.timeSamples = {0: -20, 100: 35}
+        float3 xformOp:scale = (2, 2, 0.5)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:scale"]
+    }
+
+    def Sphere "Mask"
+    {
+        double radius = 22
+        double3 xformOp:translate.timeSamples = {0: (0, 0, 14), 120: (0, 0, 14), 179: (20, 0, 14), 240: (0, 0, 14)}
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    over "Camera"
+    {
+        float focalLength.timeSamples = {0: 0.37, 120: 0.43, 179: 0.52, 240: 0.45}
+        double3 xformOp:translate:truck.timeSamples = {0: (0, 0, 0), 120: (0, 0, 0), 179: (4, 0, 0)}
+        uniform token[] xformOpOrder = ["xformOp:translate:truck", "xformOp:transform"]
+    }
+
+    over "Looks"
+    {
+        over "Smoke"
+        {
+            over "Volume"
+            {
+                float[] inputs:smokeRampPositions = [0, 0.35, 1]
+                color3f[] inputs:smokeRampColors = [(0.16, 0.25, 0.42), (0.5, 0.55, 0.6), (0.85, 0.68, 0.48)]
+            }
+        }
+    }
+
+    def SphereLight "Rim" (
+        prepend apiSchemas = ["ShapingAPI"]
+    )
+    {
+        color3f inputs:color = (1, 0.55, 0.25)
+        float inputs:intensity.timeSamples = {0: 3, 120: 3, 179: 15}
+        float inputs:radius = 1
+        float inputs:shaping:cone:angle = 40
+        float inputs:shaping:cone:softness = 0.3
+        double3 xformOp:translate = (3, 0, 24)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}

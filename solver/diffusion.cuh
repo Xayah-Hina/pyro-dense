@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-28
  */
 
 #ifndef PYRO_DIFFUSION_CUH
@@ -24,12 +24,15 @@ namespace pyro {
         DiffusionCoefficients coefficients;
     };
     struct Diffusion {
+        void reset();
+        void prepare(const DiffusionConfig& config, float fps, float voxel_size, bool colored_smoke, int upscale);
+        void apply(Grid& grid, ::cuda::stream_ref stream);
+
+    private:
         float4 variance{};
         float color_variance{};
         float velocity_variance{};
         std::vector<DiffusionPass> passes;
-        void prepare(const DiffusionConfig& config, float fps, float voxel_size, bool colored_smoke, int upscale);
-        void apply(Grid& grid, ::cuda::stream_ref stream);
     };
 }
 #endif

@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-06
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-28
  */
 
 #ifndef PYRO_SCENE_CUH
@@ -28,7 +28,7 @@ namespace pyro {
         float previous_scale;
         int type;
         float params[7];
-        int unused2[2];
+        cudaTextureObject_t mesh_texture;
         int particles_info;
         int is_moving;
     };
@@ -55,6 +55,7 @@ namespace pyro {
         float fuel_rate;
         float smoke_rate;
         float temperature_rate;
+        unsigned int channel_mask;
         alignas(16) float3 smoke_primary_color;
         float fuel_tightness;
         float emit_active;

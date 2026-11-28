@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-27
+ * Last Update: 2026-11-28
  */
 
 #include "forces.cuh"
@@ -312,7 +312,7 @@ namespace pyro {
         // ============================================================================
         float w = 1.0f + e.emission_smoothness;
         float s = smoothstep(0.0f, -w, dist_all - w * 0.5f);
-        s *= step(fract(params.queries.time / e.emit_pulse_cycle), e.emit_pulse_active) * e.emit_active;
+        s *= (fract(params.queries.time / e.emit_pulse_cycle) < e.emit_pulse_active) * e.emit_active;
         return s;
     }
     static __device__ __forceinline__ float3 inject_get_emitter_velocity(const InjectionParameters& params, float3 p, int shape_id) {
@@ -321,7 +321,8 @@ namespace pyro {
         // Map the current world point into shape-local space, then apply the previous pose.
         // Return the current point minus its previous world position.
         // ============================================================================
-        DistanceOp op     = params.queries.shape_ops[shape_id];
+        const DistanceOp& op = params.queries.shape_ops[shape_id];
+        if (!op.is_moving) return to_float3(0.f);
         float3 original_p = p;
         p -= op.pos;
         p /= op.scale;
@@ -437,6 +438,7 @@ namespace pyro {
         {
             set_swizzle<0, 1, 2>(advected_velocity, (advected_velocity) * (params.config.force_dissipation_rate));
             float4 norms      = to_float4(0.0f);
+            float force_weight = 0.0f;
             float4 sums       = to_float4(0.0f);
             float3 sums2      = to_float3(0.0f);
             float3 input_mask = to_float3(0.0f);
@@ -475,18 +477,20 @@ namespace pyro {
                 // Interpolate between rate * dt and strength - current by channel tightness.
                 // Apply the remaining capacity and emitter coverage before accumulating.
                 // ============================================================================
-                float4 mixed = m * min(max_voxel - advected_voxel, mix(r * params.dt, s - advected_voxel, t));
+                const float4 weights = make_float4((e.channel_mask & 1u) ? m.x : 0.f, (e.channel_mask & 2u) ? m.y : 0.f, (e.channel_mask & 4u) ? m.z : 0.f, 0.f);
+                float4 mixed = weights * min(max(max_voxel - advected_voxel, to_float4(0.f)), mix(r * params.dt, s - advected_voxel, t));
                 if constexpr (colored_smoke) {
-                    sums.x += m.x * mixed.x;
+                    sums.x += weights.x * mixed.x;
                     sums.y += e.smoke_primary_color.x * mixed.x;
                     sums.z += e.smoke_primary_color.y * mixed.x;
                     sums.w += e.smoke_primary_color.z * mixed.x;
-                    norms += make_float4(m.x, mixed.x, mixed.x, mixed.x);
+                    norms += make_float4(weights.x, mixed.x, mixed.x, mixed.x);
                 } else {
-                    sums += m * mixed;
-                    norms += m;
+                    sums += weights * mixed;
+                    norms += weights;
                 }
                 if (m.x > 0.0f) {
+                    force_weight += m.x;
                     float4 forces_and_divergence = sum_forces(params.queries, to_float3(index) + to_float3(0.5f), e.start_forces, e.num_forces, params.queries.time, input_mask);
                     float3 f                     = to_float3(forces_and_divergence) + extra_speed;
                     extra_divergence += m.x * forces_and_divergence.w;
@@ -497,11 +501,11 @@ namespace pyro {
 
             // ============================================================================
             // Normalize Overlapping Emitters
-            // Divide each accumulated scalar lane by its weight sum. Force uses the smoke mask sum.
+            // Each scalar uses its enabled channels' weights. Force uses total emitter coverage.
             // Scene-wide forces are then applied independently of emitter coverage.
             // ============================================================================
             float4 source  = make_float4(abs(component(sums, 0) * component(norms, 0)) > 0 ? component(sums, 0) / component(norms, 0) : 0.0f, abs(component(sums, 1) * component(norms, 1)) > 0 ? component(sums, 1) / component(norms, 1) : 0.0f, abs(component(sums, 2) * component(norms, 2)) > 0 ? component(sums, 2) / component(norms, 2) : 0.0f, abs(component(sums, 3) * component(norms, 3)) > 0 ? component(sums, 3) / component(norms, 3) : 0.0f);
-            float3 source2 = make_float3(abs(component(sums2, 0) * component(norms, 0)) > 0 ? component(sums2, 0) / component(norms, 0) : 0.0f, abs(component(sums2, 1) * component(norms, 0)) > 0 ? component(sums2, 1) / component(norms, 0) : 0.0f, abs(component(sums2, 2) * component(norms, 0)) > 0 ? component(sums2, 2) / component(norms, 0) : 0.0f);
+            float3 source2 = force_weight > 0.f ? sums2 / force_weight : to_float3(0.f);
             if (params.config.num_forces > 0) {
                 float4 forces_and_divergence2 = sum_forces(params.queries, to_float3(index) + to_float3(0.5f), params.config.start_forces, params.config.num_forces, params.queries.time, input_mask);
                 float3 f2                     = to_float3(forces_and_divergence2);

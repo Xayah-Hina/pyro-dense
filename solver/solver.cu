@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-06
- * Last Update: 2026-11-26
+ * Last Update: 2026-11-28
  */
 
 #include "solver.cuh"
@@ -24,9 +24,7 @@ namespace pyro {
         grid.reset(stream);
         pressure.reset();
         particles.reset();
-        diffusion.variance       = {};
-        diffusion.color_variance = diffusion.velocity_variance = 0;
-        diffusion.passes.clear();
+        diffusion.reset();
         for (auto& force : vorticles) force.reset(stream);
     }
     template <bool profiling>

@@ -1,0 +1,167 @@
+/*
+ * Last Review: TODO: REVIEW
+ * Last Update: 2026-11-28
+ */
+
+import math;
+import geometry;
+[[vk::binding(30, 0)]]
+cbuffer NativeParameters : register(b30, space0) {
+    float3 volume_size : packoffset(c0);
+    float2 camera_pixel_offset : packoffset(c1);
+    float2 image_size : packoffset(c1.z);
+    float3 cam_f : packoffset(c2);
+    float3 cam_r : packoffset(c3);
+    float3 cam_u : packoffset(c4);
+    float3 cam_pos : packoffset(c5);
+    uint checkerboard_rendering : packoffset(c5.w);
+    float scaling : packoffset(c6);
+    uint raymarch_dithering : packoffset(c6.y);
+    float raymarch_dithering_intensity : packoffset(c6.z);
+    uint use_orthographic : packoffset(c6.w);
+    float orthographic_width : packoffset(c7);
+    uint show_shapes : packoffset(c7.y);
+}
+[[vk::binding(16, 0)]]
+RWTexture2D<float4> raytrace_image : register(u16, space0);
+float3 raymarch_sdf(uint2 dispatch_pixel, float3 ray_pos, float3 dir, out float max_distance) {
+    float3 offset_dither = get_offset_dither(dispatch_pixel, dir, raymarch_dithering, checkerboard_rendering, raymarch_dithering_intensity);
+    max_distance            = 1e+09f;
+    float3 grid_origin = ray_pos + ((volume_size * 0.5f) * scaling);
+    VoxelRay grid_ray = intersect_voxel_grid(grid_origin, dir, volume_size * scaling);
+    if (use_orthographic == 0u) grid_ray.entry = max(grid_ray.entry, 0.0f);
+    float3 p_exit  = grid_ray.origin + (dir * grid_ray.exit);
+    if (grid_ray.entry > grid_ray.exit) {
+        max_distance = 1e+09f;
+        return 0.0f.xxx;
+    }
+    float3 pos          = grid_ray.origin + (dir * grid_ray.entry);
+    float3 pos_prev     = pos;
+    float3 original_pos = pos;
+    float step_size     = 0.100000001f;
+    float max_dist      = length_native(p_exit - original_pos);
+    Surface e;
+    float data;
+    float _3578;
+    float param_3;
+    Surface em;
+    float param_6;
+    for (;;) {
+        if (length_native(original_pos - pos) > max_dist) {
+            max_distance = 1e+09f;
+            return 0.0f.xxx;
+        }
+        pos_prev = pos;
+        pos += (dir * max(1.0f, step_size));
+        float3 mid     = pos + offset_dither;
+        float min_data = 1e+09f;
+        for (int collider_id = 0; collider_id < collider_count; collider_id++) {
+            e                = collider[collider_id];
+            float local_mask = 1.0f;
+            if ((e.flags & 1u) != 0u) {
+                float3 param_1 = mid;
+                int param_2    = collider_id;
+                float _3586    = get_collider_mask(param_1, param_2, param_3);
+                local_mask     = param_3;
+                _3578          = _3586 + 1.0f;
+            } else {
+                _3578 = 1e+09f;
+            }
+            data     = _3578;
+            min_data = min(data, min_data);
+            if ((data < 2.0f) && (local_mask > 0.100000001f)) {
+                max_distance = length_native(pos - original_pos);
+                return mid;
+            }
+        }
+        for (int emitter_id = 0; emitter_id < emitter_count; emitter_id++) {
+            em                 = emitter[emitter_id];
+            float local_mask_1 = 1.0f;
+            float3 param_4     = mid;
+            int param_5        = emitter_id;
+            float _3689        = get_emitter_mask_noramp(param_4, param_5, param_6);
+            local_mask_1       = param_6;
+            data               = _3689 + 1.0f;
+            min_data           = min(data, min_data);
+            bool _3696         = data < 2.0f;
+            bool _3703;
+            if (_3696) {
+                _3703 = (em.flags & 1u) != 0u;
+            } else {
+                _3703 = _3696;
+            }
+            if (_3703 && (local_mask_1 > 0.100000001f)) {
+                max_distance = length_native(pos - original_pos);
+                return mid;
+            }
+        }
+        for (int force_id = 0; force_id < force_count; force_id++) {
+            ForceMask f        = forces[force_id];
+            float local_mask_2 = 1.0f;
+            float3 param_7     = pos;
+            int param_8        = f.start_shapes;
+            int param_9        = f.num_shapes;
+            data               = get_force_mask_noramp(param_7, param_8, param_9) + 1.0f;
+            min_data           = min(data, min_data);
+            bool show_mask     = true;
+            if (((data < 2.0f) && show_mask) && (local_mask_2 > 0.100000001f)) {
+                max_distance = length_native(pos - original_pos);
+                return mid;
+            }
+        }
+        step_size = 0.0f + (clamp(min_data - 1.0f, 0.0f, 1.0f) * 2.0f);
+        continue;
+    }
+}
+[numthreads(16, 16, 1)] void main(uint3 dispatch_index : SV_DispatchThreadID) {
+    int2 index               = int2(dispatch_index.xy);
+    float2 invdim            = 1.0f.xx / image_size;
+    float2 uv                = (float2(index) + camera_pixel_offset) * invdim;
+    float2 ndc               = (uv * 2.0f) - 1.0f.xx;
+    float2 param             = ndc;
+    float3 ray_position      = camera_position(param, use_orthographic, cam_pos, cam_r, cam_u, orthographic_width);
+    float2 param_1           = ndc;
+    float3 ray_direction     = camera_direction(param_1, use_orthographic, cam_f, cam_r, cam_u);
+    float max_distance       = 1e+09f;
+    float3 collision         = 0.0f.xxx;
+    bool anything_to_display = false;
+    Surface e;
+    for (int collider_id_loop = 0; collider_id_loop < collider_count; collider_id_loop++) {
+        e = collider[collider_id_loop];
+        bool _3930;
+        if (!anything_to_display) {
+            _3930 = (e.flags & 1u) != 0u;
+        } else {
+            _3930 = anything_to_display;
+        }
+        anything_to_display = _3930;
+    }
+    Surface e_1;
+    for (int emitter_id_loop = 0; emitter_id_loop < emitter_count; emitter_id_loop++) {
+        e_1 = emitter[emitter_id_loop];
+        bool _4015;
+        if (!anything_to_display) {
+            _4015 = (e_1.flags & 1u) != 0u;
+        } else {
+            _4015 = anything_to_display;
+        }
+        anything_to_display = _4015;
+    }
+    for (int force_id_loop = 0; force_id_loop < force_count; force_id_loop++) {
+        ForceMask f         = forces[force_id_loop];
+        bool show_mask      = (f.visible != 0u);
+        anything_to_display = anything_to_display || show_mask;
+    }
+    if (show_shapes == 0u) {
+        anything_to_display = false;
+    }
+    if (anything_to_display) {
+        float3 param_2 = ray_position;
+        float3 param_3 = ray_direction;
+        float param_4;
+        float3 _4125 = raymarch_sdf(dispatch_index.xy, param_2, param_3, param_4);
+        max_distance = param_4;
+        collision    = _4125;
+    }
+    raytrace_image[index] = max_distance.xxxx;
+}

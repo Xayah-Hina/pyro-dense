@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-27
+ * Last Update: 2026-11-28
  */
 
 #include "grid_device.cuh"
@@ -9,9 +9,53 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <stdexcept>
+#include <cub/device/device_select.cuh>
+#include <thrust/iterator/counting_iterator.h>
 #include <cuda/algorithm>
 #include <cuda/launch>
 namespace pyro {
+    // ============================================================================
+    // Particle Kernel Parameters
+    // ============================================================================
+    struct ParticleSpawnParameters {
+        ParticleSpawnConfig config;
+        SimulationParticle* particles{};
+        SceneQueries queries;
+        Field<Format::half4> velocity;
+        Field<Format::float1> curves;
+        cudaTextureObject_t gradients{};
+    };
+    struct ParticleDynamicsParameters {
+        ParticleDynamicsConfig config;
+        SimulationParticle* particles{};
+        const ParticleEmitter* emitters{};
+        const DistanceOp* particle_shapes{};
+        const DistanceOp* collision_shapes{};
+        Collider colliders[8]{};
+        int collider_count{};
+        unsigned int count{};
+        SceneQueries queries;
+        Field<Format::half4> velocity;
+        Field<Format::float1> curves;
+
+        __device__ void move_particle(SimulationParticle& pt, float3& particle_velocity, float3 force_displacement, float dt,
+                                      const ParticleEmitter& emitter, int seed, bool& frozen) const;
+    };
+    struct ParticleInjectionParameters {
+        const SimulationParticle* particles;
+        const ParticleEmitter* emitters;
+        unsigned int* accumulation;
+        unsigned int count;
+        float3 minimum;
+        float3 maximum;
+        int3 size;
+        bool colored_smoke;
+        Field<Format::float1> curves;
+        int lane[5];
+        int stride;
+    };
+
     static __device__ __forceinline__ float particle_mod(float a, float b) { return a - b * floorf(a / b); }
     static __device__ __forceinline__ float3 particle_normalize(float3 a) { return a * rsqrtf(__fmaf_rn(a.z, a.z, __fmaf_rn(a.y, a.y, __fmul_rn(a.x, a.x)))); }
 
@@ -328,13 +372,10 @@ namespace pyro {
     // One thread initializes a leader and its contiguous trail slots within the emitter's spawn interval.
     // ============================================================================
     __global__ void spawn_particles_kernel(ParticleSpawnParameters params) {
-        int index                 = int(blockIdx.x * blockDim.x + threadIdx.x) * params.config.part_trail_group;
-        int first_spawned_dynamic = int(params.config.new_particles_emission_start);
-        int last_spawned_dynamic  = int(params.config.new_particles_emission_end);
-        if (((index < first_spawned_dynamic)) || (index > last_spawned_dynamic)) return;
+        const int i_index = int(blockIdx.x * blockDim.x + threadIdx.x) * params.config.part_trail_group;
+        if (i_index >= params.config.emission_count) return;
+        const int index = params.config.first_slot + i_index;
         unsigned int clump_id = index;
-        int i_index           = index - first_spawned_dynamic;
-        if (i_index < 0) i_index += params.config.pool_size;
 
         // ============================================================================
         // Interpolate Emitter Transform History
@@ -346,8 +387,8 @@ namespace pyro {
         float4 spawn_previous_rotation_adj = mix(params.config.spawn_penultimate_rotation, params.config.spawn_previous_rotation, relative_pos);
         float3 spawn_position_adj          = mix(params.config.spawn_previous_position, params.config.spawn_position, relative_pos);
         float4 spawn_rotation_adj          = mix(params.config.spawn_previous_rotation, params.config.spawn_rotation, relative_pos);
-        SimulationParticle pt              = params.particles[index];
-        int index_rand                     = params.config.new_particles_infinite + index - first_spawned_dynamic + int(int(params.config.time_in_seconds * 60.0f)) + params.config.emitter_seed * 7151;
+        SimulationParticle pt{};
+        int index_rand                     = params.config.first_birth_id + i_index + int(params.config.time_in_seconds * 60.0f) + params.config.emitter_seed * 7151;
         float3 spawn_pos                   = to_float3(0.0f);
         float3 prev_spawn_pos              = to_float3(0.0f);
         float3 lspawn_pos                  = to_float3(0.0f);
@@ -587,6 +628,57 @@ namespace pyro {
                     spawn_pos           = lspawn_pos + spawn_position_adj;
                 }
                 break;
+            case 16: {
+                unsigned int state = static_cast<unsigned int>(index_rand) * 747796405u + 2891336453u;
+                auto uniform = [&]() {
+                    state = state * 747796405u + 2891336453u;
+                    const unsigned int word = ((state >> ((state >> 28) + 4)) ^ state) * 277803737u;
+                    return static_cast<float>(((word >> 22) ^ word) >> 8) * (1.f / 16777216.f);
+                };
+                const int3 size = params.config.mesh_size;
+                float3 point, uv;
+                for (int attempt = 0; attempt < 32; ++attempt) {
+                    const int cell = params.config.mesh_cells[min(static_cast<int>(uniform() * params.config.mesh_cell_count), params.config.mesh_cell_count - 1)];
+                    const int3 corner = make_int3(cell % size.x, (cell / size.x) % size.y, cell / (size.x * size.y));
+                    point = to_float3(corner) + .5f + make_float3(uniform(), uniform(), uniform());
+                    uv = point / to_float3(size);
+                    if (tex3D<float>(params.config.mesh_texture, uv.x, uv.y, uv.z) < 0.f) break;
+                    if (attempt < 31) continue;
+
+                    // Sample the negative interval of each axis through a known interior point.
+                    // A trilinear cell is linear along each axis with the other two coordinates fixed.
+                    auto distance = [&](float3 x) {
+                        const auto u = x / to_float3(size);
+                        return tex3D<float>(params.config.mesh_texture, u.x, u.y, u.z);
+                    };
+                    const float3 base = to_float3(corner) + .5f;
+                    const int first_corner = int(uniform() * 8.f);
+                    for (int j = 0; j < 8; ++j) {
+                        const int k = (first_corner + j) & 7;
+                        point = base + make_float3(k & 1, (k >> 1) & 1, k >> 2);
+                        if (distance(point) < 0.f) break;
+                    }
+                    for (int pass = 0; pass < 2; ++pass) {
+                        for (int axis = 0; axis < 3; ++axis) {
+                            auto probe = point;
+                            component(probe, axis) = component(base, axis);
+                            const float low = distance(probe);
+                            component(probe, axis) += 1.f;
+                            const float high = distance(probe);
+                            float first = 0.f, last = 1.f;
+                            if (low >= 0.f) first = low / (low - high);
+                            else if (high >= 0.f) last = low / (low - high);
+                            component(probe, axis) = component(base, axis) + mix(first, last, uniform());
+                            if (distance(probe) < 0.f) point = probe;
+                        }
+                    }
+                }
+                point = (point + params.config.mesh_origin) * params.config.mesh_spacing;
+                lspawn_pos = qrot(point, spawn_rotation_adj);
+                spawn_pos = lspawn_pos + spawn_position_adj;
+                prev_spawn_pos = qrot(point, spawn_previous_rotation_adj) + spawn_previous_position_adj;
+                break;
+            }
             case 10: spawn_shape.template operator()<get_spawned_pos_rounded_box, spawn_on_surface_rounded_box>(); break;
             case 12: spawn_shape.template operator()<get_spawned_pos_capsule, spawn_on_surface_capsule>(); break;
             case 13: spawn_shape.template operator()<get_spawned_pos_rounded_cylinder, spawn_on_surface_rounded_cylinder>(); break;
@@ -815,8 +907,7 @@ namespace pyro {
         pt.size_timeoffset           = pack_half(make_float2(unpack_half(pt.size_timeoffset).x, relative_pos));
         pt.occlusion_displaysize     = pack_half(make_float2(params.config.particles_occlusion, unpack_half(pt.occlusion_displaysize).y));
         for (int i = 0; i < params.config.part_trail_group; i++) {
-            unsigned int new_id         = 1 + atomicAdd(params.counter, 1u);
-            pt.id                       = new_id;
+            pt.id = params.config.first_birth_id + i_index + i + 1;
             params.particles[index + i] = pt;
         }
     }
@@ -863,6 +954,106 @@ namespace pyro {
         float z               = cosf(phi);
         return make_float3(x, y, z) * radius;
     }
+
+    // ============================================================================
+    // Sweep All Colliders on One Timeline
+    // A step budget may only stop at a verified position. Never integrate unchecked travel. TODO: REVIEW
+    // ============================================================================
+    __device__ void ParticleDynamicsParameters::move_particle(SimulationParticle& pt, float3& particle_velocity, float3 force_displacement, float dt,
+                                                               const ParticleEmitter& emitter, int seed, bool& frozen) const {
+        if (!collider_count) {
+            pt.position += make_float3(__fmaf_rn(particle_velocity.x, dt, force_displacement.x), __fmaf_rn(particle_velocity.y, dt, force_displacement.y), __fmaf_rn(particle_velocity.z, dt, force_displacement.z));
+            return;
+        }
+        const float3 drift = dt > 0.f ? force_displacement / dt : to_float3(0.f);
+        const float voxel = (config.max_bounds.x - config.min_bounds.x) / this->velocity.size.x;
+        const float radius = unpack_half(pt.size_timeoffset).x;
+        const float skin = voxel * .00025f;
+        float remaining = dt;
+        unsigned int repelled = 0;
+        for (int iteration = 0; iteration < 256; ++iteration) {
+            const float3 motion = particle_velocity + drift;
+            const float speed = length(motion);
+            const float3 direction = speed > 0.f ? motion / speed : to_float3(0.f);
+            const float3 sample = (pt.position - config.min_bounds) / voxel;
+            float advance = INFINITY, nearest = INFINITY;
+            int contact = -1, shape = -1;
+            float3 contact_speed{}, repulsion{};
+            for (int id = 0; id < collider_count; ++id) {
+                const Collider& collider = colliders[id];
+                if (!collider.num_shapes || collider.collider_active <= 0.f || !(collider.flags & (1u << 5))) continue;
+                int closest;
+                float3 extra;
+                const float gap = collider_closest<2>(*this, sample, id, closest, extra) * voxel - radius;
+                if (gap <= skin) {
+                    if (gap < nearest) {
+                        nearest = gap;
+                        contact = id;
+                        shape = closest;
+                        contact_speed = extra;
+                    }
+                    continue;
+                }
+                const float band = emitter.part_colliders_repulsion_distance;
+                if (!(repelled & (1u << id)) && gap <= band + skin) {
+                    repelled |= 1u << id;
+                    if (emitter.flags & 512) frozen = false;
+                    repulsion += collider_gradient<2>(*this, sample, id) * ((gap - skin) / (band + .0001f)) * emitter.part_colliders_repulsion_intensity;
+                }
+                const DistanceOp& op = collision_shapes[closest];
+                const float outer_band = repelled & (1u << id) ? 0.f : band;
+                // The trilinear mesh field has a gradient norm of at most sqrt(3) in a cell.
+                float bound = (gap - outer_band) * (op.type == 18 ? .5773502f : 1.f);
+                if (collider.num_shapes == 1 && op.type == 1) {
+                    // A slab entry bound also handles nearly parallel travel along box faces.
+                    const float3 local = qrot((sample - op.pos) / op.scale, qconj(op.rot));
+                    const float3 ray = qrot(direction, qconj(op.rot));
+                    const float3 outside = abs(local) - make_float3(op.params[0], op.params[1], op.params[2]) * .5f - (radius + outer_band) / (voxel * op.scale);
+                    for (int axis = 0; axis < 3; ++axis) {
+                        if (component(outside, axis) <= 0.f) continue;
+                        const float approach = -copysignf(1.f, component(local, axis)) * component(ray, axis);
+                        bound = approach > 0.f ? max(bound, component(outside, axis) * voxel * op.scale / approach) : INFINITY;
+                    }
+                }
+                advance = min(advance, bound);
+            }
+            if (dot(repulsion, repulsion) > 0.f) {
+                particle_velocity += repulsion;
+                continue;
+            }
+            if (contact < 0) {
+                if (speed == 0.f || advance > speed * remaining) {
+                    pt.position += motion * remaining;
+                    break;
+                }
+                pt.position += direction * advance;
+                remaining = max(0.f, remaining - advance / speed);
+                continue;
+            }
+
+            // ============================================================================
+            // Resolve Contact Before Consuming the Remaining Time
+            // ============================================================================
+            if (emitter.flags & 512) frozen = false;
+            const float3 normal = collider_gradient<2>(*this, sample, contact);
+            pt.position += normal * (3.f * skin - nearest);
+            const float inward = dot(normal, motion);
+            if (inward > 0.f) continue;
+            const float3 bounce = -inward * normal;
+            const float restitution = float((pt.packed_bounciness_sliding >> 16) & 255u) / 255.f;
+            const float sliding = float(pt.packed_bounciness_sliding >> 24) / 255.f;
+            const auto wall = collider_velocity(*this, sample, shape) + contact_speed;
+            auto outgoing = restitution * bounce + sliding * (motion + bounce) + wall * (.1f * colliders[contact].velocity_transfer_particle);
+            if (emitter.part_bounce_randomization != 0.f) {
+                const float magnitude = length(outgoing);
+                const auto noise = particle_bounce_noise(seed + 7000 + int(pt.lifetime * 4096));
+                const auto perturbed = outgoing + noise * (2.f * emitter.part_bounce_randomization * magnitude);
+                if (length(perturbed) > 0.f) outgoing = particle_normalize(perturbed) * magnitude;
+            }
+            particle_velocity = outgoing - drift;
+        }
+    }
+
     __global__ void update_particles_kernel(ParticleDynamicsParameters params) {
         int index = int(blockIdx.x * blockDim.x + threadIdx.x) * params.config.part_trail_group;
         if (index >= params.count) return;
@@ -909,79 +1100,18 @@ namespace pyro {
                     if (velocity > 0.0f) velocity = log2f(velocity + 1.0f);
                     input_mask.z = velocity;
                 }
-                float4 forces     = sum_forces(params.queries, findex + to_float3(0.5f), 0, params.config.forces_count, params.config.time_in_seconds + fract(unpack_half(pt.size_timeoffset).y) * params.config.delta_time, input_mask);
+                float4 forces     = sum_forces(params.queries, findex, 0, params.config.forces_count, params.config.time_in_seconds + fract(unpack_half(pt.size_timeoffset).y) * params.config.delta_time, input_mask);
                 float3 force_step = swizzle<0, 1, 2>(forces) * adj_delta_time * physics * params.config.units_scale;
                 force_step        = make_float3(__fmaf_rn(-emitter_data.part_tightness, force_step.x, force_step.x), __fmaf_rn(-emitter_data.part_tightness, force_step.y, force_step.y), __fmaf_rn(-emitter_data.part_tightness, force_step.z, force_step.z));
                 velocity_temp += force_step;
                 if (length(swizzle<0, 1, 2>(forces)) > emitter_data.part_unfreeze_min_particles_force) frozen = false;
 
-                // ============================================================================
-                // Resolve Collider Contacts
-                // Convert the voxel overlap to particle units and add twice the particle size.
-                // Positive overlap triggers contact correction. The outer band applies repulsion.
-                // ============================================================================
-                for (int collider_id = 0; collider_id < params.collider_count; collider_id++) {
-                    Collider e               = params.colliders[collider_id];
-                    float width              = 0.75f;
-                    int closest              = -1;
-                    float3 extra_speed       = to_float3(0.0f);
-                    float dist               = collider_closest<2>(params, findex + 0.5f, collider_id, closest, extra_speed);
-                    float distance_in_voxels = width - dist;
-                    float distance_in_unit   = __fmaf_rn(distance_in_voxels, __frcp_rn(params.config.units_scale), __fmul_rn(unpack_half(pt.size_timeoffset).x, 2.0f));
-                    if ((e.collider_active > 0.0f) && ((e.flags & ((1 << 5))) != 0)) {
-                        float repulse_distance = emitter_data.part_colliders_repulsion_distance;
-                        if (distance_in_unit + repulse_distance > 0) {
-                            float3 collider_vel = (collider_velocity(params, findex + 0.5f, closest) + extra_speed) * e.velocity_transfer_particle;
-                            float3 normal       = collider_gradient<2>(params, findex + 0.5f, collider_id);
-                            float3 target_position;
-                            float3 target_velocity;
-                            if ((e.flags & ((1 << 5))) != 0) {
-                                // ============================================================================
-                                // Separate Bounce and Slide
-                                // bounce = -min(0, dot(normal, v / (|v| + 0.0001))) * normal * |v|.
-                                // slide = v + bounce. Combine bounce and slide with their packed coefficients, then add gravity and collider motion.
-                                // ============================================================================
-                                target_position            = pt.position - ((length(velocity_temp) != 0.0f) ? particle_normalize(velocity_temp) * distance_in_unit * 1.25f : to_float3(0.0f));
-                                float velocity_magnitude   = length(velocity_temp);
-                                float3 normalized_velocity = velocity_temp / (velocity_magnitude + 0.0001f);
-                                float dot_prod             = min(0.0f, dot(normal, normalized_velocity));
-                                float3 bounce              = -dot_prod * normal * velocity_magnitude;
-                                float3 slide               = velocity_temp + bounce;
-                                float bounce_amount        = float((pt.packed_bounciness_sliding >> 16) & 0xFF);
-                                float slide_amount         = float((pt.packed_bounciness_sliding >> 24) & 0xFF);
-                                target_velocity            = make_float3(__fmul_rn(__fmaf_rn(bounce_amount, bounce.x, __fmul_rn(slide_amount, slide.x)), 1.f / 255.f), __fmul_rn(__fmaf_rn(bounce_amount, bounce.y, __fmul_rn(slide_amount, slide.y)), 1.f / 255.f), __fmul_rn(__fmaf_rn(bounce_amount, bounce.z, __fmul_rn(slide_amount, slide.z)), 1.f / 255.f));
-                                target_velocity.z          = __fmaf_rn(-gravity_step, physics, target_velocity.z);
-                                target_velocity += collider_vel * 0.1f;
-                                if ((emitter_data.flags & (512)) != 0) frozen = false;
-                                if (distance_in_unit > 0) {
-                                    // ============================================================================
-                                    // Perturb the Bounce Direction
-                                    // Add centered noise scaled by bounce randomization and speed, then restore the speed after normalization.
-                                    // ============================================================================
-                                    float velen                = length(target_velocity);
-                                    float3 per_particle_random = particle_bounce_noise(index_rand + 7000 + int(pt.lifetime * 4096));
-                                    float amplitude            = __fmul_rn(emitter_data.part_bounce_randomization, velen);
-                                    float3 to_normalize        = make_float3(__fmaf_rn(2.f, __fmul_rn(per_particle_random.x, amplitude), target_velocity.x), __fmaf_rn(2.f, __fmul_rn(per_particle_random.y, amplitude), target_velocity.y), __fmaf_rn(2.f, __fmul_rn(per_particle_random.z, amplitude), target_velocity.z));
-                                    target_velocity            = velen * ((length(to_normalize) != 0.0f) ? particle_normalize(to_normalize) : to_float3(0.0f));
-                                    pt.position                = target_position;
-                                    velocity_temp              = target_velocity;
-                                } else {
-                                    float weight = min(abs(distance_in_unit) / (repulse_distance + 0.0001f), 1.0f);
-                                    velocity_temp += normal * weight * emitter_data.part_colliders_repulsion_intensity;
-                                }
-                            }
-                        }
-                    }
-                }
+                const float3 force_displacement = swizzle<0, 1, 2>(forces) * adj_delta_time * emitter_data.part_tightness * physics * params.config.units_scale;
+                params.move_particle(pt, velocity_temp, force_displacement, adj_delta_time, emitter_data, index_rand, frozen);
 
                 // ============================================================================
-                // Integrate Position and Update Age and Size
-                // Advance by velocity * dt_adjusted plus the tightness portion of the force displacement.
-                // Evaluate display size from normalized age and mark expired particles with negative lifetime.
+                // Update Age and Size TODO: REVIEW
                 // ============================================================================
-                float3 force_displacement = swizzle<0, 1, 2>(forces) * adj_delta_time * emitter_data.part_tightness * physics * params.config.units_scale;
-                float3 displacement       = make_float3(__fmaf_rn(velocity_temp.x, adj_delta_time, force_displacement.x), __fmaf_rn(velocity_temp.y, adj_delta_time, force_displacement.y), __fmaf_rn(velocity_temp.z, adj_delta_time, force_displacement.z));
-                pt.position += displacement;
                 pt.current_lifetime += adj_delta_time;
                 if (pt.current_lifetime >= pt.lifetime) pt.lifetime = -1;
                 float clp_relative_life  = clamp(pt.current_lifetime / pt.lifetime, 0.0f, 1.0f);
@@ -1193,107 +1323,27 @@ namespace pyro {
     }
 
     // ============================================================================
-    // Compact Live Particle Groups
-    // Select groups by leader lifetime, stage their contiguous slots, then write them into the live prefix.
+    // Preserve Live Groups When Repacking the Particle Pool TODO: REVIEW
     // ============================================================================
-    __global__ void select_particles_kernel(ParticleCompactionParameters params) {
-        __shared__ unsigned int indices[1024];
-        __shared__ unsigned int subgroup_counts[32];
-        __shared__ unsigned int global_offset;
-        unsigned int thread = threadIdx.x, wave = thread / 32, lane = thread % 32;
+    struct LiveParticleGroup {
+        const SimulationParticle* particles;
+        unsigned int width;
+        __device__ bool operator()(unsigned int group) const { return particles[group * width].lifetime > 0.f; }
+    };
 
-        // ============================================================================
-        // Transpose Group Candidates for the Warp Scan
-        // Transpose the 1024 group candidates with shared slot = (i % 4) * 256 + i / 4.
-        // Each lane then reads four entries from its warp's 128-slot segment.
-        // Mark inactive groups with 0xffffffff.
-        // ============================================================================
-        for (unsigned int i = 0; i < 4; ++i) {
-            unsigned int shared_index     = i * 256 + thread;
-            unsigned int transposed_index = (shared_index % 4) * 256 + shared_index / 4;
-            unsigned int source_index     = blockIdx.x * 1024 + shared_index;
-            unsigned int source           = params.start + source_index * params.group_size;
-            indices[transposed_index]     = source_index * params.group_size < params.capacity && params.particles[source].lifetime > 0.f ? source : 0xffffffffu;
-        }
-        __syncthreads();
-
-        // ============================================================================
-        // Count and Scan Live Candidates
-        // Build a four-bit live mask per lane. Scan the popcounts across each warp.
-        // Scan the eight warp totals in the first warp and reserve the block's global output range once.
-        // ============================================================================
-        unsigned int ballot = 0;
-        for (unsigned int i = 0; i < 4; ++i) ballot |= unsigned(indices[wave * 128 + lane + i * 32] != 0xffffffffu) << i;
-        unsigned int count = __popc(ballot), sum = count;
-        for (unsigned int offset = 1; offset < 32; offset *= 2) {
-            unsigned int other = __shfl_up_sync(0xffffffffu, sum, offset);
-            if (lane >= offset) sum += other;
-        }
-        unsigned int prefix = sum - count;
-        if (lane == 31) subgroup_counts[wave] = sum;
-        __syncthreads();
-        if (wave == 0) {
-            unsigned int group_count = lane < 8 ? subgroup_counts[lane] : 0;
-            unsigned int total       = group_count;
-            for (unsigned int offset = 1; offset < 32; offset *= 2) {
-                unsigned int other = __shfl_up_sync(0xffffffffu, total, offset);
-                if (lane >= offset) total += other;
-            }
-            subgroup_counts[lane] = total - group_count;
-            if (lane == 31) global_offset = atomicAdd(params.counters, total);
-        }
-        __syncthreads();
-
-        // ============================================================================
-        // Write Compact Group Indices
-        // target = global_offset + warp_prefix + lane_prefix + live_count_through_i - 1.
-        // ============================================================================
-        for (unsigned int i = 0; i < 4; ++i) {
-            unsigned int cell = indices[wave * 128 + lane + i * 32];
-            if (cell != 0xffffffffu) {
-                unsigned int target = global_offset + subgroup_counts[wave] + prefix + __popc((0xfu >> (3 - i)) & ballot) - 1;
-                if (target < params.capacity) params.indices[target] = cell;
-            }
-        }
-    }
-    __global__ void count_particles_kernel(unsigned int* counters) { counters[1] += counters[0]; }
-    __global__ void stage_particles_kernel(ParticleCompactionParameters params) {
-        // ============================================================================
-        // Stage Groups Outside the Live Pool
-        // Copy every slot of each selected group to the scratch tail to avoid overlap during compaction.
-        // ============================================================================
-        unsigned int index = blockIdx.x * 256 + threadIdx.x;
-        if (index >= params.capacity) return;
-        if (index >= params.counters[0] * params.group_size) return;
-        params.particles[params.pool_size + index] = params.particles[params.indices[index / params.group_size] + index % params.group_size];
-    }
-    __global__ void commit_particles_kernel(ParticleCompactionParameters params) {
-        unsigned int index = blockIdx.x * 256 + threadIdx.x;
-        if (index >= params.capacity) return;
-
-        // ============================================================================
-        // Commit the Compacted Window
-        // destination = total_live_slots - selected_slots. Copy from scratch into that range.
-        // Mark unused slots with the inactive sentinel.
-        // ============================================================================
-        unsigned int selected    = params.counters[0] * params.group_size;
-        unsigned int total       = params.counters[1] * params.group_size;
-        unsigned int destination = total - selected;
-        if (params.start + index >= total) {
-            params.particles[params.start + index].lifetime = -1.f;
-            params.particles[params.start + index].color_xy = __float_as_uint(-1.f);
-        }
-        if (index >= selected) {
-            params.particles[destination + index].lifetime = -1.f;
-            params.particles[destination + index].color_xy = __float_as_uint(-1.f);
-            return;
-        }
-        params.particles[destination + index] = params.particles[params.pool_size + index];
+    __global__ void repack_particles_kernel(const SimulationParticle* previous, SimulationParticle* next, const unsigned int* groups,
+                                            unsigned int count, unsigned int old_width, unsigned int width, unsigned int first_id) {
+        const unsigned int index = blockIdx.x * blockDim.x + threadIdx.x;
+        if (index >= count) return;
+        const unsigned int group = index / width, slot = index % width;
+        auto pt = previous[groups[group] * old_width + ::min(slot, old_width - 1)];
+        if (slot >= old_width) pt.id = first_id + group * (width - old_width) + slot - old_width + 1;
+        next[index] = pt;
     }
 
     // ============================================================================
     // Pack and Scatter Injection Along Particle Paths
-    // Each cell stores two packed words: velocity direction and magnitude, then four scalar or color lanes.
+    // Store only the impulse, combustion or color lanes used by the particle pool. TODO: REVIEW
     // ============================================================================
     static __device__ __forceinline__ unsigned int pack_particle_injection(float4 value) {
         // ============================================================================
@@ -1315,48 +1365,47 @@ namespace pyro {
         // ============================================================================
         // Choose Samples Along the Particle Segment
         // Estimate path length in base voxels, cap at 10, and step from current toward previous position.
-        // Map each retained sample to the nearest cell. Concurrent particles store directly to the same cell words.
+        // Split the payload among samples and include both boundary faces in the domain. TODO: REVIEW
         // ============================================================================
         const ParticleEmitter& emitter      = params.emitters[particle.emitter_index];
-        float steps                         = min(10.f, (length(particle.position - particle.previous_position) / (params.maximum - params.minimum).x) * params.size.x);
-        float ratio                         = clamp(1.f / steps, 0.f, 1.f);
-        volatile unsigned int* accumulation = params.accumulation;
-        for (float i = 0.f; i < 1.f; i += ratio) {
-            float3 coord    = (mix(particle.position, particle.previous_position, i) - params.minimum) / (params.maximum - params.minimum);
-            float3 relative = abs(coord - .5f);
-            if (relative.x > .5f || relative.y > .5f || relative.z > .5f) continue;
-            float3 pixel            = clamp(coord, to_float3(0.f), to_float3(1.f)) * to_float3(params.size - 1);
-            int3 cell               = make_int3(__float2int_rn(pixel.x), __float2int_rn(pixel.y), __float2int_rn(pixel.z));
+        const float cells_per_metre = params.size.x / (params.maximum.x - params.minimum.x);
+        const int samples = clamp(__float2int_ru(length(particle.position - particle.previous_position) * cells_per_metre), 1, 10);
+        const float ratio = 1.f / samples;
+        for (int i = 0; i < samples; ++i) {
+            const auto point = mix(particle.position, particle.previous_position, (i + .5f) * ratio);
+            const auto pixel = (point - params.minimum) * cells_per_metre;
+            if (point.x < params.minimum.x || point.y < params.minimum.y || point.z < params.minimum.z ||
+                point.x > params.maximum.x || point.y > params.maximum.y || point.z > params.maximum.z) continue;
+            const int3 cell = min(make_int3(__float2int_rd(pixel.x), __float2int_rd(pixel.y), __float2int_rd(pixel.z)), params.size - 1);
             unsigned int coordinate = cell.x + params.size.x * (cell.y + params.size.y * cell.z);
 
             // ============================================================================
             // Scale Injection by Size and Lifetime
-            // Use display size to scale the particle displacement and the scalar payload.
-            // Evaluate the lifetime fade curves before packing. Encode density-like lanes with a fourth root.
+            // Scale velocity and color by display size. Combustion densities add and temperature takes the maximum. TODO: REVIEW
             // ============================================================================
-            float scale                  = clamp(unpack_half(particle.occlusion_displaysize).y * 10.f, 0.f, 1.f);
-            float3 velocity              = (particle.position - particle.previous_position) * 60.f * scale;
-            float magnitude              = length(velocity);
-            float3 direction             = velocity / (magnitude + .001f);
-            float life                   = clamp(particle.current_lifetime / particle.lifetime, 0.f, 1.f);
-            float velocity_fade          = clamp(sample_curve(params.curves, life, emitter.curve_fade_id + 4), 0.f, 1.f);
-            accumulation[2 * coordinate] = pack_particle_injection(to_float4(direction, clamp(magnitude * unpack_half(particle.temperature_velocityscale).y / 16.f * velocity_fade, -1.f, 1.f)));
-            float4 components;
+            auto* cell_words = params.accumulation + std::size_t(coordinate) * params.stride;
+            const float life = clamp(particle.current_lifetime / particle.lifetime, 0.f, 1.f);
+            auto fade = [&](int channel) { return clamp(sample_curve(params.curves, life, emitter.curve_fade_id + channel), 0.f, 1.f); };
+            const float scale = clamp(unpack_half(particle.occlusion_displaysize).y * 10.f, 0.f, 1.f);
+            if (params.lane[0] >= 0) {
+                const float3 velocity = (particle.position - particle.previous_position) * 60.f * scale;
+                const float magnitude = length(velocity);
+                const float impulse = magnitude * unpack_half(particle.temperature_velocityscale).y * fade(4) / 16.f;
+                if (impulse > 0.f) atomicMax(cell_words + params.lane[0], pack_particle_injection(to_float4(velocity / (magnitude + .001f), clamp(impulse, 0.f, 1.f))));
+            }
             if constexpr (!colored_smoke) {
-                float temperature_fade = clamp(sample_curve(params.curves, life, emitter.curve_fade_id), 0.f, 1.f);
-                float smoke_fade       = clamp(sample_curve(params.curves, life, emitter.curve_fade_id + 1), 0.f, 1.f);
-                float fuel_fade        = clamp(sample_curve(params.curves, life, emitter.curve_fade_id + 2), 0.f, 1.f);
-                float flame_fade       = clamp(sample_curve(params.curves, life, emitter.curve_fade_id + 3), 0.f, 1.f);
-                float2 smoke_flames    = unpack_half(particle.smoke_flames);
-                float4 injected        = make_float4(smoke_flames.x * ratio * smoke_fade, unpack_half(particle.temperature_velocityscale).x * temperature_fade / 8000.f, unpack_half(particle.velocityz_fuel).y * ratio * fuel_fade, smoke_flames.y * ratio * flame_fade) * scale;
-                components             = make_float4(powf(injected.x, .25f), powf(injected.y, .25f), powf(injected.z, .25f), powf(injected.w, .25f));
+                const auto smoke_flames = unpack_half(particle.smoke_flames);
+                if (params.lane[1] >= 0) atomicAdd(reinterpret_cast<float*>(cell_words + params.lane[1]), smoke_flames.x * ratio * fade(1));
+                if (params.lane[2] >= 0) atomicMax(cell_words + params.lane[2], __float_as_uint(unpack_half(particle.temperature_velocityscale).x * fade(0)));
+                if (params.lane[3] >= 0) atomicAdd(reinterpret_cast<float*>(cell_words + params.lane[3]), unpack_half(particle.velocityz_fuel).y * ratio * fade(2));
+                if (params.lane[4] >= 0) atomicAdd(reinterpret_cast<float*>(cell_words + params.lane[4]), smoke_flames.y * ratio * fade(3));
             } else {
                 float4 color = to_float4(unpack_half(particle.color_xy), unpack_half(particle.color_zw));
                 float3 rgb   = max(to_float3(0.f), to_float3(color));
                 rgb          = rgb * (1.f / (max(max(rgb.x, rgb.y), rgb.z) + .00001f));
-                components   = make_float4(clamp(powf(unpack_half(particle.smoke_flames).x * color.w * ratio * scale, .25f), 0.f, 1.f), rgb.x, rgb.y, rgb.z);
+                float4 components = make_float4(clamp(powf(unpack_half(particle.smoke_flames).x * color.w * ratio * scale, .25f), 0.f, 1.f), rgb.x, rgb.y, rgb.z);
+                atomicExch(cell_words + params.lane[1], pack_particle_injection(components));
             }
-            accumulation[2 * coordinate + 1] = pack_particle_injection(components);
         }
     }
 
@@ -1365,40 +1414,51 @@ namespace pyro {
     // Decode velocity once per base cell and apply its scalar payload to the base cell and its optional upscaled children.
     // ============================================================================
     template <bool colored_smoke>
-    __global__ void apply_particle_injection_kernel(Fields fields, Field<Format::half4> upscaled, const unsigned int* accumulation, int upscale) {
+    __global__ void apply_particle_injection_kernel(Fields fields, Field<Format::half4> upscaled, ParticleInjectionParameters params, int upscale) {
         int3 index = make_int3(blockIdx.x * 8 + threadIdx.x, blockIdx.y * 8 + threadIdx.y, blockIdx.z * 4 + threadIdx.z);
         int3 size  = fields.velocity.size;
         if (index.x >= size.x || index.y >= size.y || index.z >= size.z) return;
         unsigned int coordinate    = index.x + size.x * (index.y + size.y * index.z);
-        unsigned int velocity_bits = accumulation[2 * coordinate], component_bits = accumulation[2 * coordinate + 1];
-        if (velocity_bits + component_bits == 0u) return;
+        const auto* cell_words = params.accumulation + std::size_t(coordinate) * params.stride;
+        auto word = [&](int channel) { return params.lane[channel] >= 0 ? cell_words[params.lane[channel]] : 0u; };
+        const unsigned int velocity_bits = word(0), smoke_bits = word(1);
+        float4 injection;
+        if constexpr (colored_smoke) {
+            if (!(velocity_bits | smoke_bits)) return;
+            injection = unpack_particle_injection(smoke_bits);
+        } else {
+            const auto temperature = word(2), fuel = word(3), flames = word(4);
+            if (!(velocity_bits | smoke_bits | temperature | fuel | flames)) return;
+            injection = make_float4(__uint_as_float(smoke_bits), __uint_as_float(temperature), __uint_as_float(fuel), __uint_as_float(flames));
+        }
 
         // ============================================================================
         // Decode the Cell Velocity Impulse
         // The packed xyz lanes give direction. The w lane gives magnitude scaled by 1 / 16.
         // Apply 0.1 * direction * magnitude to the velocity.
         // ============================================================================
-        float4 decoded  = unpack_particle_injection(velocity_bits);
-        float3 added    = to_float3(decoded) * decoded.w * 16.f;
-        float4 velocity = load(fields.velocity, index);
-        set_swizzle<0, 1, 2>(velocity, to_float3(velocity) + added * .1f);
-        store(fields.velocity, index, velocity);
+        if (velocity_bits) {
+            float4 decoded  = unpack_particle_injection(velocity_bits);
+            float3 added    = to_float3(decoded) * decoded.w * 16.f;
+            float4 velocity = load(fields.velocity, index);
+            set_swizzle<0, 1, 2>(velocity, to_float3(velocity) + added * .1f);
+            store(fields.velocity, index, velocity);
+        }
 
         // ============================================================================
         // Decode the Scalar or Color Payload
-        // Raise smoke, fuel, and flame amounts to the fourth power. Temperature takes the maximum of the old and injected values.
-        // In color mode, add smoke and blend RGB using the packed smoke weight.
+        // Add accumulated combustion densities and retain the highest temperature.
+        // In color mode, add smoke and blend RGB using the packed smoke weight. TODO: REVIEW
         // ============================================================================
-        float4 injection = unpack_particle_injection(component_bits);
         for (int z = 0; z < upscale; ++z)
             for (int y = 0; y < upscale; ++y)
                 for (int x = 0; x < upscale; ++x) {
                     int3 target   = index * upscale + make_int3(x, y, z);
                     float4 values = load(upscaled, target);
                     if constexpr (!colored_smoke) {
-                        float4 added = make_float4(__powf(injection.x, 4.f), 0.f, __powf(injection.z, 4.f), __powf(injection.w, 4.f));
+                        float4 added = make_float4(injection.x, 0.f, injection.z, injection.w);
                         values += added;
-                        values.y = max(values.y, injection.y * 8000.f);
+                        values.y = max(values.y, injection.y);
                     } else {
                         float density = values.x;
                         float add     = __powf(injection.x, 4.f);
@@ -1409,9 +1469,9 @@ namespace pyro {
                 }
         float4 values = load(fields.scalars, index);
         if constexpr (!colored_smoke) {
-            float4 added = make_float4(__powf(injection.x, 4.f), 0.f, __powf(injection.z, 4.f), __powf(injection.w, 4.f));
+            float4 added = make_float4(injection.x, 0.f, injection.z, injection.w);
             values += added;
-            values.y = max(values.y, injection.y * 8000.f);
+            values.y = max(values.y, injection.y);
         } else {
             float density = values.x;
             float add     = __powf(injection.x, 4.f);
@@ -1423,18 +1483,10 @@ namespace pyro {
 
     // ============================================================================
     // Particle Pool Lifecycle
-    // Inactive slots carry negative lifetime. The pool reserves a separate tail for compaction staging.
+    // Only complete groups below the spawn cursor have been initialized. TODO: REVIEW
     // ============================================================================
-    __global__ void initialize_particles_kernel(SimulationParticle* particles, unsigned int first, unsigned int count) {
-        unsigned int index = first + blockIdx.x * 256 + threadIdx.x;
-        if (index >= count) return;
-        particles[index].lifetime = -1.f;
-        particles[index].color_xy = __float_as_uint(-1.f);
-    }
     Particles::Particles(::cuda::device_memory_pool& memory_pool, ::cuda::stream_ref execution_stream)
         : storage(execution_stream, memory_pool.as_ref()),
-          indices(execution_stream, memory_pool.as_ref()),
-          counters(::cuda::make_buffer<unsigned int>(execution_stream, memory_pool.as_ref(), 3, ::cuda::no_init)),
           emitters(execution_stream, memory_pool.as_ref()),
           shape_storage(execution_stream, memory_pool.as_ref()),
           accumulation(execution_stream, memory_pool.as_ref()),
@@ -1444,11 +1496,8 @@ namespace pyro {
     }
     void Particles::reset() {
         source_states.clear();
-        next_window = window_count = total_born = 0;
-        spawn_cursor                            = window_size;
-        previous_group                          = 1;
-        cudaMemsetAsync(counters.data(), 0, counters.size() * sizeof(unsigned int), stream.get());
-        if (capacity) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((capacity + 255) / 256)), ::cuda::block_dims<256>()), initialize_particles_kernel, storage.data(), 0u, capacity);
+        spawn_cursor = total_born = idle_steps = injection_channels = 0;
+        stored_group_size = dynamics.part_trail_group;
     }
     void Particles::upload_gradients(int2 size, ::cuda::std::span<const float4> values) {
         // ============================================================================
@@ -1480,10 +1529,14 @@ namespace pyro {
         for (const auto& source : sources) descriptors.push_back(source.physics);
         if (descriptors.size() > emitters.size()) emitters = ::cuda::make_buffer<ParticleEmitter>(stream, pool.as_ref(), descriptors.size(), ::cuda::no_init);
         if (!descriptors.empty()) ::cuda::copy_bytes(stream, ::cuda::std::span(descriptors.data(), descriptors.size()), ::cuda::std::span(emitters.data(), descriptors.size()), {.src_access_order = ::cuda::source_access_order::during_api_call});
-        if (inject && capacity) {
-            std::size_t words = std::size_t(grid.size.x) * grid.size.y * grid.size.z * 2;
+        if (inject && spawn_cursor && injection_channels) {
+            ParticleInjectionParameters params{storage.data(), emitters.data(), nullptr, spawn_cursor, minimum, maximum, grid.size, colored_smoke, scene.curves.field};
+            const unsigned int mask = colored_smoke ? (injection_channels & 1u) | 2u : injection_channels;
+            for (int i = 0; i < 5; ++i) params.lane[i] = (mask & (1u << i)) ? params.stride++ : -1;
+            const std::size_t words = std::size_t(grid.size.x) * grid.size.y * grid.size.z * params.stride;
             if (accumulation.size() != words) accumulation = ::cuda::make_buffer<unsigned int>(stream, pool.as_ref(), words, ::cuda::no_init);
-            inject_particles({storage.data(), emitters.data(), accumulation.data(), capacity, minimum, maximum, grid.size, colored_smoke, scene.curves.field}, grid, fast_upscaler, stream);
+            params.accumulation = accumulation.data();
+            inject_particles(params, grid, fast_upscaler, stream);
         }
     }
     void Particles::advance(Grid& grid, const Scene& scene, float fps, float voxel_size, float time) {
@@ -1492,20 +1545,10 @@ namespace pyro {
         // ============================================================================
         // Count Births and Reserve Pool Capacity
         // Carry fractional births between steps and add burst particles on the rising edge.
-        // Retain existing slots when resizing and allocate an extra window for compaction staging.
+        // Repack live groups on growth or layout changes and reclaim idle pool capacity. TODO: REVIEW
         // ============================================================================
         unsigned int group = dynamics.part_trail_group;
 
-        // ============================================================================
-        // Reuse Slots After a Compaction Sweep
-        // After the final window, the accumulated live-group count gives the next spawn offset.
-        // ============================================================================
-        if (capacity > window_size && next_window >= window_count && window_count) {
-            unsigned int alive;
-            cudaMemcpyAsync(&alive, counters.data() + 1, sizeof(alive), cudaMemcpyDeviceToHost, stream.get());
-            stream.sync();
-            spawn_cursor = window_size + alive * previous_group;
-        }
         std::vector<unsigned int> births(sources.size());
         if (source_states.size() < sources.size()) source_states.resize(sources.size());
         unsigned int count = 0;
@@ -1517,23 +1560,54 @@ namespace pyro {
             state.fraction     = accumulated - births[i];
             if (source.burst && !state.burst) births[i] += static_cast<unsigned int>(source.burst_size);
             state.burst = source.burst;
+            births[i] *= group;
             count += births[i];
         }
+        if (!spawn_cursor && !count) return;
+        idle_steps = count ? 0u : idle_steps + 1;
+        if (spawn_cursor && (stored_group_size != group || spawn_cursor + count > capacity || idle_steps >= 64)) {
+            const unsigned int groups = spawn_cursor / stored_group_size;
+            auto selected = ::cuda::make_buffer<unsigned int>(stream, pool.as_ref(), groups, ::cuda::no_init);
+            auto device_count = ::cuda::make_buffer<unsigned int>(stream, pool.as_ref(), 1, ::cuda::no_init);
+            std::size_t bytes{};
+            auto select = [&](void* workspace) {
+                const auto error = cub::DeviceSelect::If(workspace, bytes, thrust::make_counting_iterator(0u), selected.data(), device_count.data(), groups,
+                                                         LiveParticleGroup{storage.data(), stored_group_size}, stream.get());
+                if (error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
+            };
+            select(nullptr);
+            auto scratch = ::cuda::make_buffer<std::byte>(stream, pool.as_ref(), bytes, ::cuda::no_init);
+            select(scratch.data());
+            unsigned int live{};
+            cudaMemcpyAsync(&live, device_count.data(), sizeof(live), cudaMemcpyDeviceToHost, stream.get());
+            stream.sync();
+            idle_steps = 0;
+            spawn_cursor = live * group;
+            const auto required = spawn_cursor + count;
+            const auto reserve = required ? std::max(256u, std::bit_ceil(required)) : 0u;
+            if (!live) {
+                injection_channels = 0;
+                if (!required) accumulation = decltype(accumulation)(stream, pool.as_ref());
+            }
+            if (reserve != capacity || live != groups || group != stored_group_size) {
+                decltype(storage) next(stream, pool.as_ref());
+                if (reserve) next = ::cuda::make_buffer<SimulationParticle>(stream, pool.as_ref(), reserve, ::cuda::no_init);
+                if (live) {
+                    const auto launch = ::cuda::make_config(::cuda::grid_dims(dim3((spawn_cursor + 255) / 256)), ::cuda::block_dims<256>());
+                    ::cuda::launch(stream, launch, repack_particles_kernel, storage.data(), next.data(), selected.data(), spawn_cursor, stored_group_size, group, total_born);
+                    if (group > stored_group_size) total_born += live * (group - stored_group_size);
+                }
+                storage = std::move(next);
+                capacity = reserve;
+            }
+        }
+        stored_group_size = group;
         unsigned int first = spawn_cursor;
         spawn_cursor += count;
-        total_born += count;
-        unsigned int required = std::max(window_size, std::min(0x14ef44bu, std::bit_ceil(spawn_cursor + 2 * count)));
-        bool resized          = required != capacity;
-        if (resized) {
-            window_size = std::max(65536u, required / 64);
-            auto next   = ::cuda::make_buffer<SimulationParticle>(stream, pool.as_ref(), required + window_size, ::cuda::no_init);
-            cudaMemsetAsync(next.data(), 0, next.size() * sizeof(SimulationParticle), stream.get());
-            auto copied = std::min(capacity, required);
-            if (copied) cudaMemcpyAsync(next.data(), storage.data(), copied * sizeof(SimulationParticle), cudaMemcpyDeviceToDevice, stream.get());
-            if (copied < required) ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((required - copied + 255) / 256)), ::cuda::block_dims<256>()), initialize_particles_kernel, next.data(), copied, required);
-            storage  = std::move(next);
-            capacity = required;
-            indices  = ::cuda::make_buffer<unsigned int>(stream, pool.as_ref(), window_size, ::cuda::no_init);
+        if (!spawn_cursor) return;
+        if (spawn_cursor > capacity) {
+            capacity = std::max(256u, std::bit_ceil(spawn_cursor));
+            storage = ::cuda::make_buffer<SimulationParticle>(stream, pool.as_ref(), capacity, ::cuda::no_init);
         }
 
         // ============================================================================
@@ -1552,48 +1626,32 @@ namespace pyro {
                 ParticleSpawnParameters params;
                 params.config                              = sources[i].spawn;
                 params.config.part_trail_group             = group;
-                params.config.pool_size                    = capacity;
                 params.config.emission_count               = births[i];
-                params.config.new_particles_infinite       = total_born;
-                params.config.new_particles_emission_start = first;
-                params.config.new_particles_emission_end   = first + births[i] - 1;
+                params.config.first_birth_id               = total_born;
+                params.config.first_slot                   = first;
                 params.config.emitter_index                = static_cast<int>(i);
                 params.config.min_bounds                   = minimum;
                 params.config.max_bounds                   = maximum;
                 params.config.time_in_seconds              = time;
                 params.config.units_scale                  = voxel_size * 100.f;
                 params.particles                           = storage.data();
-                params.counter                             = counters.data() + 2;
                 params.queries                             = queries;
                 params.queries.shape_ops                   = shape_storage.data();
                 params.velocity                            = grid.next.velocity;
                 params.curves                              = scene.curves.field;
                 params.gradients                           = gradients.linear;
+                const auto& spawn = params.config;
+                if (spawn.inject_components) {
+                    if (spawn.part_inject_velocity > 0.f) injection_channels |= 1u;
+                    if (spawn.part_inject_smoke > 0.f) injection_channels |= 2u;
+                    if (spawn.part_inject_temperature_min > 0.f || spawn.part_inject_temperature_max > 0.f) injection_channels |= 4u;
+                    if (spawn.part_inject_fuel > 0.f) injection_channels |= 8u;
+                    if (spawn.part_inject_flames > 0.f) injection_channels |= 16u;
+                }
                 spawn_particles(params, stream);
-                first = params.config.new_particles_emission_end;
+                first += births[i];
+                total_born += births[i];
             }
-        }
-
-        // ============================================================================
-        // Compact the Active Pool Window
-        // Compact one window per step for large pools. Accumulate live counts across the sweep.
-        // Small pools compact in a single pass.
-        // ============================================================================
-        if (capacity > window_size) {
-            if (resized || previous_group != group || next_window >= window_count) {
-                next_window    = 0;
-                window_count   = std::min(64u, (capacity + window_size - 1) / window_size);
-                previous_group = group;
-            }
-            if (next_window == 0) cudaMemsetAsync(counters.data() + 1, 0, sizeof(unsigned int), stream.get());
-            unsigned int start = next_window * window_size;
-            compact_particles({storage.data(), indices.data(), counters.data(), std::min(window_size, capacity - start), start, capacity, group}, stream);
-            spawn_cursor = std::max(spawn_cursor, (++next_window) * window_size);
-        } else {
-            window_count = next_window = 0;
-            previous_group             = group;
-            cudaMemsetAsync(counters.data() + 1, 0, sizeof(unsigned int), stream.get());
-            compact_particles({storage.data(), indices.data(), counters.data(), capacity, 0, capacity, group}, stream);
         }
 
         // ============================================================================
@@ -1614,7 +1672,7 @@ namespace pyro {
         params.collision_shapes       = scene.collision_storage.data();
         std::copy(scene.colliders.begin(), scene.colliders.end(), params.colliders);
         params.collider_count = scene.collider_count;
-        params.count          = capacity;
+        params.count          = spawn_cursor;
         params.queries        = queries;
         params.queries.forces = scene.particle_force_storage.data();
         params.velocity       = grid.next.velocity;
@@ -1623,41 +1681,29 @@ namespace pyro {
     }
 
     void Particles::spawn_particles(const ParticleSpawnParameters& params, ::cuda::stream_ref stream) {
-        unsigned int groups = (params.config.new_particles_emission_end / params.config.part_trail_group + 256) / 256;
+        unsigned int groups = (params.config.emission_count / params.config.part_trail_group + 255) / 256;
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(groups)), ::cuda::block_dims<256>()), spawn_particles_kernel, params);
     }
     void Particles::update_particles(const ParticleDynamicsParameters& params, ::cuda::stream_ref stream) {
         unsigned int groups = (params.count / params.config.part_trail_group + 255u) / 256u;
         ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3(groups)), ::cuda::block_dims<256>()), update_particles_kernel, params);
     }
-    void Particles::compact_particles(const ParticleCompactionParameters& params, ::cuda::stream_ref stream) {
-        // ============================================================================
-        // Order the Compaction Passes
-        // Reset the per-window count, select and count live groups, then stage before committing.
-        // ============================================================================
-        cudaMemsetAsync(params.counters, 0, sizeof(unsigned int), stream.get());
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims(dim3((params.capacity / params.group_size + 1023) / 1024)), ::cuda::block_dims<256>()), select_particles_kernel, params);
-        ::cuda::launch(stream, ::cuda::make_config(::cuda::grid_dims<1>(), ::cuda::block_dims<1>()), count_particles_kernel, params.counters);
-        auto config = ::cuda::make_config(::cuda::grid_dims(dim3((params.capacity + 255) / 256)), ::cuda::block_dims<256>());
-        ::cuda::launch(stream, config, stage_particles_kernel, params);
-        ::cuda::launch(stream, config, commit_particles_kernel, params);
-    }
     void Particles::inject_particles(const ParticleInjectionParameters& params, Grid& grid, bool fast_upscaler, ::cuda::stream_ref stream) {
         // ============================================================================
         // Dispatch Scatter Before Grid Injection
-        // Clear the two-word cell buffer, scatter paths, then consume it on the same stream.
+        // Clear cell accumulators, scatter paths, then consume them on the same stream. TODO: REVIEW
         // ============================================================================
-        cudaMemsetAsync(params.accumulation, 0, std::size_t(params.size.x) * params.size.y * params.size.z * 2 * sizeof(unsigned int), stream.get());
+        cudaMemsetAsync(params.accumulation, 0, std::size_t(params.size.x) * params.size.y * params.size.z * params.stride * sizeof(unsigned int), stream.get());
         auto scatter = ::cuda::make_config(::cuda::grid_dims(dim3((params.count + 255u) / 256u)), ::cuda::block_dims<256>());
         auto apply   = ::cuda::make_config(::cuda::grid_dims(dim3((params.size.x + 7) / 8, (params.size.y + 7) / 8, (params.size.z + 3) / 4)), ::cuda::block_dims<8, 8, 4>());
         Fields fields{grid.next.velocity, grid.state.scalars};
         int upscale = fast_upscaler ? 1 : grid.upscale;
         if (params.colored_smoke) {
             ::cuda::launch(stream, scatter, scatter_particle_injection_kernel<true>, params);
-            ::cuda::launch(stream, apply, apply_particle_injection_kernel<true>, fields, grid.upscaled_scalars[0], params.accumulation, upscale > 1 ? upscale : 0);
+            ::cuda::launch(stream, apply, apply_particle_injection_kernel<true>, fields, grid.upscaled_scalars[0], params, upscale > 1 ? upscale : 0);
         } else {
             ::cuda::launch(stream, scatter, scatter_particle_injection_kernel<false>, params);
-            ::cuda::launch(stream, apply, apply_particle_injection_kernel<false>, fields, grid.upscaled_scalars[0], params.accumulation, upscale > 1 ? upscale : 0);
+            ::cuda::launch(stream, apply, apply_particle_injection_kernel<false>, fields, grid.upscaled_scalars[0], params, upscale > 1 ? upscale : 0);
         }
     }
 }

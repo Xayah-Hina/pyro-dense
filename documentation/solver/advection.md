@@ -20,13 +20,10 @@ struct AdvectionConfig {
 
 ### `advection_offset`
 
-Translation velocity, in meters per second, used to shift the sampling coordinates. Playback adds domain velocity for the moving step and restores the authored offset after a static edit. `Advection::apply()` converts it to a displacement for the current time step.
+Translation velocity, in meters per second, used to shift the sampling coordinates. `Advection::apply()` converts it to a displacement for the current time step.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/playback/playback.cu:49](../../headless/playback/playback.cu#L49) | [`Playback::apply_inputs()`](../../headless/playback/playback.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/playback/playback.cu:283](../../headless/playback/playback.cu#L283) | [`Playback::commit_step()`](../../headless/playback/playback.cu#L275) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:117](../../headless/graph/definitions/physics_bindings.hpp#L117) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:869](../../solver/advection.cu#L869) | [`advect_kernel()`](../../solver/advection.cu#L790) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [advection.cu:999](../../solver/advection.cu#L999) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 
@@ -36,11 +33,6 @@ Selects the scalar channel layout. Colored smoke uses `(smoke, red, green, blue)
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/session.cpp:107](../../headless/session.cpp#L107) | [`Session::advance()`](../../headless/session.cpp#L93) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/session.cpp:213](../../headless/session.cpp#L213) | [`Session::initialize()`](../../headless/session.cpp#L199) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/playback/playback.cu:70](../../headless/playback/playback.cu#L70) | [`Playback::apply_inputs()`](../../headless/playback/playback.cu#L36) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/session.cpp:55](../../headless/session.cpp#L55) | [`Session::refresh()`](../../headless/session.cpp#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:118](../../headless/graph/definitions/physics_bindings.hpp#L118) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:59](../../solver/solver.cu#L59) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [advection.cu:769](../../solver/advection.cu#L769) | [`advect_texture()`](../../solver/advection.cu#L746) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [advection.cu:953](../../solver/advection.cu#L953) | [`advect_kernel()`](../../solver/advection.cu#L790) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -51,7 +43,6 @@ Adds a per-channel upper bound to cubic scalar interpolation using the maximum o
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:119](../../headless/graph/definitions/physics_bindings.hpp#L119) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:334](../../solver/advection.cu#L334) | [`advect_resample_voxel_cubic_texture()`](../../solver/advection.cu#L216) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [advection.cu:488](../../solver/advection.cu#L488) | [`advect_resample_smoke_flames_cubic_shared()`](../../solver/advection.cu#L377) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [advection.cu:724](../../solver/advection.cu#L724) | [`advect_resample_voxel_cubic_shared()`](../../solver/advection.cu#L613) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
@@ -62,7 +53,6 @@ Clamps each component of the cubic velocity result to the range of that componen
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:120](../../headless/graph/definitions/physics_bindings.hpp#L120) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:208](../../solver/advection.cu#L208) | [`advect_resample_velocity_cubic_texture()`](../../solver/advection.cu#L90) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [advection.cu:605](../../solver/advection.cu#L605) | [`advect_resample_velocity_cubic_shared()`](../../solver/advection.cu#L495) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
@@ -72,7 +62,6 @@ Selects the sampler for the advected velocity. `0` selects trilinear interpolati
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:121](../../headless/graph/definitions/physics_bindings.hpp#L121) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:1022](../../solver/advection.cu#L1022) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `voxel_interpolation`
@@ -81,7 +70,6 @@ Selects the scalar sampling path. `0` uses trilinear interpolation for all chann
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:122](../../headless/graph/definitions/physics_bindings.hpp#L122) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:1023](../../solver/advection.cu#L1023) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `backtrace_order`
@@ -90,7 +78,6 @@ Selects the integrator used to locate the departure point. `0` selects Euler, `1
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:123](../../headless/graph/definitions/physics_bindings.hpp#L123) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [advection.cu:1015](../../solver/advection.cu#L1015) | [`Advection::apply()`](../../solver/advection.cu#L983) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `AdvectParameters`

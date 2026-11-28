@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-27
+ * Last Update: 2026-11-28
  */
 
 #ifndef PYRO_SHAPE_CUH
@@ -174,6 +174,7 @@ namespace pyro {
     __device__ __forceinline__ float signed_distance_ellipsoid(float3 p, float3 r) {
         float3 q  = p * make_float3(native_reciprocal(r.x), native_reciprocal(r.y), native_reciprocal(r.z));
         float k0  = sqrtf(dot(q, q));
+        if (k0 == 0.f) return -min(r.x, min(r.y, r.z));
         float n   = __fmaf_rn(k0, k0, -k0);
         float3 rr = r * r;
         float3 t  = p * make_float3(native_reciprocal(rr.x), native_reciprocal(rr.y), native_reciprocal(rr.z));

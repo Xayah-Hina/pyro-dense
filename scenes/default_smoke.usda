@@ -1,0 +1,159 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    renderSettingsPrimPath = "/Render/Settings"
+    framesPerSecond = 60
+    timeCodesPerSecond = 60
+    upAxis = "Z"
+)
+
+def Xform "World"
+{
+    def Xform "Domain" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Looks/Smoke>
+        custom int3 pyro:resolution = (192, 384, 256)
+        custom double pyro:voxelSize = 0.5
+        custom double pyro:timeStep = 0.016666666666666666
+        custom int pyro:upscale = 1
+        custom double pyro:gravityScale = 0.1
+        custom double pyro:buoyancy = 0.4
+        custom double pyro:smokeLossPerSecond = 0.1551666667
+        custom double pyro:temperatureLossPerSecond = 0.32
+        custom double pyro:vorticity = 0.2
+        custom double2 pyro:vorticitySmokeRange = (0, 3)
+        custom rel pyro:forces = [</World/Wind>, </World/Turbulence>]
+        double3 xformOp:translate = (-48, -96, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Sphere "SmokeSource"
+    {
+        double radius = 5
+        float3[] extent = [(-5, -5, -5), (5, 5, 5)]
+        double3 xformOp:translate = (-8.278904348, -69.8367215, 11.66168797)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "SmokeEmitter"
+    {
+        custom rel pyro:sourceGeometry = </World/SmokeSource>
+        custom rel pyro:forces = [</World/EmitterTurbulence>]
+        custom token pyro:emitter:smoke:mode = "add"
+        custom double pyro:emitter:smoke:rate = 7.45
+        custom double pyro:emitter:smoke:max = 100000
+        custom token pyro:emitter:temperature:mode = "set"
+        custom double pyro:emitter:temperature:value = 4100
+        custom double pyro:emitter:smoothness = 50
+        custom double pyro:emitter:velocityTransfer = 5
+        custom double pyro:emitter:pulsePeriod = 0.5
+        custom double pyro:emitter:pulseDutyCycle = 0.998003992
+    }
+
+    def Xform "EmitterTurbulence"
+    {
+        custom token pyro:field:type = "noise"
+        custom double pyro:field:amplitude = 1183.333333
+        custom double pyro:field:wavelength = 8
+        custom double pyro:field:animationRate = 2
+        custom int pyro:field:octaves = 4
+        custom int pyro:field:seed = 8064
+        custom double2 pyro:field:smokeRange = (0, 3)
+        custom double2 pyro:field:temperatureRange = (0, 10000)
+        custom double pyro:field:smokeWeight = 1
+        custom double pyro:field:constantWeight = 1
+    }
+
+    def Xform "Wind"
+    {
+        custom token pyro:field:type = "axial"
+        custom double pyro:field:push = 25
+        custom double pyro:field:radial = 0
+        custom double pyro:field:falloffDistance = 0
+        custom double pyro:field:chaos = 2.5
+        custom double pyro:field:chaosScale = 0.75
+        custom double pyro:field:chaosRate = 3
+        custom int pyro:field:chaosSeed = 1
+        custom double2 pyro:field:smokeRange = (0, 3)
+        custom double2 pyro:field:temperatureRange = (0, 10000)
+        custom double pyro:field:smokeWeight = 0
+        custom double pyro:field:constantWeight = 1
+        double3 xformOp:translate = (0, 0, 110.7321224)
+        float3 xformOp:rotateXYZ = (-90, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Xform "Turbulence"
+    {
+        custom token pyro:field:type = "noise"
+        custom double pyro:field:amplitude = 100
+        custom double pyro:field:wavelength = 10
+        custom double pyro:field:animationRate = 2
+        custom int pyro:field:octaves = 4
+        custom int pyro:field:seed = 0
+        custom double2 pyro:field:smokeRange = (0, 3)
+        custom double2 pyro:field:temperatureRange = (0, 10000)
+        custom double pyro:field:smokeWeight = 1
+        custom double pyro:field:constantWeight = 0
+    }
+
+    def Scope "Looks"
+    {
+        def Material "Smoke"
+        {
+            token outputs:pyro:volume.connect = </World/Looks/Smoke/Volume.outputs:volume>
+
+            def Shader "Volume"
+            {
+                uniform token info:id = "PyroVolume"
+                color3f inputs:smokeColor = (0.04212931469, 0.04212004679, 0.04212004679)
+                color3f inputs:extinctionColor = (0.3895923762, 0.2097805103, 0)
+                float inputs:fireIntensity = 0
+                float inputs:shadowScattering = 0
+                float inputs:scattering = 883.4365191
+                token outputs:volume
+            }
+        }
+    }
+
+    def DistantLight "KeyLight"
+    {
+        color3f inputs:color = (1, 1, 1)
+        float inputs:intensity = 5
+        float3 xformOp:rotateXYZ = (-32.7, 0, 145.3432635)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def DomeLight "AmbientLight"
+    {
+        color3f inputs:color = (0.5, 0.5, 0.5)
+        float inputs:intensity = 2.266666667
+    }
+
+    def Camera "Camera"
+    {
+        float focalLength = 0.3692307828
+        float horizontalAperture = 0.4266666667
+        float verticalAperture = 0.24
+        matrix4d xformOp:transform = ((-0.5722154077, -0.8201033637, 0, 0), (0.07697613892, -0.05370900141, 0.9955852637, 0), (-0.8164828236, 0.5696892276, 0.09386150859, 0), (-268.8052918, 187.5550528, 94.90140965, 1))
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "Settings"
+    {
+        uniform token aspectRatioConformPolicy = "adjustApertureWidth"
+        rel camera = </World/Camera>
+        custom float pyro:exposure = -2.321928
+        custom color3f pyro:backgroundColor = (0.1425, 0.2925, 0.75)
+        custom float pyro:bloom = 1.5
+        custom float pyro:volumeStep = 0.5
+        uniform int2 resolution = (1280, 720)
+    }
+}
+

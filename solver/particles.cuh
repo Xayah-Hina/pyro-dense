@@ -1,6 +1,6 @@
 /*
  * Last Review: 2026-11-07
- * Last Update: 2026-11-27
+ * Last Update: 2026-11-28
  */
 
 #ifndef PYRO_PARTICLES_CUH
@@ -62,11 +62,9 @@ namespace pyro {
         int start_shapes{};
         float3 min_bounds{};
         float3 max_bounds{};
-        int pool_size{};
         int emission_count{};
-        int new_particles_infinite{};
-        int new_particles_emission_start{};
-        int new_particles_emission_end{};
+        unsigned int first_birth_id{};
+        int first_slot{};
         float3 spawn_position{};
         float4 spawn_rotation{};
         float3 spawn_previous_position{};
@@ -119,6 +117,12 @@ namespace pyro {
         float emission_spiral_pinching{};
         float emission_torus_minor_radius{};
         float emission_torus_major_radius{};
+        cudaTextureObject_t mesh_texture{};
+        const int* mesh_cells{};
+        int mesh_cell_count{};
+        int3 mesh_size{};
+        float3 mesh_origin{};
+        float mesh_spacing{};
         bool emission_surface{};
         float emission_jitter{};
         bool inject_components{};
@@ -160,18 +164,9 @@ namespace pyro {
         float part_inject_velocity{};
         float units_scale{};
     };
-    struct ParticleSpawnParameters {
-        ParticleSpawnConfig config;
-        SimulationParticle* particles{};
-        unsigned int* counter{};
-        SceneQueries queries;
-        Field<Format::half4> velocity;
-        Field<Format::float1> curves;
-        cudaTextureObject_t gradients{};
-    };
 
     // ============================================================================
-    // Particle Dynamics Configuration and Inputs
+    // Particle Dynamics Configuration TODO: REVIEW
     // ============================================================================
     struct ParticleDynamicsConfig {
         float part_trail_inertia{};
@@ -188,43 +183,6 @@ namespace pyro {
         float units_scale{};
         float time_in_seconds{};
         int part_trail_type{};
-    };
-    struct ParticleDynamicsParameters {
-        ParticleDynamicsConfig config;
-        SimulationParticle* particles{};
-        const ParticleEmitter* emitters{};
-        const DistanceOp* particle_shapes{};
-        const DistanceOp* collision_shapes{};
-        Collider colliders[8]{};
-        int collider_count{};
-        unsigned int count{};
-        SceneQueries queries;
-        Field<Format::half4> velocity;
-        Field<Format::float1> curves;
-    };
-
-    // ============================================================================
-    // Compaction and Volume Injection Parameters
-    // ============================================================================
-    struct ParticleCompactionParameters {
-        SimulationParticle* particles;
-        unsigned int* indices;
-        unsigned int* counters;
-        unsigned int capacity;
-        unsigned int start;
-        unsigned int pool_size;
-        unsigned int group_size;
-    };
-    struct ParticleInjectionParameters {
-        const SimulationParticle* particles;
-        const ParticleEmitter* emitters;
-        unsigned int* accumulation;
-        unsigned int count;
-        float3 minimum;
-        float3 maximum;
-        int3 size;
-        bool colored_smoke;
-        Field<Format::float1> curves;
     };
 
     // ============================================================================
@@ -249,6 +207,10 @@ namespace pyro {
         double fraction{};
         bool burst{};
     };
+    struct ParticleSpawnParameters;
+    struct ParticleDynamicsParameters;
+    struct ParticleInjectionParameters;
+
     struct Particles {
         std::vector<ParticleSource> sources;
         std::vector<ParticleSourceState> source_states;
@@ -264,15 +226,9 @@ namespace pyro {
         // Particle Pool and Device Buffers
         // ============================================================================
         unsigned int capacity{};
-        unsigned int window_size{65536};
-        unsigned int window_count{};
-        unsigned int next_window{};
-        unsigned int previous_group{1};
         unsigned int spawn_cursor{};
         unsigned int total_born{};
         ::cuda::buffer<SimulationParticle, ::cuda::mr::device_accessible> storage;
-        ::cuda::buffer<unsigned int, ::cuda::mr::device_accessible> indices;
-        ::cuda::buffer<unsigned int, ::cuda::mr::device_accessible> counters;
         ::cuda::buffer<ParticleEmitter, ::cuda::mr::device_accessible> emitters;
         ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> shape_storage;
         ::cuda::buffer<unsigned int, ::cuda::mr::device_accessible> accumulation;
@@ -286,10 +242,12 @@ namespace pyro {
         ::cuda::device_memory_pool& pool;
         ::cuda::stream_ref stream;
         FieldStorage gradient_storage;
+        unsigned int stored_group_size{1};
+        unsigned int idle_steps{};
+        unsigned int injection_channels{};
 
         static void spawn_particles(const ParticleSpawnParameters& params, ::cuda::stream_ref stream);
         static void update_particles(const ParticleDynamicsParameters& params, ::cuda::stream_ref stream);
-        static void compact_particles(const ParticleCompactionParameters& params, ::cuda::stream_ref stream);
         static void inject_particles(const ParticleInjectionParameters& params, Grid& grid, bool fast_upscaler, ::cuda::stream_ref stream);
     };
 }

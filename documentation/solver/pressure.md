@@ -34,7 +34,6 @@ Number of corner relaxation passes on the coarsest grid, or on the only grid in 
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:168](../../headless/graph/definitions/physics_bindings.hpp#L168) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1631](../../solver/pressure.cu#L1631) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `projection_iterations`
@@ -43,7 +42,6 @@ Number of divergence–solve–gradient passes over velocity per step.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:169](../../headless/graph/definitions/physics_bindings.hpp#L169) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1618](../../solver/pressure.cu#L1618) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 
 ### `multigrid_cycles`
@@ -52,7 +50,6 @@ Number of V-cycles per projection.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:170](../../headless/graph/definitions/physics_bindings.hpp#L170) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1630](../../solver/pressure.cu#L1630) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `sor_iterations`
@@ -61,7 +58,6 @@ Number of fine-level corner relaxation passes after multigrid.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:171](../../headless/graph/definitions/physics_bindings.hpp#L171) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1631](../../solver/pressure.cu#L1631) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `correction_iterations`
@@ -70,7 +66,6 @@ Number of fine-level passes using the wider vertex stencil.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:172](../../headless/graph/definitions/physics_bindings.hpp#L172) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1631](../../solver/pressure.cu#L1631) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `smooth_weight`
@@ -79,7 +74,6 @@ Relaxation factor during the descent and ascent of a V-cycle.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:173](../../headless/graph/definitions/physics_bindings.hpp#L173) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1692](../../solver/pressure.cu#L1692) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
 
 ### `solve_weight`
@@ -88,7 +82,6 @@ Relaxation factor during the coarse solve.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:174](../../headless/graph/definitions/physics_bindings.hpp#L174) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1680](../../solver/pressure.cu#L1680) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `sor_weight`
@@ -97,7 +90,6 @@ Relaxation factor during the final fine corner passes.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:175](../../headless/graph/definitions/physics_bindings.hpp#L175) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1745](../../solver/pressure.cu#L1745) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `hourglass_filter_strength`
@@ -106,7 +98,6 @@ Scales the grid-scale velocity correction before divergence is evaluated.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:176](../../headless/graph/definitions/physics_bindings.hpp#L176) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1646](../../solver/pressure.cu#L1646) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `reuse_solution`
@@ -115,7 +106,6 @@ Keeps the prior pressure estimate for the first projection of a step.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:177](../../headless/graph/definitions/physics_bindings.hpp#L177) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1674](../../solver/pressure.cu#L1674) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `prevent_velocity_leakage`
@@ -124,7 +114,6 @@ Skips multigrid cycles and triples the number of final corner relaxation passes.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:178](../../headless/graph/definitions/physics_bindings.hpp#L178) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1630](../../solver/pressure.cu#L1630) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
 
 ### `collider_removal_amplifier`
@@ -133,7 +122,6 @@ Blends the scalar extrapolation denominator between 27 samples and the number of
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/graph/definitions/physics_bindings.hpp:179](../../headless/graph/definitions/physics_bindings.hpp#L179) | [`PhysicsBindings::bind_parameters()`](../../headless/graph/definitions/physics_bindings.hpp#L112) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:50](../../solver/solver.cu#L50) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `PressureLevel`
@@ -153,10 +141,10 @@ struct PressureLevel {
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/main.cpp:123](../../headless/main.cpp#L123) | [`SimulateCommand::run()`](../../headless/main.cpp#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1588](../../solver/pressure.cu#L1588) | [`Pressure::Pressure()`](../../solver/pressure.cu#L1583) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1599](../../solver/pressure.cu#L1599) | [`Pressure::reset()`](../../solver/pressure.cu#L1596) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1674](../../solver/pressure.cu#L1674) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×33 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:51](../../app/headless/commands.cpp#L51) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ### `temporary`
 
@@ -182,12 +170,12 @@ An eight-bit fluid-corner mask. A value of 255 marks a fully fluid cell.
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/main.cpp:124](../../headless/main.cpp#L124) | [`SimulateCommand::run()`](../../headless/main.cpp#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:422](../../solver/collision.cu#L422) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:50](../../solver/solver.cu#L50) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1588](../../solver/pressure.cu#L1588) | [`Pressure::Pressure()`](../../solver/pressure.cu#L1583) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
 | [pressure.cu:1600](../../solver/pressure.cu#L1600) | [`Pressure::reset()`](../../solver/pressure.cu#L1596) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1674](../../solver/pressure.cu#L1674) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×14 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:52](../../app/headless/commands.cpp#L52) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 
 ## `Pressure`
 
@@ -226,11 +214,11 @@ private:
 
 | Source | Usage | Access |
 | --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/main.cpp:123](../../headless/main.cpp#L123) | [`SimulateCommand::run()`](../../headless/main.cpp#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:50](../../solver/solver.cu#L50) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 | [pressure.cu:1584](../../solver/pressure.cu#L1584) | [`Pressure::Pressure()`](../../solver/pressure.cu#L1583) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
 | [pressure.cu:1598](../../solver/pressure.cu#L1598) | [`Pressure::reset()`](../../solver/pressure.cu#L1596) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
 | [pressure.cu:1629](../../solver/pressure.cu#L1629) | [`Pressure::project()`](../../solver/pressure.cu#L1603) | <span style="color: #2383e2"><strong>READ</strong></span> ×54 |
+| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/headless/commands.cpp:51](../../app/headless/commands.cpp#L51) | [`SimulateCommand::run()`](../../app/headless/commands.cpp#L18) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
 
 ### `stream`
 
@@ -1066,10 +1054,6 @@ Corner relaxation, residual evaluation and vertex correction share this predicat
 ### `Pressure::measure_residual()`
 
 The editor requests this measurement when profiling a simulation step. The solver measures divergence after projection over interior vertices and asynchronously copies the RMS and maximum absolute divergence to the host.
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [headless/session.cpp:194](../../headless/session.cpp#L194) | [`Session::Timing::finish()`](../../headless/session.cpp#L191) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
 
 ### `finalize_residual()`
 
