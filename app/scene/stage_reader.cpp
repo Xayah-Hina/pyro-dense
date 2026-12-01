@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-28
+ * Last Update: 2026-12-01
  */
 
 module;
@@ -144,8 +144,8 @@ namespace scene {
                 output.gain = setting(prim, "pyro:output:densityGain", 1.f);
                 output.cutoff = setting(prim, "pyro:output:densityCutoff", 0.f);
                 output.maximum = setting(prim, "pyro:output:densityMax", 1.f);
-                output.border_width = scale * setting(prim, "pyro:output:borderWidth", 0.f);
-                output.mask_feather = scale * setting(prim, "pyro:output:maskFeather", 0.f);
+                output.border_width = static_cast<float>(scale * setting(prim, "pyro:output:borderWidth", 0.f));
+                output.mask_feather = static_cast<float>(scale * setting(prim, "pyro:output:maskFeather", 0.f));
                 for (const auto& shape : targets(prim, "pyro:output:maskGeometry")) output.mask.push_back(bind_shape(shape));
                 domain.forces = bind_forces(prim);
                 domain.minimum    = components(origin);

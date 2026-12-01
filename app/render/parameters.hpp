@@ -1,6 +1,6 @@
 /*
  * Last Review: TODO: REVIEW
- * Last Update: 2026-11-28
+ * Last Update: 2026-12-01
  */
 
 #ifndef PYRO_RENDER_PARAMETERS_HPP
@@ -33,6 +33,7 @@ namespace render {
     static_assert(sizeof(ColorParameters) == 16);
     struct alignas(16) FxaaParameters {
         unsigned int enable_fxaa{};
+        std::array<std::byte, 12> padding_end{};
     };
     static_assert(sizeof(FxaaParameters) == 16);
     struct alignas(16) GroundParameters {
@@ -133,6 +134,7 @@ namespace render {
         int mopf_octaves{};
         float mopf_phase_excentricity{};
         float powder_intensity{};
+        std::array<std::byte, 8> padding_end{};
     };
     static_assert(sizeof(LightingParameters) == 240);
     struct alignas(16) MipMixParameters {
@@ -344,6 +346,7 @@ namespace render {
         std::array<float, 2> camera_pixel_offset{};
         std::array<float, 2> image_size{};
         int max_step_count{};
+        std::array<std::byte, 4> padding_end{};
     };
     static_assert(sizeof(VolumeParameters) == 432);
     struct alignas(16) VolumeColoredParameters {
@@ -393,6 +396,7 @@ namespace render {
         std::array<float, 2> camera_pixel_offset{};
         std::array<float, 2> image_size{};
         int max_step_count{};
+        std::array<std::byte, 4> padding_end{};
     };
     static_assert(sizeof(VolumeColoredParameters) == 256);
     struct alignas(16) VolumeDepthParameters {
@@ -413,6 +417,7 @@ namespace render {
         float scaling{};
         unsigned int use_orthographic{};
         float orthographic_width{};
+        std::array<std::byte, 8> padding_end{};
     };
     static_assert(sizeof(VolumeDepthParameters) == 128);
     struct alignas(16) VolumeUnlitParameters {
@@ -499,6 +504,7 @@ namespace render {
         std::array<int, 2> pixel_offset{};
         std::array<float, 2> camera_pixel_offset{};
         std::array<float, 2> image_size{};
+        std::array<std::byte, 8> padding_end{};
     };
     static_assert(sizeof(VolumeUnlitColoredParameters) == 144);
 }
