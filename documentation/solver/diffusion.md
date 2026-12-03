@@ -1,12 +1,14 @@
 # Diffusion
 
-Accumulates per-channel variance, then applies separable Gaussian convolution along X, Y, and Z.
+Diffusion accumulates variance between steps. For each configured speed it adds `speed² / (fps * voxel_size²)`, caps the accumulator at 160, and consumes it once it reaches 0.0625. In colored-smoke mode the RGB channels use the shared color variance. Velocity has its own accumulator. [Variance and target selection](../../solver/diffusion.cu#L76)
 
-Counts cover direct field accesses and explicit initialization. Writes through a pointer or field view count as reads of the handle.
+Each target splits large variances across passes. A separately evolved upscaled scalar field uses variance multiplied by `upscale²`. Each pass derives a shared radius from the largest channel sigma, rounds it up to a multiple of four, and normalizes the discrete Gaussian separately for each channel. Scalar radii are capped at 40 voxels. A velocity radius above 40 raises an error. [Pass construction](../../solver/diffusion.cu#L102)
+
+For a scheduled pass, X writes current to scratch, Y writes back to current, and Z writes to scratch. A handle swap publishes the result. The same dispatch handles working velocity, base scalars and optional upscaled scalars. [Axis dispatch](../../solver/diffusion.cu#L167)
 
 ## `DiffusionCoefficients`
 
-Per-channel exponential coefficient and reciprocal sum used to normalize a discrete Gaussian.
+Per-channel exponential coefficient and reciprocal sum used to normalize a discrete Gaussian. [Declaration](../../solver/diffusion.cuh#L12)
 
 ```cpp
 struct DiffusionCoefficients {
@@ -15,29 +17,14 @@ struct DiffusionCoefficients {
 };
 ```
 
-### `negative_reciprocal_half_sigma_squared`
-
-Per-channel `-1 / (2 * sigma^2)` in voxel units.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [diffusion.cu:50](../../solver/diffusion.cu#L50) | [`diffuse_kernel()`](../../solver/diffusion.cu#L20) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [diffusion.cu:148](../../solver/diffusion.cu#L148) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `reciprocal_total_weight`
-
-Per-channel reciprocal of the sum over the finite kernel radius.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [diffusion.cu:50](../../solver/diffusion.cu#L50) | [`diffuse_kernel()`](../../solver/diffusion.cu#L20) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [diffusion.cu:149](../../solver/diffusion.cu#L149) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`negative_reciprocal_half_sigma_squared`](../../solver/diffusion.cuh#L13) — Per-channel `-1 / (2 * sigma^2)` in voxel units. | [`diffuse_kernel()`](../../solver/diffusion.cu#L50) · [`Diffusion::prepare()`](../../solver/diffusion.cu#L154) |
+| [`reciprocal_total_weight`](../../solver/diffusion.cuh#L14) — Per-channel reciprocal of the sum over the finite kernel radius. | [`diffuse_kernel()`](../../solver/diffusion.cu#L50) · [`Diffusion::prepare()`](../../solver/diffusion.cu#L155) |
 
 ## `DiffusionConfig`
 
-Controls diffusion speed separately for scalars, color, and velocity.
-
-Defaults are declared on the members of [`DiffusionConfig`](../../solver/diffusion.cuh#L16).
+Controls diffusion speed separately for scalars, color, and velocity. [Declaration](../../solver/diffusion.cuh#L16)
 
 ```cpp
 struct DiffusionConfig {
@@ -47,31 +34,15 @@ struct DiffusionConfig {
 };
 ```
 
-### `speed`
-
-Per-channel diffusion speed before the mode-specific color substitution.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [diffusion.cu:80](../../solver/diffusion.cu#L80) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `color_speed`
-
-Shared diffusion speed for the RGB lanes in colored-smoke mode.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [diffusion.cu:86](../../solver/diffusion.cu#L86) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `velocity_speed`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [diffusion.cu:86](../../solver/diffusion.cu#L86) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`speed`](../../solver/diffusion.cuh#L17) — Per-channel diffusion speed before the mode-specific color substitution. | [`Diffusion::prepare()`](../../solver/diffusion.cu#L86) |
+| [`color_speed`](../../solver/diffusion.cuh#L18) — Shared diffusion speed for the RGB lanes in colored-smoke mode. | [`Diffusion::prepare()`](../../solver/diffusion.cu#L92) |
+| [`velocity_speed`](../../solver/diffusion.cuh#L19) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L92) |
 
 ## `DiffusionPass`
 
-Describes one separable convolution. Targets 0, 1, and 2 are velocity, base scalars, and upscaled scalars.
+Describes one separable convolution. Targets 0, 1, and 2 are velocity, base scalars, and upscaled scalars. [Declaration](../../solver/diffusion.cuh#L21)
 
 ```cpp
 struct DiffusionPass {
@@ -81,78 +52,40 @@ struct DiffusionPass {
 };
 ```
 
-### `target`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [diffusion.cu:151](../../solver/diffusion.cu#L151) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [diffusion.cu:163](../../solver/diffusion.cu#L163) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-
-### `radius`
-
-Compile-time kernel radius selected at dispatch, in voxels.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [diffusion.cu:151](../../solver/diffusion.cu#L151) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [diffusion.cu:173](../../solver/diffusion.cu#L173) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `coefficients`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [diffusion.cu:151](../../solver/diffusion.cu#L151) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [diffusion.cu:168](../../solver/diffusion.cu#L168) | [`Diffusion::apply() / launch`](../../solver/diffusion.cu#L166) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| Member | Selected use sites |
+| --- | --- |
+| [`target`](../../solver/diffusion.cuh#L22) | [`Diffusion::apply()`](../../solver/diffusion.cu#L169) |
+| [`radius`](../../solver/diffusion.cuh#L23) — Compile-time kernel radius selected at dispatch, in voxels. | [`Diffusion::apply()`](../../solver/diffusion.cu#L179) |
+| [`coefficients`](../../solver/diffusion.cuh#L24) | [`Diffusion::apply()`](../../solver/diffusion.cu#L174) |
 
 ## `Diffusion`
 
-Holds accumulated variance and the convolution passes ready for the current step.
+Holds accumulated variance and the convolution passes ready for the current step. [Declaration](../../solver/diffusion.cuh#L26)
 
 ```cpp
 struct Diffusion {
+    void reset();
+    void prepare(const DiffusionConfig& config, float fps, float voxel_size, bool colored_smoke, int upscale);
+    void apply(Grid& grid, ::cuda::stream_ref stream);
+
+private:
     float4 variance{};
     float color_variance{};
     float velocity_variance{};
     std::vector<DiffusionPass> passes;
-    void prepare(const DiffusionConfig& config, float fps, float voxel_size, bool colored_smoke, int upscale);
-    void apply(Grid& grid, ::cuda::stream_ref stream);
 };
 ```
 
-### `variance`
-
-Pending scalar-channel variance in base voxel units squared.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:27](../../solver/solver.cu#L27) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [diffusion.cu:81](../../solver/diffusion.cu#L81) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `color_variance`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:28](../../solver/solver.cu#L28) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [diffusion.cu:87](../../solver/diffusion.cu#L87) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `velocity_variance`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:28](../../solver/solver.cu#L28) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [diffusion.cu:88](../../solver/diffusion.cu#L88) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `passes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:29](../../solver/solver.cu#L29) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [diffusion.cu:71](../../solver/diffusion.cu#L71) | [`Diffusion::prepare()`](../../solver/diffusion.cu#L70) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [diffusion.cu:162](../../solver/diffusion.cu#L162) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`variance`](../../solver/diffusion.cuh#L32) — Pending scalar-channel variance in base voxel units squared. | [`Diffusion::reset()`](../../solver/diffusion.cu#L71) · [`Diffusion::prepare()`](../../solver/diffusion.cu#L87) |
+| [`color_variance`](../../solver/diffusion.cuh#L33) | [`Diffusion::reset()`](../../solver/diffusion.cu#L72) · [`Diffusion::prepare()`](../../solver/diffusion.cu#L93) |
+| [`velocity_variance`](../../solver/diffusion.cuh#L34) | [`Diffusion::reset()`](../../solver/diffusion.cu#L72) · [`Diffusion::prepare()`](../../solver/diffusion.cu#L94) |
+| [`passes`](../../solver/diffusion.cuh#L35) | [`Diffusion::reset()`](../../solver/diffusion.cu#L73) · [`Diffusion::prepare()`](../../solver/diffusion.cu#L77) · [`Diffusion::apply()`](../../solver/diffusion.cu#L168) |
 
 ## `DiffusionParameters`
 
-Binds an input/output field pair, the current axis bound, and per-channel Gaussian coefficients.
+Binds an input/output field pair, the current axis bound, and per-channel Gaussian coefficients. [Declaration](../../solver/diffusion.cu#L13)
 
 ```cpp
 struct DiffusionParameters {
@@ -163,60 +96,47 @@ struct DiffusionParameters {
 };
 ```
 
-### `input`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [diffusion.cu:39](../../solver/diffusion.cu#L39) | [`diffuse_kernel()`](../../solver/diffusion.cu#L20) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [diffusion.cu:168](../../solver/diffusion.cu#L168) | [`Diffusion::apply() / launch`](../../solver/diffusion.cu#L166) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-
-### `output`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [diffusion.cu:68](../../solver/diffusion.cu#L68) | [`diffuse_kernel()`](../../solver/diffusion.cu#L20) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [diffusion.cu:168](../../solver/diffusion.cu#L168) | [`Diffusion::apply() / launch`](../../solver/diffusion.cu#L166) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-
-### `upper_bound`
-
-Grid extent along the active convolution axis.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [diffusion.cu:37](../../solver/diffusion.cu#L37) | [`diffuse_kernel()`](../../solver/diffusion.cu#L20) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [diffusion.cu:168](../../solver/diffusion.cu#L168) | [`Diffusion::apply() / launch`](../../solver/diffusion.cu#L166) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-
-### `config`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [diffusion.cu:50](../../solver/diffusion.cu#L50) | [`diffuse_kernel()`](../../solver/diffusion.cu#L20) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [diffusion.cu:168](../../solver/diffusion.cu#L168) | [`Diffusion::apply() / launch`](../../solver/diffusion.cu#L166) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
+| Member | Selected use sites |
+| --- | --- |
+| [`input`](../../solver/diffusion.cu#L14) | [`diffuse_kernel()`](../../solver/diffusion.cu#L39) |
+| [`output`](../../solver/diffusion.cu#L15) | [`diffuse_kernel()`](../../solver/diffusion.cu#L68) |
+| [`upper_bound`](../../solver/diffusion.cu#L16) — Grid extent along the active convolution axis. | [`diffuse_kernel()`](../../solver/diffusion.cu#L37) |
+| [`config`](../../solver/diffusion.cu#L17) | [`diffuse_kernel()`](../../solver/diffusion.cu#L50) |
 
 ## Function and Kernel Calls
 
-Counts are static call sites grouped by caller. Source links open the first site in each group.
+The links below each name open its definition or overloads. Each table groups the listed source expressions by enclosing caller. Counts include expressions inside local functions.
 
 ### `diffuse_kernel()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [diffusion.cu:168](../../solver/diffusion.cu#L168) | [`Diffusion::apply() / launch`](../../solver/diffusion.cu#L166) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×3 |
+[diffusion.cu:20](../../solver/diffusion.cu#L20)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Diffusion::apply()`](../../solver/diffusion.cu#L167) | [solver/diffusion.cu:174](../../solver/diffusion.cu#L174) | Launch | 3 |
+
+### `Diffusion::reset()`
+
+[diffusion.cu:70](../../solver/diffusion.cu#L70)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Solver::reset()`](../../solver/solver.cu#L21) | [solver/solver.cu:27](../../solver/solver.cu#L27) | Call | 1 |
 
 ### `Diffusion::prepare()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:60](../../solver/solver.cu#L60) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[diffusion.cu:76](../../solver/diffusion.cu#L76)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Solver::advance()`](../../solver/solver.cu#L31) | [solver/solver.cu:58](../../solver/solver.cu#L58) | Call | 1 |
 
 ### `Diffusion::apply()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:61](../../solver/solver.cu#L61) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[diffusion.cu:167](../../solver/diffusion.cu#L167)
 
-### `Diffusion::apply() / launch`
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Solver::advance()`](../../solver/solver.cu#L31) | [solver/solver.cu:59](../../solver/solver.cu#L59) | Call | 1 |
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [diffusion.cu:174](../../solver/diffusion.cu#L174) | [`Diffusion::apply()`](../../solver/diffusion.cu#L161) | <span style="color: #2383e2"><strong>CALL</strong></span> ×10 |
+Local functions include [`launch`](../../solver/diffusion.cu#L172).

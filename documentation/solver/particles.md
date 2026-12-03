@@ -1,12 +1,23 @@
 # Particles
 
-Schedules particle births, advances particle and trail state, compacts the pool, and injects particle contributions into the grid.
+The simulation particle pool holds 96-byte records in contiguous trail groups. Positions and emitter bounds in the USD binding use world coordinates. Dynamics convert between those coordinates and the fluid grid using the bounds and voxel size. Scene shape particles use a separate [descriptor and buffer](scene.md). [Record layout](../../solver/particles.cuh#L14) · [USD particle binding](../../app/simulation/simulation.cu#L393)
 
-Counts cover direct field accesses and explicit initialization. Writes through a pointer or field view count as reads of the handle.
+## Births, storage and dynamics
+
+- `Particles::advance` carries fractional births per source, adds `burst_size` on a rising burst signal and multiplies the birth count by the trail-group width. Each source receives a contiguous slot interval and a range of IDs. The spawn kernel writes an ID per trail slot and retains the emitter index for dynamics, injection and lighting. [Birth scheduling](../../solver/particles.cu#L1565) · [Record writes](../../solver/particles.cu#L897)
+- The active prefix ends at `spawn_cursor` and can include dead slots. A group-width change, insufficient capacity or 64 consecutive steps without births triggers selection of live leaders using `cub::DeviceSelect::If`. Repacking copies whole groups, truncates narrowed trails, and duplicates the old last slot with new IDs when widening them. A nonempty reservation rounds up to a power of two with a minimum of 256 slots. [Selection and capacity](../../solver/particles.cu#L1581) · [Group repacking](../../solver/particles.cu#L1327)
+- Births and dynamics sample the projected velocity. Particle motion sweeps active particle-enabled colliders on one remaining-time interval, computes clearance from particle radius and signed distance, and resolves contacts using the normal, wall motion, restitution and sliding. Dynamics then handle domain boundaries, freezing and trails. [Swept motion](../../solver/particles.cu#L961) · [Dynamics dispatch](../../solver/particles.cu#L1677)
+- The USD binding supports mesh emission (type 16) by passing a distance texture, candidate cells, grid extent, origin and spacing. The spawn branch samples the candidates and can project a point toward the surface before applying the emitter pose. [Mesh binding](../../app/simulation/simulation.cu#L426) · [Mesh sampling](../../solver/particles.cu#L637)
+
+## Volume injection
+
+Injection runs before the current step's births. With particles enabled it uploads the emitters' physics descriptors. If injection is enabled and the pool has slots and active channels, it clears a base-grid accumulation buffer, scatters eligible particles along their paths using one to ten samples, and applies the result to the grid. [Solver order](../../solver/solver.cu#L56) · [Injection dispatch](../../solver/particles.cu#L1524)
+
+`lane[5]` maps velocity, smoke/color, temperature, fuel and flames to dense word offsets. Disabled channels map to −1. Each cell occupies `stride` words. Combustion adds smoke, fuel and flames and takes the maximum temperature. Colored smoke uses a packed smoke/RGB word and optionally a velocity word. Velocity is applied once per base cell. Scalar contributions reach the base grid and each separately simulated upscaled child. [Scatter operations](../../solver/particles.cu#L1385) · [Grid application](../../solver/particles.cu#L1416)
 
 ## `SimulationParticle`
 
-Persistent GPU particle state. Several attributes share packed half pairs or flag bytes.
+Persistent GPU particle state. Several attributes share packed half pairs or flag bytes. [Declaration](../../solver/particles.cuh#L14)
 
 ```cpp
 struct alignas(16) SimulationParticle {
@@ -32,156 +43,31 @@ struct alignas(16) SimulationParticle {
 };
 ```
 
-### `position`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:702](../../solver/particles.cu#L702) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:879](../../solver/particles.cu#L879) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×15 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×16 |
-| [particles.cu:1321](../../solver/particles.cu#L1321) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-
-### `size_timeoffset`
-
-Low half holds size. High half holds the birth-time offset used on the first step.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:704](../../solver/particles.cu#L704) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:876](../../solver/particles.cu#L876) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `velocity_xy`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:713](../../solver/particles.cu#L713) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:890](../../solver/particles.cu#L890) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `velocityz_fuel`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:711](../../solver/particles.cu#L711) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:890](../../solver/particles.cu#L890) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1351](../../solver/particles.cu#L1351) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `current_lifetime`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:810](../../solver/particles.cu#L810) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:891](../../solver/particles.cu#L891) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1341](../../solver/particles.cu#L1341) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `lifetime`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:809](../../solver/particles.cu#L809) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:881](../../solver/particles.cu#L881) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×10 |
-| [particles.cu:1216](../../solver/particles.cu#L1216) | [`select_particles_kernel()`](../../solver/particles.cu#L1199) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1283](../../solver/particles.cu#L1283) | [`commit_particles_kernel()`](../../solver/particles.cu#L1270) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1313](../../solver/particles.cu#L1313) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1431](../../solver/particles.cu#L1431) | [`initialize_particles_kernel()`](../../solver/particles.cu#L1428) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `color_xy`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:797](../../solver/particles.cu#L797) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1284](../../solver/particles.cu#L1284) | [`commit_particles_kernel()`](../../solver/particles.cu#L1270) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1354](../../solver/particles.cu#L1354) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1432](../../solver/particles.cu#L1432) | [`initialize_particles_kernel()`](../../solver/particles.cu#L1428) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `color_zw`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:798](../../solver/particles.cu#L798) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1354](../../solver/particles.cu#L1354) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `padding_color`
-
-Two reserved 32-bit words preserve the offsets in the 96-byte particle record. Particle lighting reads `color_xy` and `color_zw`. [Particle light scatter](../../app/render/interop.cu#L39)
-
-### `packed_bounciness_sliding`
-
-Bits 13–15 hold the fade, injection, and freeze flags. The upper two bytes hold bounciness and sliding.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:808](../../solver/particles.cu#L808) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-| [particles.cu:882](../../solver/particles.cu#L882) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×17 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1312](../../solver/particles.cu#L1312) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `smoke_flames`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:708](../../solver/particles.cu#L708) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1350](../../solver/particles.cu#L1350) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `temperature_velocityscale`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:710](../../solver/particles.cu#L710) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| [particles.cu:1343](../../solver/particles.cu#L1343) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `occlusion_displaysize`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:816](../../solver/particles.cu#L816) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:989](../../solver/particles.cu#L989) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1337](../../solver/particles.cu#L1337) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `previous_position`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:703](../../solver/particles.cu#L703) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:879](../../solver/particles.cu#L879) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-| [particles.cu:1321](../../solver/particles.cu#L1321) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-
-### `mass_physics`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:707](../../solver/particles.cu#L707) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:887](../../solver/particles.cu#L887) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `id`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:819](../../solver/particles.cu#L819) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `emitter_index`
-
-Stable 32-bit source slot assigned at birth and carried through compaction. Dynamics, volume injection, and light scattering share this index.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:806](../../solver/particles.cu#L806) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:883](../../solver/particles.cu#L883) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1320](../../solver/particles.cu#L1320) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/render/interop.cu:23](../../app/render/interop.cu#L23) | [`scatter_particle_light_kernel()`](../../app/render/interop.cu#L19) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `padding1`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| - | - | - |
-
-### `padding2`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| - | - | - |
+| Member | Selected use sites |
+| --- | --- |
+| [`position`](../../solver/particles.cuh#L15) — Current world-space position. Dynamics retain the previous position for path-based injection. | [`spawn_particles_kernel()`](../../solver/particles.cu#L793) · [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L964) · [`update_particles_kernel()`](../../solver/particles.cu#L1069) · [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1371) · [`Simulation::read_particles()`](../../app/simulation/simulation.cu#L71) · [`scatter_particle_light_kernel()`](../../app/render/interop.cu#L27) |
+| [`size_timeoffset`](../../solver/particles.cuh#L16) — Low half holds size. High half holds the birth-time offset used on the first step. | [`spawn_particles_kernel()`](../../solver/particles.cu#L795) · [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L969) · [`update_particles_kernel()`](../../solver/particles.cu#L1066) |
+| [`velocity_xy`](../../solver/particles.cuh#L17) — Packed X and Y velocity components. | [`spawn_particles_kernel()`](../../solver/particles.cu#L804) · [`update_particles_kernel()`](../../solver/particles.cu#L1080) · [`Simulation::read_particles()`](../../app/simulation/simulation.cu#L72) |
+| [`velocityz_fuel`](../../solver/particles.cuh#L18) — Low half stores Z velocity and high half stores the fuel payload. | [`spawn_particles_kernel()`](../../solver/particles.cu#L802) · [`update_particles_kernel()`](../../solver/particles.cu#L1080) · [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1399) · [`Simulation::read_particles()`](../../app/simulation/simulation.cu#L72) |
+| [`current_lifetime`](../../solver/particles.cuh#L19) | [`spawn_particles_kernel()`](../../solver/particles.cu#L901) · [`update_particles_kernel()`](../../solver/particles.cu#L1081) · [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1386) · [`scatter_particle_light_kernel()`](../../app/render/interop.cu#L41) |
+| [`lifetime`](../../solver/particles.cuh#L20) — Lifetime in seconds. Positive lifetime marks a live particle. Repacking tests the group leader. | [`spawn_particles_kernel()`](../../solver/particles.cu#L900) · [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L1048) · [`update_particles_kernel()`](../../solver/particles.cu#L1071) · [`LiveParticleGroup::operator()`](../../solver/particles.cu#L1330) · [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1362) · [`Simulation::read_particles()`](../../app/simulation/simulation.cu#L69) · [`scatter_particle_light_kernel()`](../../app/render/interop.cu#L24) |
+| [`color_xy`](../../solver/particles.cuh#L21) — Packed red and green halves of the particle color. | [`spawn_particles_kernel()`](../../solver/particles.cu#L888) · [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1402) · [`scatter_particle_light_kernel()`](../../app/render/interop.cu#L39) |
+| [`color_zw`](../../solver/particles.cuh#L22) — Packed blue and alpha halves of the particle color. | [`spawn_particles_kernel()`](../../solver/particles.cu#L889) · [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1402) · [`scatter_particle_light_kernel()`](../../app/render/interop.cu#L40) |
+| [`padding_color`](../../solver/particles.cuh#L23) — Two reserved 32-bit words preserve the offsets in the 96-byte particle record. Particle lighting reads `color_xy` and `color_zw`. [Particle light scatter](../../app/render/interop.cu#L39) | — |
+| [`packed_bounciness_sliding`](../../solver/particles.cuh#L24) — Bits 13–15 hold the fade, injection, and freeze flags. The upper two bytes hold bounciness and sliding. | [`spawn_particles_kernel()`](../../solver/particles.cu#L899) · [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L1042) · [`update_particles_kernel()`](../../solver/particles.cu#L1072) · [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1361) |
+| [`smoke_flames`](../../solver/particles.cuh#L25) — Packed smoke and flame payloads used by particle injection. | [`spawn_particles_kernel()`](../../solver/particles.cu#L799) · [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1396) |
+| [`temperature_velocityscale`](../../solver/particles.cuh#L26) — Packed temperature and velocity injection scale. | [`spawn_particles_kernel()`](../../solver/particles.cu#L801) · [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1392) |
+| [`occlusion_displaysize`](../../solver/particles.cuh#L27) | [`spawn_particles_kernel()`](../../solver/particles.cu#L907) · [`update_particles_kernel()`](../../solver/particles.cu#L1118) · [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1388) · [`Simulation::read_particles()`](../../app/simulation/simulation.cu#L73) |
+| [`previous_position`](../../solver/particles.cuh#L28) | [`spawn_particles_kernel()`](../../solver/particles.cu#L794) · [`update_particles_kernel()`](../../solver/particles.cu#L1069) · [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1371) |
+| [`mass_physics`](../../solver/particles.cuh#L29) — Packed mass and physics coupling used by particle dynamics. | [`spawn_particles_kernel()`](../../solver/particles.cu#L798) · [`update_particles_kernel()`](../../solver/particles.cu#L1077) |
+| [`id`](../../solver/particles.cuh#L30) — Persistent slot ID. Repacking keeps existing IDs and assigns new ones to any extra trail slots. | [`spawn_particles_kernel()`](../../solver/particles.cu#L909) · [`repack_particles_kernel()`](../../solver/particles.cu#L1339) · [`Simulation::read_particles()`](../../app/simulation/simulation.cu#L74) |
+| [`emitter_index`](../../solver/particles.cuh#L31) — Stable 32-bit source slot assigned at birth and carried through compaction. Dynamics, volume injection, and light scattering share this index. | [`spawn_particles_kernel()`](../../solver/particles.cu#L897) · [`scatter_particle_light_kernel()`](../../app/render/interop.cu#L23) · [`update_particles_kernel()`](../../solver/particles.cu#L1073) · [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1369) |
+| [`padding1`](../../solver/particles.cuh#L32) | — |
+| [`padding2`](../../solver/particles.cuh#L33) | — |
 
 ## `ParticleEmitter`
 
-GPU emitter settings used by existing particles during dynamics and volume injection.
+GPU emitter settings used by existing particles during dynamics and volume injection. [Declaration](../../solver/particles.cuh#L35)
 
 ```cpp
 struct alignas(16) ParticleEmitter {
@@ -204,105 +90,28 @@ struct alignas(16) ParticleEmitter {
 };
 ```
 
-### `part_bounce_randomization`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:963](../../solver/particles.cu#L963) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-
-### `part_tightness`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:914](../../solver/particles.cu#L914) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-
-### `part_gravity_intensity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:901](../../solver/particles.cu#L901) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_velocity_damping`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:899](../../solver/particles.cu#L899) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_colliders_repulsion_distance`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:932](../../solver/particles.cu#L932) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_colliders_repulsion_intensity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:970](../../solver/particles.cu#L970) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `flags`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:955](../../solver/particles.cu#L955) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-
-### `part_bound_type`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1073](../../solver/particles.cu#L1073) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_ground_type`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1040](../../solver/particles.cu#L1040) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `curve_fade_id`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1342](../../solver/particles.cu#L1342) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-
-### `size_curve`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:988](../../solver/particles.cu#L988) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `start_shape`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1119](../../solver/particles.cu#L1119) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `num_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1119](../../solver/particles.cu#L1119) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `seed`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:884](../../solver/particles.cu#L884) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_unfreeze_min_simulation_force`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1033](../../solver/particles.cu#L1033) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_unfreeze_min_particles_force`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:916](../../solver/particles.cu#L916) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`part_bounce_randomization`](../../solver/particles.cuh#L36) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L1046) · [`update_particles_kernel()`](../../solver/particles.cu#L1194) |
+| [`part_tightness`](../../solver/particles.cuh#L37) | [`update_particles_kernel()`](../../solver/particles.cu#L1104) |
+| [`part_gravity_intensity`](../../solver/particles.cuh#L38) | [`update_particles_kernel()`](../../solver/particles.cu#L1091) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L477) |
+| [`part_velocity_damping`](../../solver/particles.cuh#L39) | [`update_particles_kernel()`](../../solver/particles.cu#L1089) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L478) |
+| [`part_colliders_repulsion_distance`](../../solver/particles.cuh#L40) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L996) |
+| [`part_colliders_repulsion_intensity`](../../solver/particles.cuh#L41) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L1000) |
+| [`flags`](../../solver/particles.cuh#L42) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L999) · [`update_particles_kernel()`](../../solver/particles.cu#L1244) |
+| [`part_bound_type`](../../solver/particles.cuh#L43) | [`update_particles_kernel()`](../../solver/particles.cu#L1202) |
+| [`part_ground_type`](../../solver/particles.cuh#L44) | [`update_particles_kernel()`](../../solver/particles.cu#L1169) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L479) |
+| [`curve_fade_id`](../../solver/particles.cuh#L45) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1387) |
+| [`size_curve`](../../solver/particles.cuh#L46) | [`update_particles_kernel()`](../../solver/particles.cu#L1117) |
+| [`start_shape`](../../solver/particles.cuh#L47) | [`update_particles_kernel()`](../../solver/particles.cu#L1248) |
+| [`num_shapes`](../../solver/particles.cuh#L48) | [`update_particles_kernel()`](../../solver/particles.cu#L1248) |
+| [`seed`](../../solver/particles.cuh#L49) | [`update_particles_kernel()`](../../solver/particles.cu#L1074) |
+| [`part_unfreeze_min_simulation_force`](../../solver/particles.cuh#L50) | [`update_particles_kernel()`](../../solver/particles.cu#L1162) |
+| [`part_unfreeze_min_particles_force`](../../solver/particles.cuh#L51) | [`update_particles_kernel()`](../../solver/particles.cu#L1106) |
 
 ## `ParticleSpawnConfig`
 
-Controls one emitter's birth range, transform history, spawn geometry, initial attributes, and filters.
+Controls one emitter's birth range, transform history, spawn geometry, initial attributes, and filters. [Declaration](../../solver/particles.cuh#L59)
 
 ```cpp
 struct ParticleSpawnConfig {
@@ -311,11 +120,9 @@ struct ParticleSpawnConfig {
     int start_shapes{};
     float3 min_bounds{};
     float3 max_bounds{};
-    int pool_size{};
     int emission_count{};
-    int new_particles_infinite{};
-    int new_particles_emission_start{};
-    int new_particles_emission_end{};
+    unsigned int first_birth_id{};
+    int first_slot{};
     float3 spawn_position{};
     float4 spawn_rotation{};
     float3 spawn_previous_position{};
@@ -345,9 +152,6 @@ struct ParticleSpawnConfig {
     float particles_noise_speed{};
     float reference_velocity{};
 
-    // ============================================================================
-    // Emission Patterns and Shapes
-    // ============================================================================
     int emission_type{};
     int emission_style{};
     int emission_cond{};
@@ -368,14 +172,17 @@ struct ParticleSpawnConfig {
     float emission_spiral_pinching{};
     float emission_torus_minor_radius{};
     float emission_torus_major_radius{};
+    cudaTextureObject_t mesh_texture{};
+    const int* mesh_cells{};
+    int mesh_cell_count{};
+    int3 mesh_size{};
+    float3 mesh_origin{};
+    float mesh_spacing{};
     bool emission_surface{};
     float emission_jitter{};
     bool inject_components{};
     bool emit_frozen{};
 
-    // ============================================================================
-    // Initial Velocity and Collision Response
-    // ============================================================================
     int part_initial_velocity_type{};
     float3 part_cone_direction{};
     bool part_cone_inherited{};
@@ -397,9 +204,6 @@ struct ParticleSpawnConfig {
     float particles_friction_max{};
     float particles_occlusion{};
 
-    // ============================================================================
-    // Volume Injection Channels
-    // ============================================================================
     float part_inject_smoke{};
     float part_inject_flames{};
     float part_inject_temperature_min{};
@@ -411,656 +215,106 @@ struct ParticleSpawnConfig {
 };
 ```
 
-### `part_trail_group`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:331](../../solver/particles.cu#L331) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1643](../../solver/particles.cu#L1643) | [`Particles::advance()`](../../solver/particles.cu#L1557) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `num_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:676](../../solver/particles.cu#L676) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `start_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:676](../../solver/particles.cu#L676) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `min_bounds`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:674](../../solver/particles.cu#L674) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| [particles.cu:1561](../../solver/particles.cu#L1561) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `max_bounds`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:674](../../solver/particles.cu#L674) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1562](../../solver/particles.cu#L1562) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `pool_size`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:337](../../solver/particles.cu#L337) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1555](../../solver/particles.cu#L1555) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `emission_count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:344](../../solver/particles.cu#L344) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1556](../../solver/particles.cu#L1556) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `new_particles_infinite`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:350](../../solver/particles.cu#L350) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1557](../../solver/particles.cu#L1557) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `new_particles_emission_start`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:332](../../solver/particles.cu#L332) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1558](../../solver/particles.cu#L1558) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `new_particles_emission_end`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:333](../../solver/particles.cu#L333) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1559](../../solver/particles.cu#L1559) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `spawn_position`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:347](../../solver/particles.cu#L347) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `spawn_rotation`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:348](../../solver/particles.cu#L348) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-
-### `spawn_previous_position`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:345](../../solver/particles.cu#L345) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `spawn_previous_rotation`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:346](../../solver/particles.cu#L346) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `spawn_penultimate_position`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:345](../../solver/particles.cu#L345) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `spawn_penultimate_rotation`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:346](../../solver/particles.cu#L346) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particles_size`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:704](../../solver/particles.cu#L704) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `particles_mass`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:705](../../solver/particles.cu#L705) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `particles_physics`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:706](../../solver/particles.cu#L706) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `particles_lifetime`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:809](../../solver/particles.cu#L809) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `particles_initial_color`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:712](../../solver/particles.cu#L712) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-
-### `particles_alpha`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:797](../../solver/particles.cu#L797) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `particles_initial_color_type`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:762](../../solver/particles.cu#L762) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `particles_initial_temperature_type`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:723](../../solver/particles.cu#L723) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particles_max_speed`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:750](../../solver/particles.cu#L750) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `particles_lifetime_rnd`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:809](../../solver/particles.cu#L809) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particles_time_rnd`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:697](../../solver/particles.cu#L697) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-
-### `particles_size_rnd`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:704](../../solver/particles.cu#L704) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particles_mass_rnd`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:705](../../solver/particles.cu#L705) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particles_physics_rnd`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:706](../../solver/particles.cu#L706) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `gradient_row`
-
-Layer assigned to this expanded emission source when a gradient is connected to `particles_initial_color`. Headless packs connected gradients into consecutive texture layers. In the gradient-based birth-color path, a row of `-1` selects the configured initial color.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:795](../../solver/particles.cu#L795) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `emitter_index`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:806](../../solver/particles.cu#L806) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1560](../../solver/particles.cu#L1560) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `emitter_seed`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:350](../../solver/particles.cu#L350) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `time_in_seconds`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:350](../../solver/particles.cu#L350) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
-| [particles.cu:1563](../../solver/particles.cu#L1563) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `particles_inv_cycle_duration`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:737](../../solver/particles.cu#L737) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-
-### `particles_inv_noise_frequency`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:730](../../solver/particles.cu#L730) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `particles_noise_speed`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:731](../../solver/particles.cu#L731) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `reference_velocity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:669](../../solver/particles.cu#L669) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `emission_type`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:444](../../solver/particles.cu#L444) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emission_style`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:371](../../solver/particles.cu#L371) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `emission_cond`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:667](../../solver/particles.cu#L667) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `entangled_count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:316](../../solver/particles.cu#L316) | [`sample_entangled()`](../../solver/particles.cu#L314) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:378](../../solver/particles.cu#L378) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-
-### `clumped_count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:382](../../solver/particles.cu#L382) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-
-### `clumped_size`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:109](../../solver/particles.cu#L109) | [`clump_hash()`](../../solver/particles.cu#L99) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:435](../../solver/particles.cu#L435) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particles_fading_probability`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:807](../../solver/particles.cu#L807) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emission_box_size`
-
-Capsule sources store the axial segment length in X and the radius in Y. Rejection sampling uses a Z-aligned box with half-extents (radius, radius, half-length + radius). [Capsule sampling](../../solver/particles.cu#L192)
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:123](../../solver/particles.cu#L123) | [`signed_distance_rounded_box()`](../../solver/particles.cu#L117) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:133](../../solver/particles.cu#L133) | [`signed_distance_capsule_particles()`](../../solver/particles.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| [particles.cu:146](../../solver/particles.cu#L146) | [`signed_distance_rounded_cylinder()`](../../solver/particles.cu#L141) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:156](../../solver/particles.cu#L156) | [`signed_distance_cone()`](../../solver/particles.cu#L149) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:173](../../solver/particles.cu#L173) | [`signed_distance_cone_rounded()`](../../solver/particles.cu#L167) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:186](../../solver/particles.cu#L186) | [`get_spawned_pos_rounded_box()`](../../solver/particles.cu#L184) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| [particles.cu:194](../../solver/particles.cu#L194) | [`get_spawned_pos_capsule()`](../../solver/particles.cu#L192) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
-| [particles.cu:200](../../solver/particles.cu#L200) | [`get_spawned_pos_rounded_cylinder()`](../../solver/particles.cu#L198) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| [particles.cu:208](../../solver/particles.cu#L208) | [`get_spawned_pos_cone()`](../../solver/particles.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:215](../../solver/particles.cu#L215) | [`get_spawned_pos_cone_rounded()`](../../solver/particles.cu#L213) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| [particles.cu:467](../../solver/particles.cu#L467) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `emission_box_bevel`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:123](../../solver/particles.cu#L123) | [`signed_distance_rounded_box()`](../../solver/particles.cu#L117) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:187](../../solver/particles.cu#L187) | [`get_spawned_pos_rounded_box()`](../../solver/particles.cu#L184) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emission_ellipsoid_size`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:496](../../solver/particles.cu#L496) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emission_sphere_radius`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:481](../../solver/particles.cu#L481) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `emission_cylinder_height`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:529](../../solver/particles.cu#L529) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `emission_cylinder_radius`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:528](../../solver/particles.cu#L528) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-
-### `emission_tube_thickness`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:545](../../solver/particles.cu#L545) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `emission_spiral_radius`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:565](../../solver/particles.cu#L565) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emission_spiral_revolutions`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:564](../../solver/particles.cu#L564) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emission_spiral_height`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:566](../../solver/particles.cu#L566) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emission_spiral_pinching`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:565](../../solver/particles.cu#L565) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emission_torus_minor_radius`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:581](../../solver/particles.cu#L581) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `emission_torus_major_radius`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:582](../../solver/particles.cu#L582) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `emission_surface`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:439](../../solver/particles.cu#L439) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
-
-### `emission_jitter`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:606](../../solver/particles.cu#L606) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `inject_components`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:807](../../solver/particles.cu#L807) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emit_frozen`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:807](../../solver/particles.cu#L807) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_initial_velocity_type`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:607](../../solver/particles.cu#L607) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_cone_direction`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:633](../../solver/particles.cu#L633) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_cone_inherited`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:633](../../solver/particles.cu#L633) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `pos_force_offset`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:652](../../solver/particles.cu#L652) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_min_speed`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:612](../../solver/particles.cu#L612) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `part_max_speed`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:612](../../solver/particles.cu#L612) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_extreme_speed`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:611](../../solver/particles.cu#L611) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_cone_spread`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:624](../../solver/particles.cu#L624) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_cone_filled`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:626](../../solver/particles.cu#L626) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `part_cone_rounding`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:625](../../solver/particles.cu#L625) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_emit_min`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:632](../../solver/particles.cu#L632) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-
-### `part_emit_max`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:632](../../solver/particles.cu#L632) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `part_speed_scale`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:613](../../solver/particles.cu#L613) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-
-### `particles_velocity_transfer`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:690](../../solver/particles.cu#L690) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-
-### `particles_force_rnd_coherent`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:610](../../solver/particles.cu#L610) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-
-### `particles_bounciness_min`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:811](../../solver/particles.cu#L811) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particles_bounciness_max`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:811](../../solver/particles.cu#L811) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particles_friction_min`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:813](../../solver/particles.cu#L813) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particles_friction_max`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:813](../../solver/particles.cu#L813) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particles_occlusion`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:816](../../solver/particles.cu#L816) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_inject_smoke`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:708](../../solver/particles.cu#L708) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_inject_flames`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:709](../../solver/particles.cu#L709) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_inject_temperature_min`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:757](../../solver/particles.cu#L757) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_inject_temperature_max`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:757](../../solver/particles.cu#L757) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_inject_temperature_ramp`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:756](../../solver/particles.cu#L756) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_inject_fuel`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:711](../../solver/particles.cu#L711) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `part_inject_velocity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:710](../../solver/particles.cu#L710) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `units_scale`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:602](../../solver/particles.cu#L602) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1564](../../solver/particles.cu#L1564) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-## `ParticleSpawnParameters`
-
-Binds the output particle pool, ID counter, and inputs used for one emitter's spawn dispatch.
-
-```cpp
-struct ParticleSpawnParameters {
-    ParticleSpawnConfig config;
-    SimulationParticle* particles{};
-    unsigned int* counter{};
-    SceneQueries queries;
-    Field<Format::half4> velocity;
-    Field<Format::float1> curves;
-    cudaTextureObject_t gradients{};
-};
-```
-
-### `config`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:109](../../solver/particles.cu#L109) | [`clump_hash()`](../../solver/particles.cu#L99) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:123](../../solver/particles.cu#L123) | [`signed_distance_rounded_box()`](../../solver/particles.cu#L117) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:133](../../solver/particles.cu#L133) | [`signed_distance_capsule_particles()`](../../solver/particles.cu#L127) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| [particles.cu:146](../../solver/particles.cu#L146) | [`signed_distance_rounded_cylinder()`](../../solver/particles.cu#L141) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:156](../../solver/particles.cu#L156) | [`signed_distance_cone()`](../../solver/particles.cu#L149) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:173](../../solver/particles.cu#L173) | [`signed_distance_cone_rounded()`](../../solver/particles.cu#L167) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:186](../../solver/particles.cu#L186) | [`get_spawned_pos_rounded_box()`](../../solver/particles.cu#L184) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-| [particles.cu:194](../../solver/particles.cu#L194) | [`get_spawned_pos_capsule()`](../../solver/particles.cu#L192) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
-| [particles.cu:200](../../solver/particles.cu#L200) | [`get_spawned_pos_rounded_cylinder()`](../../solver/particles.cu#L198) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| [particles.cu:208](../../solver/particles.cu#L208) | [`get_spawned_pos_cone()`](../../solver/particles.cu#L206) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:215](../../solver/particles.cu#L215) | [`get_spawned_pos_cone_rounded()`](../../solver/particles.cu#L213) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| [particles.cu:316](../../solver/particles.cu#L316) | [`sample_entangled()`](../../solver/particles.cu#L314) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:331](../../solver/particles.cu#L331) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×165 |
-| [particles.cu:1642](../../solver/particles.cu#L1642) | [`Particles::advance()`](../../solver/particles.cu#L1557) | <span style="color: #2383e2"><strong>READ</strong></span> ×12 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `particles`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:349](../../solver/particles.cu#L349) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1565](../../solver/particles.cu#L1565) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `counter`
-
-Device counter incremented atomically to assign particle IDs.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:818](../../solver/particles.cu#L818) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1566](../../solver/particles.cu#L1566) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `queries`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:676](../../solver/particles.cu#L676) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1567](../../solver/particles.cu#L1567) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `velocity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:673](../../solver/particles.cu#L673) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1569](../../solver/particles.cu#L1569) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `curves`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:756](../../solver/particles.cu#L756) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1570](../../solver/particles.cu#L1570) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `gradients`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:795](../../solver/particles.cu#L795) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1571](../../solver/particles.cu#L1571) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`part_trail_group`](../../solver/particles.cuh#L60) | [`spawn_particles_kernel()`](../../solver/particles.cu#L374) · [`Particles::advance()`](../../solver/particles.cu#L1643) |
+| [`num_shapes`](../../solver/particles.cuh#L61) | [`spawn_particles_kernel()`](../../solver/particles.cu#L767) |
+| [`start_shapes`](../../solver/particles.cuh#L62) | [`spawn_particles_kernel()`](../../solver/particles.cu#L767) |
+| [`min_bounds`](../../solver/particles.cuh#L63) | [`spawn_particles_kernel()`](../../solver/particles.cu#L765) · [`Particles::advance()`](../../solver/particles.cu#L1648) |
+| [`max_bounds`](../../solver/particles.cuh#L64) | [`spawn_particles_kernel()`](../../solver/particles.cu#L765) · [`Particles::advance()`](../../solver/particles.cu#L1649) |
+| [`emission_count`](../../solver/particles.cuh#L65) | [`spawn_particles_kernel()`](../../solver/particles.cu#L375) · [`Particles::advance()`](../../solver/particles.cu#L1644) |
+| [`first_birth_id`](../../solver/particles.cuh#L66) — Base used in `id = first_birth_id + leader_slot_offset + trail_offset + 1`. | [`spawn_particles_kernel()`](../../solver/particles.cu#L390) · [`Particles::advance()`](../../solver/particles.cu#L1645) |
+| [`first_slot`](../../solver/particles.cuh#L67) — Start of this source's new slots in the persistent pool. | [`spawn_particles_kernel()`](../../solver/particles.cu#L376) · [`Particles::advance()`](../../solver/particles.cu#L1646) |
+| [`spawn_position`](../../solver/particles.cuh#L68) | [`spawn_particles_kernel()`](../../solver/particles.cu#L387) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L410) |
+| [`spawn_rotation`](../../solver/particles.cuh#L69) | [`spawn_particles_kernel()`](../../solver/particles.cu#L388) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L411) |
+| [`spawn_previous_position`](../../solver/particles.cuh#L70) | [`spawn_particles_kernel()`](../../solver/particles.cu#L385) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L410) |
+| [`spawn_previous_rotation`](../../solver/particles.cuh#L71) | [`spawn_particles_kernel()`](../../solver/particles.cu#L386) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L411) |
+| [`spawn_penultimate_position`](../../solver/particles.cuh#L72) | [`spawn_particles_kernel()`](../../solver/particles.cu#L385) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L410) |
+| [`spawn_penultimate_rotation`](../../solver/particles.cuh#L73) | [`spawn_particles_kernel()`](../../solver/particles.cu#L386) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L411) |
+| [`particles_size`](../../solver/particles.cuh#L74) | [`spawn_particles_kernel()`](../../solver/particles.cu#L795) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L460) |
+| [`particles_mass`](../../solver/particles.cuh#L75) | [`spawn_particles_kernel()`](../../solver/particles.cu#L796) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L457) |
+| [`particles_physics`](../../solver/particles.cuh#L76) | [`spawn_particles_kernel()`](../../solver/particles.cu#L797) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L459) |
+| [`particles_lifetime`](../../solver/particles.cuh#L77) | [`spawn_particles_kernel()`](../../solver/particles.cu#L900) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L462) |
+| [`particles_initial_color`](../../solver/particles.cuh#L78) | [`spawn_particles_kernel()`](../../solver/particles.cu#L803) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L472) |
+| [`particles_alpha`](../../solver/particles.cuh#L79) | [`spawn_particles_kernel()`](../../solver/particles.cu#L888) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L473) |
+| [`particles_initial_color_type`](../../solver/particles.cuh#L80) | [`spawn_particles_kernel()`](../../solver/particles.cu#L853) |
+| [`particles_initial_temperature_type`](../../solver/particles.cuh#L81) | [`spawn_particles_kernel()`](../../solver/particles.cu#L814) |
+| [`particles_max_speed`](../../solver/particles.cuh#L82) | [`spawn_particles_kernel()`](../../solver/particles.cu#L841) |
+| [`particles_lifetime_rnd`](../../solver/particles.cuh#L83) | [`spawn_particles_kernel()`](../../solver/particles.cu#L900) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L463) |
+| [`particles_time_rnd`](../../solver/particles.cuh#L84) | [`spawn_particles_kernel()`](../../solver/particles.cu#L788) |
+| [`particles_size_rnd`](../../solver/particles.cuh#L85) | [`spawn_particles_kernel()`](../../solver/particles.cu#L795) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L461) |
+| [`particles_mass_rnd`](../../solver/particles.cuh#L86) | [`spawn_particles_kernel()`](../../solver/particles.cu#L796) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L458) |
+| [`particles_physics_rnd`](../../solver/particles.cuh#L87) | [`spawn_particles_kernel()`](../../solver/particles.cu#L797) |
+| [`emitter_index`](../../solver/particles.cuh#L88) | [`spawn_particles_kernel()`](../../solver/particles.cu#L897) · [`Particles::advance()`](../../solver/particles.cu#L1647) |
+| [`gradient_row`](../../solver/particles.cuh#L89) — Layer for gradient-based birth color. A negative row uses `particles_initial_color` in that branch. The current USD binding initializes a white birth color and leaves the gradient row at −1. | [`spawn_particles_kernel()`](../../solver/particles.cu#L886) |
+| [`emitter_seed`](../../solver/particles.cuh#L90) | [`spawn_particles_kernel()`](../../solver/particles.cu#L390) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L464) |
+| [`time_in_seconds`](../../solver/particles.cuh#L91) | [`spawn_particles_kernel()`](../../solver/particles.cu#L390) · [`Particles::advance()`](../../solver/particles.cu#L1650) |
+| [`particles_inv_cycle_duration`](../../solver/particles.cuh#L92) | [`spawn_particles_kernel()`](../../solver/particles.cu#L828) |
+| [`particles_inv_noise_frequency`](../../solver/particles.cuh#L93) | [`spawn_particles_kernel()`](../../solver/particles.cu#L821) |
+| [`particles_noise_speed`](../../solver/particles.cuh#L94) | [`spawn_particles_kernel()`](../../solver/particles.cu#L822) |
+| [`reference_velocity`](../../solver/particles.cuh#L95) | [`spawn_particles_kernel()`](../../solver/particles.cu#L760) |
+| [`emission_type`](../../solver/particles.cuh#L100) | [`spawn_particles_kernel()`](../../solver/particles.cu#L484) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L420) |
+| [`emission_style`](../../solver/particles.cuh#L101) | [`spawn_particles_kernel()`](../../solver/particles.cu#L411) |
+| [`emission_cond`](../../solver/particles.cuh#L102) | [`spawn_particles_kernel()`](../../solver/particles.cu#L758) |
+| [`entangled_count`](../../solver/particles.cuh#L103) | [`sample_entangled()`](../../solver/particles.cu#L359) · [`spawn_particles_kernel()`](../../solver/particles.cu#L418) |
+| [`clumped_count`](../../solver/particles.cuh#L104) | [`spawn_particles_kernel()`](../../solver/particles.cu#L422) |
+| [`clumped_size`](../../solver/particles.cuh#L105) | [`clump_hash()`](../../solver/particles.cu#L152) · [`spawn_particles_kernel()`](../../solver/particles.cu#L475) |
+| [`particles_fading_probability`](../../solver/particles.cuh#L106) | [`spawn_particles_kernel()`](../../solver/particles.cu#L898) |
+| [`emission_box_size`](../../solver/particles.cuh#L107) — For capsule sources, X holds the axial segment length and Y holds the radius. The Z-aligned sampling box has half-extents (radius, radius, half-length + radius). [Capsule sampling](../../solver/particles.cu#L235) | [`signed_distance_rounded_box()`](../../solver/particles.cu#L166) · [`signed_distance_capsule_particles()`](../../solver/particles.cu#L176) · [`signed_distance_rounded_cylinder()`](../../solver/particles.cu#L189) · [`signed_distance_cone()`](../../solver/particles.cu#L199) · [`signed_distance_cone_rounded()`](../../solver/particles.cu#L216) · [`get_spawned_pos_rounded_box()`](../../solver/particles.cu#L229) · [`get_spawned_pos_capsule()`](../../solver/particles.cu#L237) · [`get_spawned_pos_rounded_cylinder()`](../../solver/particles.cu#L243) · [`get_spawned_pos_cone()`](../../solver/particles.cu#L251) · [`get_spawned_pos_cone_rounded()`](../../solver/particles.cu#L258) · [`spawn_particles_kernel()`](../../solver/particles.cu#L507) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L425) |
+| [`emission_box_bevel`](../../solver/particles.cuh#L108) | [`signed_distance_rounded_box()`](../../solver/particles.cu#L166) · [`get_spawned_pos_rounded_box()`](../../solver/particles.cu#L230) |
+| [`emission_ellipsoid_size`](../../solver/particles.cuh#L109) | [`spawn_particles_kernel()`](../../solver/particles.cu#L536) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L422) |
+| [`emission_sphere_radius`](../../solver/particles.cuh#L110) | [`spawn_particles_kernel()`](../../solver/particles.cu#L521) |
+| [`emission_cylinder_height`](../../solver/particles.cuh#L111) | [`spawn_particles_kernel()`](../../solver/particles.cu#L569) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L440) |
+| [`emission_cylinder_radius`](../../solver/particles.cuh#L112) | [`spawn_particles_kernel()`](../../solver/particles.cu#L568) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L441) |
+| [`emission_tube_thickness`](../../solver/particles.cuh#L113) | [`spawn_particles_kernel()`](../../solver/particles.cu#L585) |
+| [`emission_spiral_radius`](../../solver/particles.cuh#L114) | [`spawn_particles_kernel()`](../../solver/particles.cu#L605) |
+| [`emission_spiral_revolutions`](../../solver/particles.cuh#L115) | [`spawn_particles_kernel()`](../../solver/particles.cu#L604) |
+| [`emission_spiral_height`](../../solver/particles.cuh#L116) | [`spawn_particles_kernel()`](../../solver/particles.cu#L606) |
+| [`emission_spiral_pinching`](../../solver/particles.cuh#L117) | [`spawn_particles_kernel()`](../../solver/particles.cu#L605) |
+| [`emission_torus_minor_radius`](../../solver/particles.cuh#L118) | [`spawn_particles_kernel()`](../../solver/particles.cu#L621) |
+| [`emission_torus_major_radius`](../../solver/particles.cuh#L119) | [`spawn_particles_kernel()`](../../solver/particles.cu#L622) |
+| [`mesh_texture`](../../solver/particles.cuh#L120) | [`spawn_particles_kernel()`](../../solver/particles.cu#L644) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L429) |
+| [`mesh_cells`](../../solver/particles.cuh#L121) — Candidate mesh cells for birth sampling. `mesh_cell_count` is the length of this index list. | [`spawn_particles_kernel()`](../../solver/particles.cu#L640) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L430) |
+| [`mesh_cell_count`](../../solver/particles.cuh#L122) | [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L431) |
+| [`mesh_size`](../../solver/particles.cuh#L123) | [`spawn_particles_kernel()`](../../solver/particles.cu#L637) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L432) |
+| [`mesh_origin`](../../solver/particles.cuh#L124) | [`spawn_particles_kernel()`](../../solver/particles.cu#L675) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L433) |
+| [`mesh_spacing`](../../solver/particles.cuh#L125) — Mesh sampling-grid spacing used with `mesh_origin` when converting the accepted grid point to emitter-local coordinates. | [`spawn_particles_kernel()`](../../solver/particles.cu#L675) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L434) |
+| [`emission_surface`](../../solver/particles.cuh#L126) | [`spawn_particles_kernel()`](../../solver/particles.cu#L479) |
+| [`emission_jitter`](../../solver/particles.cuh#L127) | [`spawn_particles_kernel()`](../../solver/particles.cu#L697) |
+| [`inject_components`](../../solver/particles.cuh#L128) | [`spawn_particles_kernel()`](../../solver/particles.cu#L898) · [`Particles::advance()`](../../solver/particles.cu#L1659) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L474) |
+| [`emit_frozen`](../../solver/particles.cuh#L129) | [`spawn_particles_kernel()`](../../solver/particles.cu#L898) |
+| [`part_initial_velocity_type`](../../solver/particles.cuh#L134) | [`spawn_particles_kernel()`](../../solver/particles.cu#L698) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L454) |
+| [`part_cone_direction`](../../solver/particles.cuh#L135) | [`spawn_particles_kernel()`](../../solver/particles.cu#L724) |
+| [`part_cone_inherited`](../../solver/particles.cuh#L136) | [`spawn_particles_kernel()`](../../solver/particles.cu#L724) |
+| [`pos_force_offset`](../../solver/particles.cuh#L137) | [`spawn_particles_kernel()`](../../solver/particles.cu#L743) |
+| [`part_min_speed`](../../solver/particles.cuh#L138) | [`spawn_particles_kernel()`](../../solver/particles.cu#L703) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L455) |
+| [`part_max_speed`](../../solver/particles.cuh#L139) | [`spawn_particles_kernel()`](../../solver/particles.cu#L703) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L455) |
+| [`part_extreme_speed`](../../solver/particles.cuh#L140) | [`spawn_particles_kernel()`](../../solver/particles.cu#L702) |
+| [`part_cone_spread`](../../solver/particles.cuh#L141) | [`spawn_particles_kernel()`](../../solver/particles.cu#L715) |
+| [`part_cone_filled`](../../solver/particles.cuh#L142) | [`spawn_particles_kernel()`](../../solver/particles.cu#L717) |
+| [`part_cone_rounding`](../../solver/particles.cuh#L143) | [`spawn_particles_kernel()`](../../solver/particles.cu#L716) |
+| [`part_emit_min`](../../solver/particles.cuh#L144) | [`spawn_particles_kernel()`](../../solver/particles.cu#L723) |
+| [`part_emit_max`](../../solver/particles.cuh#L145) | [`spawn_particles_kernel()`](../../solver/particles.cu#L723) |
+| [`part_speed_scale`](../../solver/particles.cuh#L146) | [`spawn_particles_kernel()`](../../solver/particles.cu#L704) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L456) |
+| [`particles_velocity_transfer`](../../solver/particles.cuh#L147) | [`spawn_particles_kernel()`](../../solver/particles.cu#L781) |
+| [`particles_force_rnd_coherent`](../../solver/particles.cuh#L148) | [`spawn_particles_kernel()`](../../solver/particles.cu#L701) |
+| [`particles_bounciness_min`](../../solver/particles.cuh#L149) | [`spawn_particles_kernel()`](../../solver/particles.cu#L902) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L465) |
+| [`particles_bounciness_max`](../../solver/particles.cuh#L150) | [`spawn_particles_kernel()`](../../solver/particles.cu#L902) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L466) |
+| [`particles_friction_min`](../../solver/particles.cuh#L151) | [`spawn_particles_kernel()`](../../solver/particles.cu#L904) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L467) |
+| [`particles_friction_max`](../../solver/particles.cuh#L152) | [`spawn_particles_kernel()`](../../solver/particles.cu#L904) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L468) |
+| [`particles_occlusion`](../../solver/particles.cuh#L153) | [`spawn_particles_kernel()`](../../solver/particles.cu#L907) |
+| [`part_inject_smoke`](../../solver/particles.cuh#L158) | [`spawn_particles_kernel()`](../../solver/particles.cu#L799) · [`Particles::advance()`](../../solver/particles.cu#L1661) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L469) |
+| [`part_inject_flames`](../../solver/particles.cuh#L159) | [`spawn_particles_kernel()`](../../solver/particles.cu#L800) · [`Particles::advance()`](../../solver/particles.cu#L1664) |
+| [`part_inject_temperature_min`](../../solver/particles.cuh#L160) | [`spawn_particles_kernel()`](../../solver/particles.cu#L848) · [`Particles::advance()`](../../solver/particles.cu#L1662) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L471) |
+| [`part_inject_temperature_max`](../../solver/particles.cuh#L161) | [`spawn_particles_kernel()`](../../solver/particles.cu#L848) · [`Particles::advance()`](../../solver/particles.cu#L1662) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L471) |
+| [`part_inject_temperature_ramp`](../../solver/particles.cuh#L162) | [`spawn_particles_kernel()`](../../solver/particles.cu#L847) |
+| [`part_inject_fuel`](../../solver/particles.cuh#L163) | [`spawn_particles_kernel()`](../../solver/particles.cu#L802) · [`Particles::advance()`](../../solver/particles.cu#L1663) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L470) |
+| [`part_inject_velocity`](../../solver/particles.cuh#L164) | [`spawn_particles_kernel()`](../../solver/particles.cu#L801) · [`Particles::advance()`](../../solver/particles.cu#L1660) |
+| [`units_scale`](../../solver/particles.cuh#L165) | [`spawn_particles_kernel()`](../../solver/particles.cu#L693) · [`Particles::advance()`](../../solver/particles.cu#L1651) |
 
 ## `ParticleDynamicsConfig`
 
-Supplies domain bounds, timestep, unit conversion, and trail controls for a particle update.
+Supplies domain bounds, timestep, unit conversion, and trail controls for a particle update. [Declaration](../../solver/particles.cuh#L171)
 
 ```cpp
 struct ParticleDynamicsConfig {
@@ -1081,102 +335,154 @@ struct ParticleDynamicsConfig {
 };
 ```
 
-### `part_trail_inertia`
+| Member | Selected use sites |
+| --- | --- |
+| [`part_trail_inertia`](../../solver/particles.cuh#L172) | [`update_particles_kernel()`](../../solver/particles.cu#L1292) |
+| [`part_trail_inverted_ramp`](../../solver/particles.cuh#L173) | [`update_particles_kernel()`](../../solver/particles.cu#L1291) |
+| [`part_trail_group`](../../solver/particles.cuh#L174) | [`update_particles_kernel()`](../../solver/particles.cu#L1057) · [`Particles::reset()`](../../solver/particles.cu#L1499) · [`Particles::advance()`](../../solver/particles.cu#L1565) |
+| [`part_trail_folding`](../../solver/particles.cuh#L175) | [`update_particles_kernel()`](../../solver/particles.cu#L1280) |
+| [`part_trail_sphere_radius`](../../solver/particles.cuh#L176) | [`update_particles_kernel()`](../../solver/particles.cu#L1128) |
+| [`part_trail_sphere_stretch`](../../solver/particles.cuh#L177) | [`update_particles_kernel()`](../../solver/particles.cu#L1132) |
+| [`min_bounds`](../../solver/particles.cuh#L178) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L968) · [`update_particles_kernel()`](../../solver/particles.cu#L1093) · [`Particles::advance()`](../../solver/particles.cu#L1679) |
+| [`max_bounds`](../../solver/particles.cuh#L179) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L968) · [`update_particles_kernel()`](../../solver/particles.cu#L1093) · [`Particles::advance()`](../../solver/particles.cu#L1680) |
+| [`part_simulation_connected`](../../solver/particles.cuh#L180) | [`update_particles_kernel()`](../../solver/particles.cu#L1160) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L401) |
+| [`forces_count`](../../solver/particles.cuh#L181) | [`update_particles_kernel()`](../../solver/particles.cu#L1102) · [`Particles::advance()`](../../solver/particles.cu#L1684) |
+| [`delta_time`](../../solver/particles.cuh#L182) | [`update_particles_kernel()`](../../solver/particles.cu#L1066) · [`Particles::advance()`](../../solver/particles.cu#L1681) |
+| [`units_scale`](../../solver/particles.cuh#L183) — Conversion factor set to `voxel_size * 100` by the host. | [`update_particles_kernel()`](../../solver/particles.cu#L1103) · [`Particles::advance()`](../../solver/particles.cu#L1682) |
+| [`time_in_seconds`](../../solver/particles.cuh#L184) | [`update_particles_kernel()`](../../solver/particles.cu#L1074) · [`Particles::advance()`](../../solver/particles.cu#L1683) |
+| [`part_trail_type`](../../solver/particles.cuh#L185) | [`update_particles_kernel()`](../../solver/particles.cu#L1120) |
 
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1163](../../solver/particles.cu#L1163) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+## `ParticleSource`
 
-### `part_trail_inverted_ramp`
+Host emitter state with separate spawn and dynamics settings. [Declaration](../../solver/particles.cuh#L191)
 
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1162](../../solver/particles.cu#L1162) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+```cpp
+struct ParticleSource {
+    ParticleSpawnConfig spawn;
+    ParticleEmitter physics;
+    float rate;
+    float burst_size;
+    bool active;
+    bool burst;
+};
+```
 
-### `part_trail_group`
+| Member | Selected use sites |
+| --- | --- |
+| [`spawn`](../../solver/particles.cuh#L192) | [`Particles::advance()`](../../solver/particles.cu#L1642) |
+| [`physics`](../../solver/particles.cuh#L193) | [`Particles::inject_volume()`](../../solver/particles.cu#L1528) |
+| [`rate`](../../solver/particles.cuh#L194) | [`Particles::advance()`](../../solver/particles.cu#L1573) |
+| [`burst_size`](../../solver/particles.cuh#L195) | [`Particles::advance()`](../../solver/particles.cu#L1576) |
+| [`active`](../../solver/particles.cuh#L196) | [`Particles::advance()`](../../solver/particles.cu#L1573) |
+| [`burst`](../../solver/particles.cuh#L197) | [`Particles::advance()`](../../solver/particles.cu#L1576) |
 
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:867](../../solver/particles.cu#L867) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 |
-| [particles.cu:1696](../../solver/particles.cu#L1696) | [`Particles::advance()`](../../solver/particles.cu#L1557) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+## `ParticleSourceState`
 
-### `part_trail_folding`
+Tracks fractional births and the previous burst signal. [Declaration](../../solver/particles.cuh#L199)
 
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1151](../../solver/particles.cu#L1151) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+```cpp
+struct ParticleSourceState {
+    double fraction{};
+    bool burst{};
+};
+```
 
-### `part_trail_sphere_radius`
+| Member | Selected use sites |
+| --- | --- |
+| [`fraction`](../../solver/particles.cuh#L200) — Unspent fractional births carried forward to the next step. | [`Particles::advance()`](../../solver/particles.cu#L1573) |
+| [`burst`](../../solver/particles.cuh#L201) — Previous burst signal used to detect the next rising edge. | [`Particles::advance()`](../../solver/particles.cu#L1576) |
 
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:999](../../solver/particles.cu#L999) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+## `Particles`
 
-### `part_trail_sphere_stretch`
+Owns GPU particle data, scratch buffers, gradients, and CPU scheduling state. [Declaration](../../solver/particles.cuh#L204)
 
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1003](../../solver/particles.cu#L1003) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+```cpp
+struct Particles {
+    std::vector<ParticleSource> sources;
+    std::vector<ParticleSourceState> source_states;
+    ParticleDynamicsConfig dynamics;
+    bool enabled{};
+    bool inject{};
+    float3 minimum{};
+    float3 maximum{};
+    std::vector<DistanceOp> shapes;
+    Field<Format::float4> gradients;
 
-### `min_bounds`
+    unsigned int capacity{};
+    unsigned int spawn_cursor{};
+    unsigned int total_born{};
+    ::cuda::buffer<SimulationParticle, ::cuda::mr::device_accessible> storage;
+    ::cuda::buffer<ParticleEmitter, ::cuda::mr::device_accessible> emitters;
+    ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> shape_storage;
+    ::cuda::buffer<unsigned int, ::cuda::mr::device_accessible> accumulation;
+    Particles(::cuda::device_memory_pool& pool, ::cuda::stream_ref stream);
+    void reset();
+    void upload_gradients(int2 size, ::cuda::std::span<const float4> values);
+    void inject_volume(Grid& grid, const Scene& scene, bool colored_smoke, bool fast_upscaler);
+    void advance(Grid& grid, const Scene& scene, float fps, float voxel_size, float time);
 
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:903](../../solver/particles.cu#L903) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 |
-| [particles.cu:1605](../../solver/particles.cu#L1605) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+private:
+    ::cuda::device_memory_pool& pool;
+    ::cuda::stream_ref stream;
+    FieldStorage gradient_storage;
+    unsigned int stored_group_size{1};
+    unsigned int idle_steps{};
+    unsigned int injection_channels{};
+};
+```
 
-### `max_bounds`
+| Member | Selected use sites |
+| --- | --- |
+| [`sources`](../../solver/particles.cuh#L205) — Per-source spawn and physics settings. Each particle retains the source index for dynamics and volume injection. | [`Particles::inject_volume()`](../../solver/particles.cu#L1527) · [`Particles::advance()`](../../solver/particles.cu#L1567) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L403) |
+| [`source_states`](../../solver/particles.cuh#L206) | [`Particles::reset()`](../../solver/particles.cu#L1497) · [`Particles::advance()`](../../solver/particles.cu#L1568) |
+| [`dynamics`](../../solver/particles.cuh#L207) | [`Particles::reset()`](../../solver/particles.cu#L1499) · [`Particles::advance()`](../../solver/particles.cu#L1565) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L401) |
+| [`enabled`](../../solver/particles.cuh#L208) | [`Particles::inject_volume()`](../../solver/particles.cu#L1525) · [`Particles::advance()`](../../solver/particles.cu#L1558) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L397) |
+| [`inject`](../../solver/particles.cuh#L209) | [`Particles::inject_volume()`](../../solver/particles.cu#L1531) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L475) |
+| [`minimum`](../../solver/particles.cuh#L210) | [`Particles::inject_volume()`](../../solver/particles.cu#L1532) · [`Particles::advance()`](../../solver/particles.cu#L1648) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L399) · [`Interop::publish()`](../../app/render/interop.cu#L138) |
+| [`maximum`](../../solver/particles.cuh#L211) | [`Particles::inject_volume()`](../../solver/particles.cu#L1532) · [`Particles::advance()`](../../solver/particles.cu#L1649) · [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L400) · [`Interop::publish()`](../../app/render/interop.cu#L138) |
+| [`shapes`](../../solver/particles.cuh#L212) | [`Particles::advance()`](../../solver/particles.cu#L1632) |
+| [`gradients`](../../solver/particles.cuh#L213) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1507) · [`Particles::advance()`](../../solver/particles.cu#L1657) |
+| [`capacity`](../../solver/particles.cuh#L218) — Allocated pool slots. Only the prefix ending at `spawn_cursor` participates in simulation. | [`Particles::advance()`](../../solver/particles.cu#L1583) |
+| [`spawn_cursor`](../../solver/particles.cuh#L219) — Length of the initialized prefix, including dead slots pending repacking. | [`Particles::reset()`](../../solver/particles.cu#L1498) · [`Particles::inject_volume()`](../../solver/particles.cu#L1531) · [`Particles::advance()`](../../solver/particles.cu#L1581) · [`Simulation::read_particles()`](../../app/simulation/simulation.cu#L60) · [`Interop::publish()`](../../app/render/interop.cu#L134) |
+| [`total_born`](../../solver/particles.cuh#L220) — Running ID base used for new births and extra trail slots created when a group widens. | [`Particles::reset()`](../../solver/particles.cu#L1498) · [`Particles::advance()`](../../solver/particles.cu#L1612) |
+| [`storage`](../../solver/particles.cuh#L221) | [`Particles::inject_volume()`](../../solver/particles.cu#L1532) · [`Particles::advance()`](../../solver/particles.cu#L1590) · [`Simulation::read_particles()`](../../app/simulation/simulation.cu#L62) · [`Interop::publish()`](../../app/render/interop.cu#L138) |
+| [`emitters`](../../solver/particles.cuh#L222) | [`Particles::inject_volume()`](../../solver/particles.cu#L1529) · [`Particles::advance()`](../../solver/particles.cu#L1686) |
+| [`shape_storage`](../../solver/particles.cuh#L223) | [`Particles::advance()`](../../solver/particles.cu#L1632) |
+| [`accumulation`](../../solver/particles.cuh#L224) | [`Particles::inject_volume()`](../../solver/particles.cu#L1536) · [`Particles::advance()`](../../solver/particles.cu#L1605) |
+| [`pool`](../../solver/particles.cuh#L232) | [`Particles::inject_volume()`](../../solver/particles.cu#L1529) · [`Particles::advance()`](../../solver/particles.cu#L1585) |
+| [`stream`](../../solver/particles.cuh#L233) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1508) · [`Particles::inject_volume()`](../../solver/particles.cu#L1529) · [`Particles::advance()`](../../solver/particles.cu#L1585) |
+| [`gradient_storage`](../../solver/particles.cuh#L234) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1509) |
+| [`stored_group_size`](../../solver/particles.cuh#L235) — Width of the groups currently represented in storage. | [`Particles::reset()`](../../solver/particles.cu#L1499) · [`Particles::advance()`](../../solver/particles.cu#L1583) |
+| [`idle_steps`](../../solver/particles.cuh#L236) — Consecutive steps with an occupied pool and no births since the last selection or birth. | [`Particles::reset()`](../../solver/particles.cu#L1498) · [`Particles::advance()`](../../solver/particles.cu#L1582) |
+| [`injection_channels`](../../solver/particles.cuh#L237) — Bits seen at birth for velocity, smoke, temperature, fuel and flames. These select the per-cell accumulation layout. | [`Particles::reset()`](../../solver/particles.cu#L1498) · [`Particles::inject_volume()`](../../solver/particles.cu#L1531) · [`Particles::advance()`](../../solver/particles.cu#L1604) |
 
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:903](../../solver/particles.cu#L903) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-| [particles.cu:1606](../../solver/particles.cu#L1606) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+## `ParticleSpawnParameters`
 
-### `part_simulation_connected`
+Binds the destination pool, scene queries, fluid velocity, curves and gradients for a single source's birth interval. `config.first_birth_id` and `config.first_slot` provide the ID base and destination offset. [Declaration](../../solver/particles.cu#L21)
 
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1031](../../solver/particles.cu#L1031) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+```cpp
+struct ParticleSpawnParameters {
+    ParticleSpawnConfig config;
+    SimulationParticle* particles{};
+    SceneQueries queries;
+    Field<Format::half4> velocity;
+    Field<Format::float1> curves;
+    cudaTextureObject_t gradients{};
+};
+```
 
-### `forces_count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:912](../../solver/particles.cu#L912) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1610](../../solver/particles.cu#L1610) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `delta_time`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:876](../../solver/particles.cu#L876) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1607](../../solver/particles.cu#L1607) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `units_scale`
-
-Conversion factor set to `voxel_size * 100` by the host.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:913](../../solver/particles.cu#L913) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| [particles.cu:1608](../../solver/particles.cu#L1608) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `time_in_seconds`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:884](../../solver/particles.cu#L884) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1609](../../solver/particles.cu#L1609) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `part_trail_type`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:991](../../solver/particles.cu#L991) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| Member | Selected use sites |
+| --- | --- |
+| [`config`](../../solver/particles.cu#L22) | [`clump_hash()`](../../solver/particles.cu#L152) · [`signed_distance_rounded_box()`](../../solver/particles.cu#L166) · [`signed_distance_capsule_particles()`](../../solver/particles.cu#L176) · [`signed_distance_rounded_cylinder()`](../../solver/particles.cu#L189) · [`signed_distance_cone()`](../../solver/particles.cu#L199) · [`signed_distance_cone_rounded()`](../../solver/particles.cu#L216) · [`get_spawned_pos_rounded_box()`](../../solver/particles.cu#L229) · [`get_spawned_pos_capsule()`](../../solver/particles.cu#L237) · [`get_spawned_pos_rounded_cylinder()`](../../solver/particles.cu#L243) · [`get_spawned_pos_cone()`](../../solver/particles.cu#L251) · [`get_spawned_pos_cone_rounded()`](../../solver/particles.cu#L258) · [`sample_entangled()`](../../solver/particles.cu#L359) · [`spawn_particles_kernel()`](../../solver/particles.cu#L374) · [`Particles::advance()`](../../solver/particles.cu#L1642) |
+| [`particles`](../../solver/particles.cu#L23) | [`spawn_particles_kernel()`](../../solver/particles.cu#L910) · [`Particles::advance()`](../../solver/particles.cu#L1652) |
+| [`queries`](../../solver/particles.cu#L24) | [`spawn_particles_kernel()`](../../solver/particles.cu#L767) · [`Particles::advance()`](../../solver/particles.cu#L1653) |
+| [`velocity`](../../solver/particles.cu#L25) | [`spawn_particles_kernel()`](../../solver/particles.cu#L764) · [`Particles::advance()`](../../solver/particles.cu#L1655) |
+| [`curves`](../../solver/particles.cu#L26) | [`spawn_particles_kernel()`](../../solver/particles.cu#L847) · [`Particles::advance()`](../../solver/particles.cu#L1656) |
+| [`gradients`](../../solver/particles.cu#L27) | [`spawn_particles_kernel()`](../../solver/particles.cu#L886) · [`Particles::advance()`](../../solver/particles.cu#L1657) |
 
 ## `ParticleDynamicsParameters`
 
-Binds the pool, emitters, scene queries, collision inputs, curves, and fluid velocity.
+Binds the pool, emitters, scene queries, collision inputs, curves, and fluid velocity. [Declaration](../../solver/particles.cu#L29)
 
 ```cpp
 struct ParticleDynamicsParameters {
@@ -1191,172 +497,29 @@ struct ParticleDynamicsParameters {
     SceneQueries queries;
     Field<Format::half4> velocity;
     Field<Format::float1> curves;
+
+    __device__ void move_particle(SimulationParticle& pt, float3& particle_velocity, float3 force_displacement, float dt,
+                                  const ParticleEmitter& emitter, int seed, bool& frozen) const;
 };
 ```
 
-### `config`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:867](../../solver/particles.cu#L867) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×45 |
-| [particles.cu:1678](../../solver/particles.cu#L1678) | [`Particles::advance()`](../../solver/particles.cu#L1557) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `particles`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:875](../../solver/particles.cu#L875) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×19 |
-| [particles.cu:1611](../../solver/particles.cu#L1611) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `emitters`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:883](../../solver/particles.cu#L883) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1612](../../solver/particles.cu#L1612) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `particle_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:841](../../solver/particles.cu#L841) | [`particle_mask()`](../../solver/particles.cu#L839) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1613](../../solver/particles.cu#L1613) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `collision_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1614](../../solver/particles.cu#L1614) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `colliders`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:924](../../solver/particles.cu#L924) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1615](../../solver/particles.cu#L1615) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `collider_count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:923](../../solver/particles.cu#L923) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1616](../../solver/particles.cu#L1616) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:868](../../solver/particles.cu#L868) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1691](../../solver/particles.cu#L1691) | [`Particles::advance()`](../../solver/particles.cu#L1557) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `queries`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:840](../../solver/particles.cu#L840) | [`particle_mask()`](../../solver/particles.cu#L839) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:912](../../solver/particles.cu#L912) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1618](../../solver/particles.cu#L1618) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `velocity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:904](../../solver/particles.cu#L904) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1620](../../solver/particles.cu#L1620) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `curves`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:988](../../solver/particles.cu#L988) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1621](../../solver/particles.cu#L1621) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-## `ParticleCompactionParameters`
-
-Describes the active pool window and scratch used to compact contiguous trail groups.
-
-```cpp
-struct ParticleCompactionParameters {
-    SimulationParticle* particles;
-    unsigned int* indices;
-    unsigned int* counters;
-    unsigned int capacity;
-    unsigned int start;
-    unsigned int pool_size;
-    unsigned int group_size;
-};
-```
-
-### `particles`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1216](../../solver/particles.cu#L1216) | [`select_particles_kernel()`](../../solver/particles.cu#L1199) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1268](../../solver/particles.cu#L1268) | [`stage_particles_kernel()`](../../solver/particles.cu#L1260) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1283](../../solver/particles.cu#L1283) | [`commit_particles_kernel()`](../../solver/particles.cu#L1270) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| [particles.cu:1590](../../solver/particles.cu#L1590) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `indices`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1255](../../solver/particles.cu#L1255) | [`select_particles_kernel()`](../../solver/particles.cu#L1199) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1268](../../solver/particles.cu#L1268) | [`stage_particles_kernel()`](../../solver/particles.cu#L1260) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1590](../../solver/particles.cu#L1590) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `counters`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1243](../../solver/particles.cu#L1243) | [`select_particles_kernel()`](../../solver/particles.cu#L1199) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1267](../../solver/particles.cu#L1267) | [`stage_particles_kernel()`](../../solver/particles.cu#L1260) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1279](../../solver/particles.cu#L1279) | [`commit_particles_kernel()`](../../solver/particles.cu#L1270) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1638](../../solver/particles.cu#L1638) | [`Particles::compact_particles()`](../../solver/particles.cu#L1633) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1590](../../solver/particles.cu#L1590) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `capacity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1216](../../solver/particles.cu#L1216) | [`select_particles_kernel()`](../../solver/particles.cu#L1199) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1266](../../solver/particles.cu#L1266) | [`stage_particles_kernel()`](../../solver/particles.cu#L1260) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1272](../../solver/particles.cu#L1272) | [`commit_particles_kernel()`](../../solver/particles.cu#L1270) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1639](../../solver/particles.cu#L1639) | [`Particles::compact_particles()`](../../solver/particles.cu#L1633) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1590](../../solver/particles.cu#L1590) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `start`
-
-First slot in the active pool window.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1215](../../solver/particles.cu#L1215) | [`select_particles_kernel()`](../../solver/particles.cu#L1199) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1282](../../solver/particles.cu#L1282) | [`commit_particles_kernel()`](../../solver/particles.cu#L1270) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1590](../../solver/particles.cu#L1590) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `pool_size`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1268](../../solver/particles.cu#L1268) | [`stage_particles_kernel()`](../../solver/particles.cu#L1260) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1291](../../solver/particles.cu#L1291) | [`commit_particles_kernel()`](../../solver/particles.cu#L1270) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1590](../../solver/particles.cu#L1590) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `group_size`
-
-Number of contiguous slots per leader, including its trail.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1215](../../solver/particles.cu#L1215) | [`select_particles_kernel()`](../../solver/particles.cu#L1199) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1267](../../solver/particles.cu#L1267) | [`stage_particles_kernel()`](../../solver/particles.cu#L1260) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1279](../../solver/particles.cu#L1279) | [`commit_particles_kernel()`](../../solver/particles.cu#L1270) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1639](../../solver/particles.cu#L1639) | [`Particles::compact_particles()`](../../solver/particles.cu#L1633) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1590](../../solver/particles.cu#L1590) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| Member | Selected use sites |
+| --- | --- |
+| [`config`](../../solver/particles.cu#L30) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L968) · [`update_particles_kernel()`](../../solver/particles.cu#L1057) · [`Particles::advance()`](../../solver/particles.cu#L1678) |
+| [`particles`](../../solver/particles.cu#L31) | [`update_particles_kernel()`](../../solver/particles.cu#L1065) · [`Particles::advance()`](../../solver/particles.cu#L1685) |
+| [`emitters`](../../solver/particles.cu#L32) | [`update_particles_kernel()`](../../solver/particles.cu#L1073) · [`Particles::advance()`](../../solver/particles.cu#L1686) |
+| [`particle_shapes`](../../solver/particles.cu#L33) | [`particle_mask()`](../../solver/particles.cu#L931) · [`Particles::advance()`](../../solver/particles.cu#L1687) |
+| [`collision_shapes`](../../solver/particles.cu#L34) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L1002) · [`Particles::advance()`](../../solver/particles.cu#L1688) |
+| [`colliders`](../../solver/particles.cu#L35) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L982) · [`Particles::advance()`](../../solver/particles.cu#L1689) |
+| [`collider_count`](../../solver/particles.cu#L36) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L963) · [`Particles::advance()`](../../solver/particles.cu#L1690) |
+| [`count`](../../solver/particles.cu#L37) | [`update_particles_kernel()`](../../solver/particles.cu#L1058) · [`Particles::advance()`](../../solver/particles.cu#L1691) |
+| [`queries`](../../solver/particles.cu#L38) | [`particle_mask()`](../../solver/particles.cu#L930) · [`update_particles_kernel()`](../../solver/particles.cu#L1102) · [`Particles::advance()`](../../solver/particles.cu#L1692) |
+| [`velocity`](../../solver/particles.cu#L39) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L968) · [`update_particles_kernel()`](../../solver/particles.cu#L1094) · [`Particles::advance()`](../../solver/particles.cu#L1694) |
+| [`curves`](../../solver/particles.cu#L40) | [`update_particles_kernel()`](../../solver/particles.cu#L1117) · [`Particles::advance()`](../../solver/particles.cu#L1695) |
 
 ## `ParticleInjectionParameters`
 
-Binds the particle and emitter arrays, scalar fade curves, and two packed words per base voxel.
+Maps the active particle slots and emitter descriptors onto a compact per-cell accumulation buffer. `lane` and `stride` describe the storage chosen for this injection. [Declaration](../../solver/particles.cu#L45)
 
 ```cpp
 struct ParticleInjectionParameters {
@@ -1369,668 +532,394 @@ struct ParticleInjectionParameters {
     int3 size;
     bool colored_smoke;
     Field<Format::float1> curves;
+    int lane[5];
+    int stride;
 };
 ```
 
-### `particles`
+| Member | Selected use sites |
+| --- | --- |
+| [`particles`](../../solver/particles.cu#L46) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1360) |
+| [`emitters`](../../solver/particles.cu#L47) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1369) |
+| [`accumulation`](../../solver/particles.cu#L48) — Base-grid accumulation buffer containing `stride` words per cell. | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1385) · [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1421) · [`Particles::inject_volume()`](../../solver/particles.cu#L1537) |
+| [`count`](../../solver/particles.cu#L49) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1359) · [`Particles::inject_volume()`](../../solver/particles.cu#L1544) |
+| [`minimum`](../../solver/particles.cu#L50) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1370) |
+| [`maximum`](../../solver/particles.cu#L51) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1370) |
+| [`size`](../../solver/particles.cu#L52) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1370) · [`Particles::inject_volume()`](../../solver/particles.cu#L1545) |
+| [`colored_smoke`](../../solver/particles.cu#L53) | [`Particles::inject_volume()`](../../solver/particles.cu#L1548) |
+| [`curves`](../../solver/particles.cu#L54) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1387) |
+| [`lane`](../../solver/particles.cu#L55) — Dense offset for each of the five logical channels. Disabled channels have offset −1. | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1389) · [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1422) · [`Particles::inject_volume()`](../../solver/particles.cu#L1534) |
+| [`stride`](../../solver/particles.cu#L56) — Number of allocated words per base cell. | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1385) · [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1421) · [`Particles::inject_volume()`](../../solver/particles.cu#L1534) |
 
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1311](../../solver/particles.cu#L1311) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1486](../../solver/particles.cu#L1486) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+## `LiveParticleGroup`
 
-### `emitters`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1320](../../solver/particles.cu#L1320) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1486](../../solver/particles.cu#L1486) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `accumulation`
-
-Two words per base cell for the velocity and scalar payloads.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1323](../../solver/particles.cu#L1323) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1532](../../solver/particles.cu#L1532) | [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1310](../../solver/particles.cu#L1310) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1532](../../solver/particles.cu#L1532) | [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `minimum`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1321](../../solver/particles.cu#L1321) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1486](../../solver/particles.cu#L1486) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `maximum`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1321](../../solver/particles.cu#L1321) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1486](../../solver/particles.cu#L1486) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `size`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1321](../../solver/particles.cu#L1321) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| [particles.cu:1532](../../solver/particles.cu#L1532) | [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `colored_smoke`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1532](../../solver/particles.cu#L1532) | [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `curves`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1342](../../solver/particles.cu#L1342) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-| [particles.cu:1486](../../solver/particles.cu#L1486) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-## `ParticleSource`
-
-Host emitter state with separate spawn and dynamics settings.
+Predicate passed to CUB selection during pool repacking. A group is live when its leader at `group * width` has positive lifetime. [Declaration](../../solver/particles.cu#L1327)
 
 ```cpp
-struct ParticleSource {
-    ParticleSpawnConfig spawn;
-    ParticleEmitter physics;
-    float rate;
-    float burst_size;
-    bool active;
-    bool burst;
+struct LiveParticleGroup {
+    const SimulationParticle* particles;
+    unsigned int width;
+    __device__ bool operator()(unsigned int group) const { return particles[group * width].lifetime > 0.f; }
 };
 ```
 
-### `spawn`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1553](../../solver/particles.cu#L1553) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/simulation.cu:480](../../app/simulation/simulation.cu#L480) | [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L393) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `physics`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1480](../../solver/particles.cu#L1480) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/simulation.cu:480](../../app/simulation/simulation.cu#L480) | [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L393) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `rate`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1515](../../solver/particles.cu#L1515) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/simulation.cu:480](../../app/simulation/simulation.cu#L480) | [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L393) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `burst_size`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1518](../../solver/particles.cu#L1518) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/simulation.cu:480](../../app/simulation/simulation.cu#L480) | [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L393) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `active`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1515](../../solver/particles.cu#L1515) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/simulation.cu:480](../../app/simulation/simulation.cu#L480) | [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L393) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `burst`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1518](../../solver/particles.cu#L1518) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/simulation.cu:480](../../app/simulation/simulation.cu#L480) | [`Simulation::bind_particle_emitters()`](../../app/simulation/simulation.cu#L393) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-## `ParticleSourceState`
-
-Tracks fractional births and the previous burst signal.
-
-```cpp
-struct ParticleSourceState {
-    double fraction{};
-    bool burst{};
-};
-```
-
-### `fraction`
-
-Unspent fractional births carried forward to the next step.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1515](../../solver/particles.cu#L1515) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `burst`
-
-Previous burst signal used to detect the next rising edge.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1518](../../solver/particles.cu#L1518) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-## `Particles`
-
-Owns GPU particle data, scratch buffers, gradients, and CPU scheduling state.
-
-```cpp
-struct Particles {
-    std::vector<ParticleSource> sources;
-    std::vector<ParticleSourceState> source_states;
-    ParticleDynamicsConfig dynamics;
-    bool enabled{};
-    bool inject{};
-    float3 minimum{};
-    float3 maximum{};
-    std::vector<DistanceOp> shapes;
-    Field<Format::float4> gradients;
-
-    // ============================================================================
-    // Particle Pool and Device Buffers
-    // ============================================================================
-    unsigned int capacity{};
-    unsigned int window_size{65536};
-    unsigned int window_count{};
-    unsigned int next_window{};
-    unsigned int previous_group{1};
-    unsigned int spawn_cursor{};
-    unsigned int total_born{};
-    ::cuda::buffer<SimulationParticle, ::cuda::mr::device_accessible> storage;
-    ::cuda::buffer<unsigned int, ::cuda::mr::device_accessible> indices;
-    ::cuda::buffer<unsigned int, ::cuda::mr::device_accessible> counters;
-    ::cuda::buffer<ParticleEmitter, ::cuda::mr::device_accessible> emitters;
-    ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> shape_storage;
-    ::cuda::buffer<unsigned int, ::cuda::mr::device_accessible> accumulation;
-    Particles(::cuda::device_memory_pool& pool, ::cuda::stream_ref stream);
-    void reset();
-    void upload_gradients(int2 size, ::cuda::std::span<const float4> values);
-    void inject_volume(Grid& grid, const Scene& scene, bool colored_smoke, bool fast_upscaler);
-    void advance(Grid& grid, const Scene& scene, float fps, float voxel_size, float time);
-
-private:
-    ::cuda::device_memory_pool& pool;
-    ::cuda::stream_ref stream;
-    FieldStorage gradient_storage;
-
-    static void compact_particles(const ParticleCompactionParameters& params, ::cuda::stream_ref stream);
-};
-```
-
-### `sources`
-
-Each particle stores its source index for use when evaluating dynamics and lifetime curves. [Particle update](../../solver/particles.cu)
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1479](../../solver/particles.cu#L1479) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1509](../../solver/particles.cu#L1509) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
-
-### `source_states`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1446](../../solver/particles.cu#L1446) | [`Particles::reset()`](../../solver/particles.cu#L1445) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1510](../../solver/particles.cu#L1510) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `dynamics`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1497](../../solver/particles.cu#L1497) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `enabled`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1477](../../solver/particles.cu#L1477) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1490](../../solver/particles.cu#L1490) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `inject`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1483](../../solver/particles.cu#L1483) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `minimum`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1486](../../solver/particles.cu#L1486) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1561](../../solver/particles.cu#L1561) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `maximum`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1486](../../solver/particles.cu#L1486) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1562](../../solver/particles.cu#L1562) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1543](../../solver/particles.cu#L1543) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-
-### `gradients`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1459](../../solver/particles.cu#L1459) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1453) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1571](../../solver/particles.cu#L1571) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `capacity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/render/interop.cu:138](../../app/render/interop.cu#L138) | [`Interop::publish()`](../../app/render/interop.cu#L118) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1451](../../solver/particles.cu#L1451) | [`Particles::reset()`](../../solver/particles.cu#L1445) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1483](../../solver/particles.cu#L1483) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1503](../../solver/particles.cu#L1503) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×11 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `window_size`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1448](../../solver/particles.cu#L1448) | [`Particles::reset()`](../../solver/particles.cu#L1445) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1503](../../solver/particles.cu#L1503) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×11 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `window_count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1447](../../solver/particles.cu#L1447) | [`Particles::reset()`](../../solver/particles.cu#L1445) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1503](../../solver/particles.cu#L1503) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `next_window`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1447](../../solver/particles.cu#L1447) | [`Particles::reset()`](../../solver/particles.cu#L1445) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1503](../../solver/particles.cu#L1503) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-
-### `previous_group`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1449](../../solver/particles.cu#L1449) | [`Particles::reset()`](../../solver/particles.cu#L1445) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1507](../../solver/particles.cu#L1507) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `spawn_cursor`
-
-Pool position from which the next birth intervals are allocated.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1448](../../solver/particles.cu#L1448) | [`Particles::reset()`](../../solver/particles.cu#L1445) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1507](../../solver/particles.cu#L1507) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-
-### `total_born`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1447](../../solver/particles.cu#L1447) | [`Particles::reset()`](../../solver/particles.cu#L1445) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1524](../../solver/particles.cu#L1524) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `storage`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1435](../../solver/particles.cu#L1435) | [`Particles::Particles()`](../../solver/particles.cu#L1434) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1451](../../solver/particles.cu#L1451) | [`Particles::reset()`](../../solver/particles.cu#L1445) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1486](../../solver/particles.cu#L1486) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [particles.cu:1532](../../solver/particles.cu#L1532) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `indices`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1436](../../solver/particles.cu#L1436) | [`Particles::Particles()`](../../solver/particles.cu#L1434) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1536](../../solver/particles.cu#L1536) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `counters`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1437](../../solver/particles.cu#L1437) | [`Particles::Particles()`](../../solver/particles.cu#L1434) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1450](../../solver/particles.cu#L1450) | [`Particles::reset()`](../../solver/particles.cu#L1445) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1505](../../solver/particles.cu#L1505) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-
-### `emitters`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1438](../../solver/particles.cu#L1438) | [`Particles::Particles()`](../../solver/particles.cu#L1434) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1481](../../solver/particles.cu#L1481) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1612](../../solver/particles.cu#L1612) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `shape_storage`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1439](../../solver/particles.cu#L1439) | [`Particles::Particles()`](../../solver/particles.cu#L1434) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1543](../../solver/particles.cu#L1543) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `accumulation`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1440](../../solver/particles.cu#L1440) | [`Particles::Particles()`](../../solver/particles.cu#L1434) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1485](../../solver/particles.cu#L1485) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `pool`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1441](../../solver/particles.cu#L1441) | [`Particles::Particles()`](../../solver/particles.cu#L1434) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1481](../../solver/particles.cu#L1481) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1529](../../solver/particles.cu#L1529) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-
-### `stream`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1442](../../solver/particles.cu#L1442) | [`Particles::Particles()`](../../solver/particles.cu#L1434) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [particles.cu:1450](../../solver/particles.cu#L1450) | [`Particles::reset()`](../../solver/particles.cu#L1445) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [particles.cu:1460](../../solver/particles.cu#L1460) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1453) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [particles.cu:1481](../../solver/particles.cu#L1481) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| [particles.cu:1505](../../solver/particles.cu#L1505) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×15 |
-
-### `gradient_storage`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [particles.cu:1461](../../solver/particles.cu#L1461) | [`Particles::upload_gradients()`](../../solver/particles.cu#L1453) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| Member | Selected use sites |
+| --- | --- |
+| [`particles`](../../solver/particles.cu#L1328) | [`LiveParticleGroup::operator()`](../../solver/particles.cu#L1330) |
+| [`width`](../../solver/particles.cu#L1329) | [`LiveParticleGroup::operator()`](../../solver/particles.cu#L1330) |
 
 ## Function and Kernel Calls
 
-Counts are static sites grouped by caller. BIND marks the switch arm that supplies a shape sampler and surface projector as template arguments. The shared spawn routine invokes the selected functions.
+The links below each name open its definition or overloads. Each table groups the listed source expressions by enclosing caller. Counts include expressions inside local functions.
 
 ### `particle_normalize()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:108](../../solver/particles.cu#L108) | [`clump_hash()`](../../solver/particles.cu#L99) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:239](../../solver/particles.cu#L239) | [`spawn_on_surface_rounded_box()`](../../solver/particles.cu#L227) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:255](../../solver/particles.cu#L255) | [`spawn_on_surface_capsule()`](../../solver/particles.cu#L243) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:271](../../solver/particles.cu#L271) | [`spawn_on_surface_rounded_cylinder()`](../../solver/particles.cu#L259) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:287](../../solver/particles.cu#L287) | [`spawn_on_surface_cone()`](../../solver/particles.cu#L275) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:303](../../solver/particles.cu#L303) | [`spawn_on_surface_cone_rounded()`](../../solver/particles.cu#L291) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:435](../../solver/particles.cu#L435) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>CALL</strong></span> ×9 |
-| [particles.cu:944](../../solver/particles.cu#L944) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
+[particles.cu:59](../../solver/particles.cu#L59)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`clump_hash()`](../../solver/particles.cu#L142) | [solver/particles.cu:151](../../solver/particles.cu#L151) | Call | 1 |
+| [`spawn_on_surface_rounded_box()`](../../solver/particles.cu#L270) | [solver/particles.cu:282](../../solver/particles.cu#L282) | Call | 1 |
+| [`spawn_on_surface_capsule()`](../../solver/particles.cu#L286) | [solver/particles.cu:298](../../solver/particles.cu#L298) | Call | 1 |
+| [`spawn_on_surface_rounded_cylinder()`](../../solver/particles.cu#L302) | [solver/particles.cu:314](../../solver/particles.cu#L314) | Call | 1 |
+| [`spawn_on_surface_cone()`](../../solver/particles.cu#L318) | [solver/particles.cu:330](../../solver/particles.cu#L330) | Call | 1 |
+| [`spawn_on_surface_cone_rounded()`](../../solver/particles.cu#L334) | [solver/particles.cu:346](../../solver/particles.cu#L346) | Call | 1 |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:475](../../solver/particles.cu#L475) | Call | 9 |
+| [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L961) | [solver/particles.cu:1050](../../solver/particles.cu#L1050) | Call | 1 |
+| [`update_particles_kernel()`](../../solver/particles.cu#L1056) | [solver/particles.cu:1196](../../solver/particles.cu#L1196) | Call | 2 |
 
 ### `particle_hash()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:93](../../solver/particles.cu#L93) | [`continuous_hash()`](../../solver/particles.cu#L85) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
-| [particles.cu:107](../../solver/particles.cu#L107) | [`clump_hash()`](../../solver/particles.cu#L99) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| [particles.cu:317](../../solver/particles.cu#L317) | [`sample_entangled()`](../../solver/particles.cu#L314) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:354](../../solver/particles.cu#L354) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>CALL</strong></span> ×9 |
+[particles.cu:65](../../solver/particles.cu#L65)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`continuous_hash()`](../../solver/particles.cu#L128) | [solver/particles.cu:136](../../solver/particles.cu#L136) | Call | 4 |
+| [`clump_hash()`](../../solver/particles.cu#L142) | [solver/particles.cu:150](../../solver/particles.cu#L150) | Call | 2 |
+| [`sample_entangled()`](../../solver/particles.cu#L357) | [solver/particles.cu:360](../../solver/particles.cu#L360) | Call | 1 |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:394](../../solver/particles.cu#L394) | Call | 9 |
 
 ### `particle_noise_hash()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:49](../../solver/particles.cu#L49) | [`particle_noise()`](../../solver/particles.cu#L40) | <span style="color: #2383e2"><strong>CALL</strong></span> ×7 |
+[particles.cu:75](../../solver/particles.cu#L75)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`particle_noise()`](../../solver/particles.cu#L83) | [solver/particles.cu:92](../../solver/particles.cu#L92) | Call | 7 |
 
 ### `particle_noise()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:375](../../solver/particles.cu#L375) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[particles.cu:83](../../solver/particles.cu#L83)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:415](../../solver/particles.cu#L415) | Call | 1 |
 
 ### `catmull_rom_spline()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:97](../../solver/particles.cu#L97) | [`continuous_hash()`](../../solver/particles.cu#L85) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:420](../../solver/particles.cu#L420) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[particles.cu:115](../../solver/particles.cu#L115)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`continuous_hash()`](../../solver/particles.cu#L128) | [solver/particles.cu:140](../../solver/particles.cu#L140) | Call | 1 |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:460](../../solver/particles.cu#L460) | Call | 1 |
 
 ### `continuous_hash()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:378](../../solver/particles.cu#L378) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+[particles.cu:128](../../solver/particles.cu#L128)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:418](../../solver/particles.cu#L418) | Call | 2 |
 
 ### `clump_hash()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:382](../../solver/particles.cu#L382) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+[particles.cu:142](../../solver/particles.cu#L142)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:422](../../solver/particles.cu#L422) | Call | 2 |
 
 ### `signed_distance_rounded_box()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:189](../../solver/particles.cu#L189) | [`get_spawned_pos_rounded_box()`](../../solver/particles.cu#L184) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:230](../../solver/particles.cu#L230) | [`spawn_on_surface_rounded_box()`](../../solver/particles.cu#L227) | <span style="color: #2383e2"><strong>CALL</strong></span> ×7 |
+[particles.cu:160](../../solver/particles.cu#L160)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`get_spawned_pos_rounded_box()`](../../solver/particles.cu#L227) | [solver/particles.cu:232](../../solver/particles.cu#L232) | Call | 1 |
+| [`spawn_on_surface_rounded_box()`](../../solver/particles.cu#L270) | [solver/particles.cu:273](../../solver/particles.cu#L273) | Call | 7 |
 
 ### `signed_distance_capsule_particles()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:246](../../solver/particles.cu#L246) | [`spawn_on_surface_capsule()`](../../solver/particles.cu#L243) | <span style="color: #2383e2"><strong>CALL</strong></span> ×7 |
+[particles.cu:170](../../solver/particles.cu#L170)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_on_surface_capsule()`](../../solver/particles.cu#L286) | [solver/particles.cu:289](../../solver/particles.cu#L289) | Call | 7 |
 
 ### `signed_distance_rounded_cylinder()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:203](../../solver/particles.cu#L203) | [`get_spawned_pos_rounded_cylinder()`](../../solver/particles.cu#L198) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:262](../../solver/particles.cu#L262) | [`spawn_on_surface_rounded_cylinder()`](../../solver/particles.cu#L259) | <span style="color: #2383e2"><strong>CALL</strong></span> ×7 |
+[particles.cu:184](../../solver/particles.cu#L184)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`get_spawned_pos_rounded_cylinder()`](../../solver/particles.cu#L241) | [solver/particles.cu:246](../../solver/particles.cu#L246) | Call | 1 |
+| [`spawn_on_surface_rounded_cylinder()`](../../solver/particles.cu#L302) | [solver/particles.cu:305](../../solver/particles.cu#L305) | Call | 7 |
 
 ### `signed_distance_cone()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:210](../../solver/particles.cu#L210) | [`get_spawned_pos_cone()`](../../solver/particles.cu#L206) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:278](../../solver/particles.cu#L278) | [`spawn_on_surface_cone()`](../../solver/particles.cu#L275) | <span style="color: #2383e2"><strong>CALL</strong></span> ×7 |
+[particles.cu:192](../../solver/particles.cu#L192)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`get_spawned_pos_cone()`](../../solver/particles.cu#L249) | [solver/particles.cu:253](../../solver/particles.cu#L253) | Call | 1 |
+| [`spawn_on_surface_cone()`](../../solver/particles.cu#L318) | [solver/particles.cu:321](../../solver/particles.cu#L321) | Call | 7 |
 
 ### `signed_distance_cone_rounded()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:218](../../solver/particles.cu#L218) | [`get_spawned_pos_cone_rounded()`](../../solver/particles.cu#L213) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:294](../../solver/particles.cu#L294) | [`spawn_on_surface_cone_rounded()`](../../solver/particles.cu#L291) | <span style="color: #2383e2"><strong>CALL</strong></span> ×7 |
+[particles.cu:210](../../solver/particles.cu#L210)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`get_spawned_pos_cone_rounded()`](../../solver/particles.cu#L256) | [solver/particles.cu:261](../../solver/particles.cu#L261) | Call | 1 |
+| [`spawn_on_surface_cone_rounded()`](../../solver/particles.cu#L334) | [solver/particles.cu:337](../../solver/particles.cu#L337) | Call | 7 |
 
 ### `get_spawned_pos_rounded_box()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:590](../../solver/particles.cu#L590) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>BIND</strong></span> ×1 |
+[particles.cu:227](../../solver/particles.cu#L227)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:681](../../solver/particles.cu#L681) | Template argument | 1 |
 
 ### `get_spawned_pos_capsule()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:591](../../solver/particles.cu#L591) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>BIND</strong></span> ×1 |
+[particles.cu:235](../../solver/particles.cu#L235)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:682](../../solver/particles.cu#L682) | Template argument | 1 |
 
 ### `get_spawned_pos_rounded_cylinder()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:592](../../solver/particles.cu#L592) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>BIND</strong></span> ×1 |
+[particles.cu:241](../../solver/particles.cu#L241)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:683](../../solver/particles.cu#L683) | Template argument | 1 |
 
 ### `get_spawned_pos_cone()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:593](../../solver/particles.cu#L593) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>BIND</strong></span> ×1 |
+[particles.cu:249](../../solver/particles.cu#L249)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:684](../../solver/particles.cu#L684) | Template argument | 2 |
 
 ### `get_spawned_pos_cone_rounded()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:594](../../solver/particles.cu#L594) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>BIND</strong></span> ×1 |
+[particles.cu:256](../../solver/particles.cu#L256)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:685](../../solver/particles.cu#L685) | Template argument | 1 |
 
 ### `spawn_on_surface_rounded_box()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:590](../../solver/particles.cu#L590) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>BIND</strong></span> ×1 |
+[particles.cu:270](../../solver/particles.cu#L270)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:681](../../solver/particles.cu#L681) | Template argument | 1 |
 
 ### `spawn_on_surface_capsule()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:591](../../solver/particles.cu#L591) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>BIND</strong></span> ×1 |
+[particles.cu:286](../../solver/particles.cu#L286)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:682](../../solver/particles.cu#L682) | Template argument | 1 |
 
 ### `spawn_on_surface_rounded_cylinder()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:592](../../solver/particles.cu#L592) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>BIND</strong></span> ×1 |
+[particles.cu:302](../../solver/particles.cu#L302)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:683](../../solver/particles.cu#L683) | Template argument | 1 |
 
 ### `spawn_on_surface_cone()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:593](../../solver/particles.cu#L593) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>BIND</strong></span> ×1 |
+[particles.cu:318](../../solver/particles.cu#L318)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:684](../../solver/particles.cu#L684) | Template argument | 2 |
 
 ### `spawn_on_surface_cone_rounded()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:594](../../solver/particles.cu#L594) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>BIND</strong></span> ×1 |
+[particles.cu:334](../../solver/particles.cu#L334)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:685](../../solver/particles.cu#L685) | Template argument | 1 |
 
 ### `sample_entangled()`
 
-For each of four Catmull–Rom control points, the helper tests seeded random coordinates with the selected shape sampler. Entangled seeds use `entangled_count`. Clumped centers and offsets use `clumped_count`. [Spawn styles](../../solver/particles.cu#L400)
+[particles.cu:357](../../solver/particles.cu#L357)
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:418](../../solver/particles.cu#L418) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:458](../../solver/particles.cu#L458) | Call | 1 |
 
 ### `spawn_particles_kernel()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1667](../../solver/particles.cu#L1667) | [`Particles::advance()`](../../solver/particles.cu#L1557) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+[particles.cu:373](../../solver/particles.cu#L373)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Particles::advance()`](../../solver/particles.cu#L1557) | [solver/particles.cu:1667](../../solver/particles.cu#L1667) | Launch | 1 |
+
+Local functions include [`spawn_shape`](../../solver/particles.cu#L440), [`uniform`](../../solver/particles.cu#L632), [`distance`](../../solver/particles.cu#L649).
 
 ### `particle_hash_uint()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:884](../../solver/particles.cu#L884) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[particles.cu:918](../../solver/particles.cu#L918)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`update_particles_kernel()`](../../solver/particles.cu#L1056) | [solver/particles.cu:1074](../../solver/particles.cu#L1074) | Call | 1 |
 
 ### `particle_bounce_noise()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:962](../../solver/particles.cu#L962) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
+[particles.cu:919](../../solver/particles.cu#L919)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L961) | [solver/particles.cu:1048](../../solver/particles.cu#L1048) | Call | 1 |
+| [`update_particles_kernel()`](../../solver/particles.cu#L1056) | [solver/particles.cu:1193](../../solver/particles.cu#L1193) | Call | 2 |
 
 ### `particle_mask()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1119](../../solver/particles.cu#L1119) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[particles.cu:929](../../solver/particles.cu#L929)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`update_particles_kernel()`](../../solver/particles.cu#L1056) | [solver/particles.cu:1248](../../solver/particles.cu#L1248) | Call | 1 |
 
 ### `fib_sphere()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1009](../../solver/particles.cu#L1009) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[particles.cu:934](../../solver/particles.cu#L934)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`update_particles_kernel()`](../../solver/particles.cu#L1056) | [solver/particles.cu:1138](../../solver/particles.cu#L1138) | Call | 1 |
+
+### `ParticleDynamicsParameters::move_particle()`
+
+[particles.cu:961](../../solver/particles.cu#L961)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`update_particles_kernel()`](../../solver/particles.cu#L1056) | [solver/particles.cu:1109](../../solver/particles.cu#L1109) | Call | 1 |
 
 ### `update_particles_kernel()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1697](../../solver/particles.cu#L1697) | [`Particles::advance()`](../../solver/particles.cu#L1557) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+[particles.cu:1056](../../solver/particles.cu#L1056)
 
-### `select_particles_kernel()`
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Particles::advance()`](../../solver/particles.cu#L1557) | [solver/particles.cu:1697](../../solver/particles.cu#L1697) | Launch | 1 |
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1639](../../solver/particles.cu#L1639) | [`Particles::compact_particles()`](../../solver/particles.cu#L1633) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+### `LiveParticleGroup::operator()`
 
-### `count_particles_kernel()`
+[particles.cu:1330](../../solver/particles.cu#L1330)
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1640](../../solver/particles.cu#L1640) | [`Particles::compact_particles()`](../../solver/particles.cu#L1633) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Particles::advance()`](../../solver/particles.cu#L1557) | [solver/particles.cu:1590](../../solver/particles.cu#L1590) | Predicate | 1 |
 
-### `stage_particles_kernel()`
+### `repack_particles_kernel()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1642](../../solver/particles.cu#L1642) | [`Particles::compact_particles()`](../../solver/particles.cu#L1633) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+[particles.cu:1333](../../solver/particles.cu#L1333)
 
-### `commit_particles_kernel()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1643](../../solver/particles.cu#L1643) | [`Particles::compact_particles()`](../../solver/particles.cu#L1633) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
-
-### `Particles::compact_particles()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1590](../../solver/particles.cu#L1590) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Particles::advance()`](../../solver/particles.cu#L1557) | [solver/particles.cu:1612](../../solver/particles.cu#L1612) | Launch | 1 |
 
 ### `pack_particle_injection()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1343](../../solver/particles.cu#L1343) | [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1308) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+[particles.cu:1347](../../solver/particles.cu#L1347)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`scatter_particle_injection_kernel()`](../../solver/particles.cu#L1357) | [solver/particles.cu:1393](../../solver/particles.cu#L1393) | Call | 2 |
 
 ### `unpack_particle_injection()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1381](../../solver/particles.cu#L1381) | [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1368) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+[particles.cu:1355](../../solver/particles.cu#L1355)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`apply_particle_injection_kernel()`](../../solver/particles.cu#L1416) | [solver/particles.cu:1427](../../solver/particles.cu#L1427) | Call | 2 |
 
 ### `scatter_particle_injection_kernel()`
 
-Each sample along a particle segment is discarded if any normalized coordinate falls outside [0, 1]. The two domain faces map to cell indices 0 and size − 1 on each axis. [Voxel coordinates](../../solver/particles.cu#L1327)
+[particles.cu:1357](../../solver/particles.cu#L1357)
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1549](../../solver/particles.cu#L1549) | [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×2 |
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | [solver/particles.cu:1549](../../solver/particles.cu#L1549) | Launch | 2 |
+
+Local functions include [`fade`](../../solver/particles.cu#L1387).
 
 ### `apply_particle_injection_kernel()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1550](../../solver/particles.cu#L1550) | [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×2 |
+[particles.cu:1416](../../solver/particles.cu#L1416)
 
-### `initialize_particles_kernel()`
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Particles::inject_volume()`](../../solver/particles.cu#L1524) | [solver/particles.cu:1550](../../solver/particles.cu#L1550) | Launch | 2 |
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [particles.cu:1451](../../solver/particles.cu#L1451) | [`Particles::reset()`](../../solver/particles.cu#L1445) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
-| [particles.cu:1533](../../solver/particles.cu#L1533) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+Local functions include [`word`](../../solver/particles.cu#L1422).
 
 ### `Particles::Particles()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:16](../../solver/solver.cu#L16) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[particles.cu:1487](../../solver/particles.cu#L1487)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Solver::Solver()`](../../solver/solver.cu#L9) | [solver/solver.cu:16](../../solver/solver.cu#L16) | Call | 1 |
 
 ### `Particles::reset()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:26](../../solver/solver.cu#L26) | [`Solver::reset()`](../../solver/solver.cu#L21) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [particles.cu:1443](../../solver/particles.cu#L1443) | [`Particles::Particles()`](../../solver/particles.cu#L1434) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[particles.cu:1496](../../solver/particles.cu#L1496)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Solver::reset()`](../../solver/solver.cu#L21) | [solver/solver.cu:26](../../solver/solver.cu#L26) | Call | 1 |
+| [`Particles::Particles()`](../../solver/particles.cu#L1487) | [solver/particles.cu:1494](../../solver/particles.cu#L1494) | Call | 1 |
+
+### `Particles::upload_gradients()`
+
+[particles.cu:1501](../../solver/particles.cu#L1501)
+
+Uploads a caller-supplied layered birth-color table. The method waits for the copy before returning.
 
 ### `Particles::inject_volume()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:59](../../solver/solver.cu#L59) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[particles.cu:1524](../../solver/particles.cu#L1524)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Solver::advance()`](../../solver/solver.cu#L31) | [solver/solver.cu:57](../../solver/solver.cu#L57) | Call | 1 |
 
 ### `Particles::advance()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:90](../../solver/solver.cu#L90) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[particles.cu:1557](../../solver/particles.cu#L1557)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Solver::advance()`](../../solver/solver.cu#L31) | [solver/solver.cu:88](../../solver/solver.cu#L88) | Call | 1 |
+
+Local functions include [`select`](../../solver/particles.cu#L1588).

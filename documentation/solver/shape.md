@@ -1,154 +1,200 @@
 # Shape
 
-Provides signed distances, shape blending and modifiers, quaternion transforms, and noise used by scene queries.
+This header contains the device-space signed-distance formulas used by the [scene evaluator](scene_device.md). Primitive functions receive local coordinates and primitive dimensions. For example, the box takes half-extents, a capsule takes two segment endpoints and a radius, and the sphere returns `length(p) − r`. The evaluator converts the descriptor's full box size to half-extents and constructs the capsule along local Z. [Primitive functions](../../solver/shape.cuh#L32) · [Descriptor conversion](../../solver/scene_device.cuh#L99)
+
+| Operation codes | Effect |
+| --- | --- |
+| 100–103 | Offset the input distance, add a sinusoidal displacement, invert it with an offset, or form a shell. |
+| 110–114 | Combine the input with a posed analytic shape. Inside the resulting shape the modifier can also contribute velocity. |
+| 200, 201 | Union and smooth union. |
+| 202, 203 | Subtraction and smooth subtraction, including the implementation's `3 + params[3]` offset. |
+| 204, 205 | Intersection and smooth intersection. |
+| 206, 207 | Modulate the first input using the second distance, or interpolate the two inputs using `params[3]`. |
+
+Shape blending computes distance. `tell_me_which_input_wins` provides a separate operand choice for callers that propagate a shape identity or motion. Quaternion helpers rotate vectors and conjugate the stored rotation. The hash and 4D noise functions are also used by scene and source evaluation. [Blend formulas](../../solver/shape.cuh#L61) · [Modifiers](../../solver/shape.cuh#L104) · [Operand selection](../../solver/shape.cuh#L208)
 
 ## Function and Kernel Calls
 
-Counts are static call sites grouped by caller. Source links open the first site in each group.
+The links below each name open its definition or overloads. Each table groups the listed source expressions by enclosing caller. Counts include expressions inside local functions.
 
 ### `hash_in4_d_out1_d()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [shape.cuh:20](../../solver/shape.cuh#L20) | [`noise_in4_d_out1_d()`](../../solver/shape.cuh#L16) | <span style="color: #2383e2"><strong>CALL</strong></span> ×16 |
+[shape.cuh:11](../../solver/shape.cuh#L11)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`noise_in4_d_out1_d()`](../../solver/shape.cuh#L16) | [solver/shape.cuh:20](../../solver/shape.cuh#L20) | Call | 16 |
 
 ### `noise_in4_d_out1_d()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:424](../../solver/forces.cu#L424) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:96](../../app/simulation/volume_process.cu#L96) | [`OutputParameters::modulation_noise()`](../../app/simulation/volume_process.cu#L80) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:731](../../solver/particles.cu#L731) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:179](../../solver/scene_device.cuh#L179) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:420](../../solver/scene_device.cuh#L420) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[shape.cuh:16](../../solver/shape.cuh#L16)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`inject()`](../../solver/forces.cu#L401) | [solver/forces.cu:425](../../solver/forces.cu#L425) | Call | 2 |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:822](../../solver/particles.cu#L822) | Call | 2 |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:196](../../solver/scene_device.cuh#L196) | Call | 1 |
+| [`evaluate_force()`](../../solver/scene_device.cuh#L313) | [solver/scene_device.cuh:441](../../solver/scene_device.cuh#L441) | Call | 1 |
 
 ### `qconj()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:181](../../solver/collision.cu#L181) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L170) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:328](../../solver/forces.cu#L328) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L318) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:83](../../solver/scene_device.cuh#L83) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:316](../../solver/scene_device.cuh#L316) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:471](../../solver/scene_device.cuh#L471) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| [shape.cuh:121](../../solver/shape.cuh#L121) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>CALL</strong></span> ×5 |
+[shape.cuh:25](../../solver/shape.cuh#L25)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L170) | [solver/collision.cu:181](../../solver/collision.cu#L181) | Call | 1 |
+| [`inject_get_emitter_velocity()`](../../solver/forces.cu#L318) | [solver/forces.cu:329](../../solver/forces.cu#L329) | Call | 1 |
+| [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L961) | [solver/particles.cu:1008](../../solver/particles.cu#L1008) | Call | 2 |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:85](../../solver/scene_device.cuh#L85) | Call | 2 |
+| [`evaluate_force()`](../../solver/scene_device.cuh#L313) | [solver/scene_device.cuh:337](../../solver/scene_device.cuh#L337) | Call | 2 |
+| [`collider_velocity()`](../../solver/scene_device.cuh#L488) | [solver/scene_device.cuh:491](../../solver/scene_device.cuh#L491) | Call | 1 |
+| [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | [solver/shape.cuh:121](../../solver/shape.cuh#L121) | Call | 5 |
 
 ### `qrot()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:181](../../solver/collision.cu#L181) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L170) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:328](../../solver/forces.cu#L328) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L318) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:440](../../solver/particles.cu#L440) | [`spawn_particles_kernel()`](../../solver/particles.cu#L330) | <span style="color: #2383e2"><strong>CALL</strong></span> ×21 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:54](../../solver/scene_device.cuh#L54) | [`distance_particles_with_velocity()`](../../solver/scene_device.cuh#L47) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:71](../../solver/scene_device.cuh#L71) | [`distance_particle_capsules_with_velocity()`](../../solver/scene_device.cuh#L60) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:83](../../solver/scene_device.cuh#L83) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×7 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:316](../../solver/scene_device.cuh#L316) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>CALL</strong></span> ×5 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:471](../../solver/scene_device.cuh#L471) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| [shape.cuh:121](../../solver/shape.cuh#L121) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>CALL</strong></span> ×10 |
+[shape.cuh:26](../../solver/shape.cuh#L26)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L170) | [solver/collision.cu:181](../../solver/collision.cu#L181) | Call | 2 |
+| [`inject_get_emitter_velocity()`](../../solver/forces.cu#L318) | [solver/forces.cu:329](../../solver/forces.cu#L329) | Call | 2 |
+| [`spawn_particles_kernel()`](../../solver/particles.cu#L373) | [solver/particles.cu:480](../../solver/particles.cu#L480) | Call | 23 |
+| [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L961) | [solver/particles.cu:1008](../../solver/particles.cu#L1008) | Call | 2 |
+| [`distance_particles_with_velocity()`](../../solver/scene_device.cuh#L49) | [solver/scene_device.cuh:56](../../solver/scene_device.cuh#L56) | Call | 1 |
+| [`distance_particle_capsules_with_velocity()`](../../solver/scene_device.cuh#L62) | [solver/scene_device.cuh:73](../../solver/scene_device.cuh#L73) | Call | 1 |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:85](../../solver/scene_device.cuh#L85) | Call | 7 |
+| [`evaluate_force()`](../../solver/scene_device.cuh#L313) | [solver/scene_device.cuh:337](../../solver/scene_device.cuh#L337) | Call | 5 |
+| [`collider_velocity()`](../../solver/scene_device.cuh#L488) | [solver/scene_device.cuh:491](../../solver/scene_device.cuh#L491) | Call | 2 |
+| [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | [solver/shape.cuh:121](../../solver/shape.cuh#L121) | Call | 10 |
 
 ### `signed_distance_box()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:603](../../solver/forces.cu#L603) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:98](../../solver/scene_device.cuh#L98) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+[shape.cuh:32](../../solver/shape.cuh#L32)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`inject()`](../../solver/forces.cu#L401) | [solver/forces.cu:607](../../solver/forces.cu#L607) | Call | 1 |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:100](../../solver/scene_device.cuh#L100) | Call | 2 |
 
 ### `signed_distance_capped_cone()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:112](../../solver/scene_device.cuh#L112) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[shape.cuh:36](../../solver/shape.cuh#L36)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:114](../../solver/scene_device.cuh#L114) | Call | 1 |
 
 ### `signed_distance_capsule()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:195](../../solver/particles.cu#L195) | [`get_spawned_pos_capsule()`](../../solver/particles.cu#L192) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:35](../../solver/scene_device.cuh#L35) | [`trace_capsule_distance()`](../../solver/scene_device.cuh#L32) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:102](../../solver/scene_device.cuh#L102) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[shape.cuh:46](../../solver/shape.cuh#L46)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`get_spawned_pos_capsule()`](../../solver/particles.cu#L235) | [solver/particles.cu:238](../../solver/particles.cu#L238) | Call | 1 |
+| [`trace_capsule_distance()`](../../solver/scene_device.cuh#L34) | [solver/scene_device.cuh:37](../../solver/scene_device.cuh#L37) | Call | 1 |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:104](../../solver/scene_device.cuh#L104) | Call | 1 |
 
 ### `signed_distance_cutsphere()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:118](../../solver/scene_device.cuh#L118) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[shape.cuh:51](../../solver/shape.cuh#L51)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:120](../../solver/scene_device.cuh#L120) | Call | 1 |
 
 ### `signed_distance_cylinder()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:604](../../solver/forces.cu#L604) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:106](../../solver/scene_device.cuh#L106) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×5 |
-| [shape.cuh:132](../../solver/shape.cuh#L132) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
-| [shape.cuh:201](../../solver/shape.cuh#L201) | [`signed_distance_tube()`](../../solver/shape.cuh#L197) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
+[shape.cuh:57](../../solver/shape.cuh#L57)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`inject()`](../../solver/forces.cu#L401) | [solver/forces.cu:608](../../solver/forces.cu#L608) | Call | 1 |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:108](../../solver/scene_device.cuh#L108) | Call | 5 |
+| [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | [solver/shape.cuh:132](../../solver/shape.cuh#L132) | Call | 3 |
+| [`signed_distance_tube()`](../../solver/shape.cuh#L198) | [solver/shape.cuh:202](../../solver/shape.cuh#L202) | Call | 2 |
 
 ### `signed_distance_distance_op_blend()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:77](../../solver/collision.cu#L77) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:158](../../solver/collision.cu#L158) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:297](../../solver/forces.cu#L297) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:66](../../app/simulation/volume_process.cu#L66) | [`OutputParameters::mask_distance()`](../../app/simulation/volume_process.cu#L43) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:209](../../solver/scene_device.cuh#L209) | [`distance_force_mask()`](../../solver/scene_device.cuh#L190) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:458](../../solver/scene_device.cuh#L458) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[shape.cuh:61](../../solver/shape.cuh#L61)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L52) | [solver/collision.cu:77](../../solver/collision.cu#L77) | Call | 1 |
+| [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | [solver/collision.cu:158](../../solver/collision.cu#L158) | Call | 1 |
+| [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | [solver/forces.cu:297](../../solver/forces.cu#L297) | Call | 1 |
+| [`distance_force_mask()`](../../solver/scene_device.cuh#L207) | [solver/scene_device.cuh:226](../../solver/scene_device.cuh#L226) | Call | 1 |
+| [`collider_closest()`](../../solver/scene_device.cuh#L453) | [solver/scene_device.cuh:478](../../solver/scene_device.cuh#L478) | Call | 1 |
 
 ### `signed_distance_sphere()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:602](../../solver/forces.cu#L602) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:27](../../solver/scene_device.cuh#L27) | [`trace_cone_distance()`](../../solver/scene_device.cuh#L26) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:33](../../solver/scene_device.cuh#L33) | [`trace_capsule_distance()`](../../solver/scene_device.cuh#L32) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:89](../../solver/scene_device.cuh#L89) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×4 |
-| [shape.cuh:122](../../solver/shape.cuh#L122) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>CALL</strong></span> ×3 |
+[shape.cuh:94](../../solver/shape.cuh#L94)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`inject()`](../../solver/forces.cu#L401) | [solver/forces.cu:606](../../solver/forces.cu#L606) | Call | 1 |
+| [`trace_cone_distance()`](../../solver/scene_device.cuh#L28) | [solver/scene_device.cuh:29](../../solver/scene_device.cuh#L29) | Call | 2 |
+| [`trace_capsule_distance()`](../../solver/scene_device.cuh#L34) | [solver/scene_device.cuh:35](../../solver/scene_device.cuh#L35) | Call | 2 |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:91](../../solver/scene_device.cuh#L91) | Call | 4 |
+| [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | [solver/shape.cuh:122](../../solver/shape.cuh#L122) | Call | 3 |
 
 ### `signed_distance_rounded_cone()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:114](../../solver/scene_device.cuh#L114) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×2 |
-| [shape.cuh:166](../../solver/shape.cuh#L166) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[shape.cuh:95](../../solver/shape.cuh#L95)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:116](../../solver/scene_device.cuh#L116) | Call | 2 |
+| [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | [solver/shape.cuh:166](../../solver/shape.cuh#L166) | Call | 1 |
 
 ### `signed_distance_distance_op_modifier()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:72](../../solver/collision.cu#L72) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:150](../../solver/collision.cu#L150) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:289](../../solver/forces.cu#L289) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:61](../../app/simulation/volume_process.cu#L61) | [`OutputParameters::mask_distance()`](../../app/simulation/volume_process.cu#L43) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:204](../../solver/scene_device.cuh#L204) | [`distance_force_mask()`](../../solver/scene_device.cuh#L190) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:449](../../solver/scene_device.cuh#L449) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[shape.cuh:104](../../solver/shape.cuh#L104)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L52) | [solver/collision.cu:72](../../solver/collision.cu#L72) | Call | 1 |
+| [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | [solver/collision.cu:150](../../solver/collision.cu#L150) | Call | 1 |
+| [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | [solver/forces.cu:289](../../solver/forces.cu#L289) | Call | 1 |
+| [`distance_force_mask()`](../../solver/scene_device.cuh#L207) | [solver/scene_device.cuh:221](../../solver/scene_device.cuh#L221) | Call | 1 |
+| [`collider_closest()`](../../solver/scene_device.cuh#L453) | [solver/scene_device.cuh:469](../../solver/scene_device.cuh#L469) | Call | 1 |
 
 ### `signed_distance_ellipsoid()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:116](../../solver/scene_device.cuh#L116) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[shape.cuh:174](../../solver/shape.cuh#L174)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:118](../../solver/scene_device.cuh#L118) | Call | 1 |
 
 ### `signed_distance_spiral()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:120](../../solver/scene_device.cuh#L120) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[shape.cuh:183](../../solver/shape.cuh#L183)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:122](../../solver/scene_device.cuh#L122) | Call | 1 |
 
 ### `signed_distance_torus()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:104](../../solver/scene_device.cuh#L104) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[shape.cuh:194](../../solver/shape.cuh#L194)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:106](../../solver/scene_device.cuh#L106) | Call | 1 |
 
 ### `signed_distance_tube()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:110](../../solver/scene_device.cuh#L110) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[shape.cuh:198](../../solver/shape.cuh#L198)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L79) | [solver/scene_device.cuh:112](../../solver/scene_device.cuh#L112) | Call | 1 |
 
 ### `tell_me_which_input_wins()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:159](../../solver/collision.cu#L159) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:298](../../solver/forces.cu#L298) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[shape.cuh:208](../../solver/shape.cuh#L208)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | [solver/collision.cu:159](../../solver/collision.cu#L159) | Call | 1 |
+| [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | [solver/forces.cu:298](../../solver/forces.cu#L298) | Call | 1 |

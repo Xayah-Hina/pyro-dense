@@ -1,12 +1,30 @@
 # Collision
 
-Builds collider occupancy and moving-solid boundary velocities for pressure projection. Scalar extrapolation prepares the previous step's boundary values for advection. Both coarse culling and fine boundary sampling call the shared distance evaluator with sphere tracing disabled. The fine pass also consumes the closest shape and its velocity contribution. [Coarse sampling](../../solver/collision.cu#L66) · [Fine sampling](../../solver/collision.cu#L141)
+Collision data is built at two points in the [solver step](solver.md). Before advection, `extrapolate_scalars` uses the previous group flags and finest pressure obstacle mask. After forces, `prepare` rebuilds those flags and writes the obstacle and moving-wall data for the current pressure projection.
 
-Counts cover direct field accesses and explicit initialization. Writes through a pointer or field view count as reads of the handle.
+| Stage | Calculation and destination |
+| --- | --- |
+| Scalar extrapolation | Copy scalar values through for an inactive group or a cell with mask 255. Otherwise sum the 3 × 3 × 3 scalar neighborhood using only samples mapped to fully fluid base cells. Divide by `mix(27, max(count, 0.001), collider_removal_amplifier)`. Write base and any allocated upscaled scalar fields to their alternates. |
+| Coarse culling | At each group center `8 * group + 4`, test closed domain planes and volume-enabled colliders. A distance at most 8 sets the group flag and its bit in the parent tile. The bit index is `x + 2*y + 4*z` for the group's local 0/1 coordinates. |
+| Fine collision | Evaluate corners of active groups. A collider distance below 0.5 contributes contact and motion. The eight corners produce the finest-level fluid mask. Inactive groups write 255. Both volume distance passes disable swept-sphere tracing. |
+| Domain faces | Reset coarse obstacle levels to all-fluid, then clear the fluid-corner bits for each closed face on every level. On the finest level the same boundary pass zeros the face velocity. |
+
+[Extrapolation](../../solver/collision.cu#L333) · [Group flags](../../solver/collision.cu#L107) · [Corner contact](../../solver/collision.cu#L187) · [Boundary dispatch](../../solver/collision.cu#L434)
+
+## `Collision`
+
+Host entry points for scalar extrapolation and pressure-obstacle preparation. [Declaration](../../solver/collision.cuh#L13)
+
+```cpp
+struct Collision {
+    static void extrapolate_scalars(Grid& grid, Field<Format::byte_uint> obstacles, float collider_removal_amplifier, ::cuda::stream_ref stream);
+    static void prepare(Grid& grid, std::span<PressureLevel> levels, const Scene& scene, float reciprocal_timestep, unsigned int boundary_mask, float time, ::cuda::stream_ref stream);
+};
+```
 
 ## `WorkgroupCollisionParameters`
 
-Inputs and two output masks for the coarse collider culling pass.
+Inputs and two output masks for the coarse collider culling pass. [Declaration](../../solver/collision.cu#L11)
 
 ```cpp
 struct WorkgroupCollisionParameters {
@@ -22,73 +40,21 @@ struct WorkgroupCollisionParameters {
 };
 ```
 
-### `wg_collision_mask_8_output`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:114](../../solver/collision.cu#L114) | [`workgroup_collision()`](../../solver/collision.cu#L107) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [collision.cu:404](../../solver/collision.cu#L404) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `wg_collision_mask_16_output`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:121](../../solver/collision.cu#L121) | [`workgroup_collision()`](../../solver/collision.cu#L107) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:405](../../solver/collision.cu#L405) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `collider`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:59](../../solver/collision.cu#L59) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:100](../../solver/collision.cu#L100) | [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L85) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:412](../../solver/collision.cu#L412) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `collider_count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:99](../../solver/collision.cu#L99) | [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L85) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:406](../../solver/collision.cu#L406) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `ops_collide`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:64](../../solver/collision.cu#L64) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:407](../../solver/collision.cu#L407) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `part`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:66](../../solver/collision.cu#L66) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:408](../../solver/collision.cu#L408) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `size`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:93](../../solver/collision.cu#L93) | [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L85) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [collision.cu:409](../../solver/collision.cu#L409) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `time_in_seconds`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:66](../../solver/collision.cu#L66) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:410](../../solver/collision.cu#L410) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `bbox_collision_mask`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:91](../../solver/collision.cu#L91) | [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L85) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
-| [collision.cu:411](../../solver/collision.cu#L411) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`wg_collision_mask_8_output`](../../solver/collision.cu#L12) | [`workgroup_collision()`](../../solver/collision.cu#L114) · [`Collision::prepare()`](../../solver/collision.cu#L403) |
+| [`wg_collision_mask_16_output`](../../solver/collision.cu#L13) | [`workgroup_collision()`](../../solver/collision.cu#L121) · [`Collision::prepare()`](../../solver/collision.cu#L404) |
+| [`collider`](../../solver/collision.cu#L14) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L59) · [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L100) · [`Collision::prepare()`](../../solver/collision.cu#L411) |
+| [`collider_count`](../../solver/collision.cu#L15) | [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L99) · [`Collision::prepare()`](../../solver/collision.cu#L405) |
+| [`ops_collide`](../../solver/collision.cu#L16) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L64) · [`Collision::prepare()`](../../solver/collision.cu#L406) |
+| [`part`](../../solver/collision.cu#L17) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L66) · [`Collision::prepare()`](../../solver/collision.cu#L407) |
+| [`size`](../../solver/collision.cu#L18) | [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L93) · [`Collision::prepare()`](../../solver/collision.cu#L408) |
+| [`time_in_seconds`](../../solver/collision.cu#L19) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L66) · [`Collision::prepare()`](../../solver/collision.cu#L409) |
+| [`bbox_collision_mask`](../../solver/collision.cu#L20) | [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L91) · [`Collision::prepare()`](../../solver/collision.cu#L410) |
 
 ## `PrepareCollisionParameters`
 
-Inputs for fine collider sampling and the outputs consumed by the pressure solve.
+Inputs for fine collider sampling and the outputs consumed by the pressure solve. [Declaration](../../solver/collision.cu#L22)
 
 ```cpp
 struct PrepareCollisionParameters {
@@ -104,74 +70,21 @@ struct PrepareCollisionParameters {
 };
 ```
 
-### `wg_collision_mask_input`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:223](../../solver/collision.cu#L223) | [`prepare_collision_kernel()`](../../solver/collision.cu#L218) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:420](../../solver/collision.cu#L420) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `velocity_output`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:307](../../solver/collision.cu#L307) | [`prepare_collision_kernel()`](../../solver/collision.cu#L218) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:421](../../solver/collision.cu#L421) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `collision0_output`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:225](../../solver/collision.cu#L225) | [`prepare_collision_kernel()`](../../solver/collision.cu#L218) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [collision.cu:422](../../solver/collision.cu#L422) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `collider`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:132](../../solver/collision.cu#L132) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:197](../../solver/collision.cu#L197) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L188) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:428](../../solver/collision.cu#L428) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `collider_count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:196](../../solver/collision.cu#L196) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L188) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:423](../../solver/collision.cu#L423) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `ops_collide`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:138](../../solver/collision.cu#L138) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:176](../../solver/collision.cu#L176) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L170) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:424](../../solver/collision.cu#L424) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `part`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:141](../../solver/collision.cu#L141) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:425](../../solver/collision.cu#L425) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `reciprocal_timestep`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:307](../../solver/collision.cu#L307) | [`prepare_collision_kernel()`](../../solver/collision.cu#L218) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:426](../../solver/collision.cu#L426) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `time_in_seconds`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:141](../../solver/collision.cu#L141) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:427](../../solver/collision.cu#L427) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`wg_collision_mask_input`](../../solver/collision.cu#L23) | [`prepare_collision_kernel()`](../../solver/collision.cu#L222) · [`Collision::prepare()`](../../solver/collision.cu#L419) |
+| [`velocity_output`](../../solver/collision.cu#L24) | [`prepare_collision_kernel()`](../../solver/collision.cu#L306) · [`Collision::prepare()`](../../solver/collision.cu#L420) |
+| [`collision0_output`](../../solver/collision.cu#L25) | [`prepare_collision_kernel()`](../../solver/collision.cu#L224) · [`Collision::prepare()`](../../solver/collision.cu#L421) |
+| [`collider`](../../solver/collision.cu#L26) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L132) · [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L196) · [`Collision::prepare()`](../../solver/collision.cu#L427) |
+| [`collider_count`](../../solver/collision.cu#L27) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L195) · [`Collision::prepare()`](../../solver/collision.cu#L422) |
+| [`ops_collide`](../../solver/collision.cu#L28) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L138) · [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L176) · [`Collision::prepare()`](../../solver/collision.cu#L423) |
+| [`part`](../../solver/collision.cu#L29) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L141) · [`Collision::prepare()`](../../solver/collision.cu#L424) |
+| [`reciprocal_timestep`](../../solver/collision.cu#L30) | [`prepare_collision_kernel()`](../../solver/collision.cu#L306) · [`Collision::prepare()`](../../solver/collision.cu#L425) |
+| [`time_in_seconds`](../../solver/collision.cu#L31) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L141) · [`Collision::prepare()`](../../solver/collision.cu#L426) |
 
 ## `CollisionBoundariesParameters`
 
-Selects one domain face and the occupancy bits to update on a pressure level.
+Selects one domain face and the occupancy bits to update on a pressure level. [Declaration](../../solver/collision.cu#L33)
 
 ```cpp
 struct CollisionBoundariesParameters {
@@ -186,67 +99,20 @@ struct CollisionBoundariesParameters {
 };
 ```
 
-### `collision_input`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:324](../../solver/collision.cu#L324) | [`collision_boundaries()`](../../solver/collision.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:443](../../solver/collision.cu#L443) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `collision_output`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:322](../../solver/collision.cu#L322) | [`collision_boundaries()`](../../solver/collision.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [collision.cu:444](../../solver/collision.cu#L444) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `velocity_output`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:326](../../solver/collision.cu#L326) | [`collision_boundaries()`](../../solver/collision.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:445](../../solver/collision.cu#L445) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `offset`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:319](../../solver/collision.cu#L319) | [`collision_boundaries()`](../../solver/collision.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [collision.cu:446](../../solver/collision.cu#L446) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `face_mask`
-
-Preserves fluid-corner bits away from the selected closed face.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:322](../../solver/collision.cu#L322) | [`collision_boundaries()`](../../solver/collision.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [collision.cu:447](../../solver/collision.cu#L447) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `dir_id`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:320](../../solver/collision.cu#L320) | [`collision_boundaries()`](../../solver/collision.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:450](../../solver/collision.cu#L450) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `is_top_level`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:326](../../solver/collision.cu#L326) | [`collision_boundaries()`](../../solver/collision.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:451](../../solver/collision.cu#L451) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `should_set`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:321](../../solver/collision.cu#L321) | [`collision_boundaries()`](../../solver/collision.cu#L317) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:452](../../solver/collision.cu#L452) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`collision_input`](../../solver/collision.cu#L34) | [`collision_boundaries()`](../../solver/collision.cu#L323) |
+| [`collision_output`](../../solver/collision.cu#L35) | [`collision_boundaries()`](../../solver/collision.cu#L321) |
+| [`velocity_output`](../../solver/collision.cu#L36) | [`collision_boundaries()`](../../solver/collision.cu#L325) |
+| [`offset`](../../solver/collision.cu#L37) | [`collision_boundaries()`](../../solver/collision.cu#L318) |
+| [`face_mask`](../../solver/collision.cu#L38) — Preserves fluid-corner bits away from the selected closed face. | [`collision_boundaries()`](../../solver/collision.cu#L321) |
+| [`dir_id`](../../solver/collision.cu#L39) | [`collision_boundaries()`](../../solver/collision.cu#L319) |
+| [`is_top_level`](../../solver/collision.cu#L40) | [`collision_boundaries()`](../../solver/collision.cu#L325) |
+| [`should_set`](../../solver/collision.cu#L41) | [`collision_boundaries()`](../../solver/collision.cu#L320) |
 
 ## `ExtrapolateParameters`
 
-Binds scalar input/output and base-grid collision masks for extrapolation.
+Binds scalar input/output and base-grid collision masks for extrapolation. [Declaration](../../solver/collision.cu#L43)
 
 ```cpp
 struct ExtrapolateParameters {
@@ -259,124 +125,111 @@ struct ExtrapolateParameters {
 };
 ```
 
-### `voxel_input`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:336](../../solver/collision.cu#L336) | [`extrapolate()`](../../solver/collision.cu#L334) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [collision.cu:374](../../solver/collision.cu#L374) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L366) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `collision_input`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:342](../../solver/collision.cu#L342) | [`extrapolate()`](../../solver/collision.cu#L334) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [collision.cu:375](../../solver/collision.cu#L375) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L366) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `wg_collision_mask_8_input`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:337](../../solver/collision.cu#L337) | [`extrapolate()`](../../solver/collision.cu#L334) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:376](../../solver/collision.cu#L376) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L366) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `voxel_output`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:339](../../solver/collision.cu#L339) | [`extrapolate()`](../../solver/collision.cu#L334) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [collision.cu:377](../../solver/collision.cu#L377) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L366) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `upscale`
-
-Maps scalar-grid indices to base-grid obstacle masks.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:337](../../solver/collision.cu#L337) | [`extrapolate()`](../../solver/collision.cu#L334) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [collision.cu:378](../../solver/collision.cu#L378) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L366) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `fudge`
-
-Interpolates between dividing by 27 samples and by the number of fully fluid samples.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [collision.cu:363](../../solver/collision.cu#L363) | [`extrapolate()`](../../solver/collision.cu#L334) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [collision.cu:379](../../solver/collision.cu#L379) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L366) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
+| Member | Selected use sites |
+| --- | --- |
+| [`voxel_input`](../../solver/collision.cu#L44) | [`extrapolate()`](../../solver/collision.cu#L335) |
+| [`collision_input`](../../solver/collision.cu#L45) | [`extrapolate()`](../../solver/collision.cu#L341) |
+| [`wg_collision_mask_8_input`](../../solver/collision.cu#L46) | [`extrapolate()`](../../solver/collision.cu#L336) |
+| [`voxel_output`](../../solver/collision.cu#L47) | [`extrapolate()`](../../solver/collision.cu#L338) |
+| [`upscale`](../../solver/collision.cu#L48) — Maps scalar-grid indices to base-grid obstacle masks. | [`extrapolate()`](../../solver/collision.cu#L336) |
+| [`fudge`](../../solver/collision.cu#L49) — Interpolates between dividing by 27 samples and by the number of fully fluid samples. | [`extrapolate()`](../../solver/collision.cu#L362) |
 
 ## Function and Kernel Calls
 
-Counts are static call sites grouped by caller. Source links open the first site in each group.
+The links below each name open its definition or overloads. Each table groups the listed source expressions by enclosing caller. Counts include expressions inside local functions.
 
 ### `workgroup_collision_get_collider_mask()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [collision.cu:102](../../solver/collision.cu#L102) | [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L85) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[collision.cu:52](../../solver/collision.cu#L52)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L85) | [solver/collision.cu:102](../../solver/collision.cu#L102) | Call | 1 |
 
 ### `workgroup_collision_min_dist_to_colliders()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [collision.cu:116](../../solver/collision.cu#L116) | [`workgroup_collision()`](../../solver/collision.cu#L107) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[collision.cu:85](../../solver/collision.cu#L85)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`workgroup_collision()`](../../solver/collision.cu#L107) | [solver/collision.cu:116](../../solver/collision.cu#L116) | Call | 1 |
 
 ### `workgroup_collision()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [collision.cu:413](../../solver/collision.cu#L413) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+[collision.cu:107](../../solver/collision.cu#L107)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Collision::prepare()`](../../solver/collision.cu#L395) | [solver/collision.cu:412](../../solver/collision.cu#L412) | Launch | 1 |
 
 ### `prepare_collision_get_collider_mask_closest()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [collision.cu:201](../../solver/collision.cu#L201) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L188) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[collision.cu:125](../../solver/collision.cu#L125)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L187) | [solver/collision.cu:200](../../solver/collision.cu#L200) | Call | 1 |
 
 ### `prepare_collision_get_collider_velocity()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [collision.cu:203](../../solver/collision.cu#L203) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L188) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[collision.cu:170](../../solver/collision.cu#L170)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L187) | [solver/collision.cu:202](../../solver/collision.cu#L202) | Call | 1 |
 
 ### `prepare_collision_process_collision_voxel()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [collision.cu:237](../../solver/collision.cu#L237) | [`prepare_collision_kernel()`](../../solver/collision.cu#L218) | <span style="color: #2383e2"><strong>CALL</strong></span> ×8 |
+[collision.cu:187](../../solver/collision.cu#L187)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`prepare_collision_kernel()`](../../solver/collision.cu#L217) | [solver/collision.cu:236](../../solver/collision.cu#L236) | Call | 8 |
 
 ### `prepare_collision_decode()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [collision.cu:255](../../solver/collision.cu#L255) | [`prepare_collision_kernel()`](../../solver/collision.cu#L218) | <span style="color: #2383e2"><strong>CALL</strong></span> ×8 |
+[collision.cu:208](../../solver/collision.cu#L208)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`prepare_collision_kernel()`](../../solver/collision.cu#L217) | [solver/collision.cu:254](../../solver/collision.cu#L254) | Call | 8 |
 
 ### `prepare_collision_kernel()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [collision.cu:429](../../solver/collision.cu#L429) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+[collision.cu:217](../../solver/collision.cu#L217)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Collision::prepare()`](../../solver/collision.cu#L395) | [solver/collision.cu:428](../../solver/collision.cu#L428) | Launch | 1 |
 
 ### `collision_boundaries()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [collision.cu:456](../../solver/collision.cu#L456) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+[collision.cu:316](../../solver/collision.cu#L316)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Collision::prepare()`](../../solver/collision.cu#L395) | [solver/collision.cu:455](../../solver/collision.cu#L455) | Launch | 1 |
 
 ### `extrapolate()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [collision.cu:372](../../solver/collision.cu#L372) | [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L366) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×2 |
+[collision.cu:333](../../solver/collision.cu#L333)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Collision::extrapolate_scalars()`](../../solver/collision.cu#L365) | [solver/collision.cu:371](../../solver/collision.cu#L371) | Launch | 2 |
 
 ### `Collision::extrapolate_scalars()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:50](../../solver/solver.cu#L50) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[collision.cu:365](../../solver/collision.cu#L365)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Solver::advance()`](../../solver/solver.cu#L31) | [solver/solver.cu:48](../../solver/solver.cu#L48) | Call | 1 |
 
 ### `Collision::prepare()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:80](../../solver/solver.cu#L80) | [`Solver::advance()`](../../solver/solver.cu#L33) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[collision.cu:395](../../solver/collision.cu#L395)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Solver::advance()`](../../solver/solver.cu#L31) | [solver/solver.cu:78](../../solver/solver.cu#L78) | Call | 1 |

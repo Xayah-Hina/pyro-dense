@@ -1,12 +1,18 @@
 # Scene
 
-Owns host scene descriptors, uploaded query data, layered curves, and shape-particle feedback.
+`Scene` holds the native inputs that volume and particle kernels consume. Shape instructions, forces and shape particles live in host vectors. `upload()` grows their device buffers when needed and copies the active vector contents. Emitters and colliders live in fixed host arrays of eight each. Their counts and descriptors are copied into the parameter blocks of the kernels that need them. [Host and device storage](../../solver/scene.cuh#L110) · [Upload](../../solver/scene.cu#L46) · [Volume binding](../../solver/forces.cu#L638)
 
-Counts cover direct field accesses and explicit initialization. Writes through a pointer or field view count as reads of the handle.
+## From USD samples to solver inputs
+
+1. The runtime converts positions to grid coordinates with `(world_position − domain.minimum) / voxel_size`. It builds analytic or mesh distance operations plus any emitter noise operations. The previous sample supplies each operation's prior pose. On first binding, current and previous poses coincide. [Shape conversion](../../app/simulation/simulation.cu#L178) · [Pose history](../../app/simulation/simulation.cu#L115)
+2. For emitter geometry and force masks, the runtime appends a primitive per selected shape and a union (200) after every shape beyond the first. An emitter noise mask appends a noise primitive and intersection (204 or smooth 205). The current collider binding uses a single shape per collider and enables volume and simulation-particle collision. [Union builder](../../app/simulation/simulation.cu#L241) · [Emitter masks](../../app/simulation/simulation.cu#L358) · [Collider binding](../../app/simulation/simulation.cu#L371)
+3. Volume and particle force descriptors use separate device buffers. Particle birth shapes have their own storage in `Particles`. The scalar curve table is a layered FP32 texture. The USD runtime initializes six two-sample rows when constructing a simulation with particle emitters. Particle birth-color gradients use a separate layered FP32×4 texture owned by `Particles`. [Curve initialization](../../app/simulation/simulation.cu#L15) · [Particle gradients](../../solver/particles.cu#L1501)
+
+`sample_shape_particles` is a native feedback query. It samples the supplied fluid velocity, evaluates nearby colliders and returns position, contact state, normal and velocity to a host span. A nonempty query waits for its device-to-host copy before returning. [Feedback kernel and readback](../../solver/scene.cu#L71)
 
 ## `Particle`
 
-GPU descriptor for a shape particle and its motion.
+GPU descriptor for a shape particle and its motion. [Declaration](../../solver/scene.cuh#L13)
 
 ```cpp
 struct alignas(16) Particle {
@@ -20,52 +26,19 @@ struct alignas(16) Particle {
 };
 ```
 
-### `position`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:51](../../solver/scene_device.cuh#L51) | [`distance_particles_with_velocity()`](../../solver/scene_device.cuh#L47) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:64](../../solver/scene_device.cuh#L64) | [`distance_particle_capsules_with_velocity()`](../../solver/scene_device.cuh#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:80](../../solver/scene.cu#L80) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-
-### `size`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:52](../../solver/scene_device.cuh#L52) | [`distance_particles_with_velocity()`](../../solver/scene_device.cuh#L47) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:69](../../solver/scene_device.cuh#L69) | [`distance_particle_capsules_with_velocity()`](../../solver/scene_device.cuh#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:94](../../solver/scene.cu#L94) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `velocity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:54](../../solver/scene_device.cuh#L54) | [`distance_particles_with_velocity()`](../../solver/scene_device.cuh#L47) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:66](../../solver/scene_device.cuh#L66) | [`distance_particle_capsules_with_velocity()`](../../solver/scene_device.cuh#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [scene.cu:104](../../solver/scene.cu#L104) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `rotational_speed`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:54](../../solver/scene_device.cuh#L54) | [`distance_particles_with_velocity()`](../../solver/scene_device.cuh#L47) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:71](../../solver/scene_device.cuh#L71) | [`distance_particle_capsules_with_velocity()`](../../solver/scene_device.cuh#L60) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `impact_position`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:42](../../solver/scene_device.cuh#L42) | [`distance_particle_impacts()`](../../solver/scene_device.cuh#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `impact_size`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:41](../../solver/scene_device.cuh#L41) | [`distance_particle_impacts()`](../../solver/scene_device.cuh#L38) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
+| Member | Selected use sites |
+| --- | --- |
+| [`position`](../../solver/scene.cuh#L14) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L80) · [`distance_particles_with_velocity()`](../../solver/scene_device.cuh#L53) · [`distance_particle_capsules_with_velocity()`](../../solver/scene_device.cuh#L66) |
+| [`size`](../../solver/scene.cuh#L15) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L94) · [`distance_particles_with_velocity()`](../../solver/scene_device.cuh#L54) · [`distance_particle_capsules_with_velocity()`](../../solver/scene_device.cuh#L71) |
+| [`velocity`](../../solver/scene.cuh#L16) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L104) · [`distance_particles_with_velocity()`](../../solver/scene_device.cuh#L56) · [`distance_particle_capsules_with_velocity()`](../../solver/scene_device.cuh#L68) |
+| [`current_life`](../../solver/scene.cuh#L17) — Part of the shape-particle record. The sphere, capsule and impact distance routines evaluate geometry from the position, size and motion fields. | — |
+| [`rotational_speed`](../../solver/scene.cuh#L18) | [`distance_particles_with_velocity()`](../../solver/scene_device.cuh#L56) · [`distance_particle_capsules_with_velocity()`](../../solver/scene_device.cuh#L73) |
+| [`impact_position`](../../solver/scene.cuh#L19) | [`distance_particle_impacts()`](../../solver/scene_device.cuh#L44) |
+| [`impact_size`](../../solver/scene.cuh#L20) | [`distance_particle_impacts()`](../../solver/scene_device.cuh#L43) |
 
 ## `DistanceOp`
 
-One instruction in a shape stack. Its type selects a primitive, modifier, or blend. The scene runtime emits children before their parent operation. At the root and inside a shape transform, each child that contributes geometry after the first adds a union. For primitive shapes, the scene runtime applies the parent pose before resolving the previous pose and marking motion.
+A primitive, modifier or binary blend in a postfix shape range. A primitive carries its current and previous pose, type-specific parameters and, for a mesh, a CUDA texture handle. [Declaration](../../solver/scene.cuh#L22)
 
 ```cpp
 struct alignas(16) DistanceOp {
@@ -77,118 +50,29 @@ struct alignas(16) DistanceOp {
     float previous_scale;
     int type;
     float params[7];
-    int unused2[2];
+    cudaTextureObject_t mesh_texture;
     int particles_info;
     int is_moving;
 };
 ```
 
-### `rot`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:181](../../solver/collision.cu#L181) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L170) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:328](../../solver/forces.cu#L328) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L318) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:83](../../solver/scene_device.cuh#L83) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×7 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:471](../../solver/scene_device.cuh#L471) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:121](../../solver/shape.cuh#L121) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 |
-
-### `pos`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:179](../../solver/collision.cu#L179) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L170) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:326](../../solver/forces.cu#L326) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L318) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:81](../../solver/scene_device.cuh#L81) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:471](../../solver/scene_device.cuh#L471) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:119](../../solver/shape.cuh#L119) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-
-### `scale`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:180](../../solver/collision.cu#L180) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L170) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:327](../../solver/forces.cu#L327) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L318) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:82](../../solver/scene_device.cuh#L82) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:471](../../solver/scene_device.cuh#L471) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:120](../../solver/shape.cuh#L120) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-
-### `previous_rot`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:182](../../solver/collision.cu#L182) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L170) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:329](../../solver/forces.cu#L329) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L318) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:472](../../solver/scene_device.cuh#L472) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `previous_pos`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:184](../../solver/collision.cu#L184) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L170) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:331](../../solver/forces.cu#L331) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L318) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:91](../../solver/scene_device.cuh#L91) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:472](../../solver/scene_device.cuh#L472) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `previous_scale`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:183](../../solver/collision.cu#L183) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L170) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:330](../../solver/forces.cu#L330) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L318) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:472](../../solver/scene_device.cuh#L472) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `type`
-
-Selects a primitive below 99, a unary modifier below 199, or a binary blend below 299.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:65](../../solver/collision.cu#L65) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:139](../../solver/collision.cu#L139) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:278](../../solver/forces.cu#L278) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:54](../../app/simulation/volume_process.cu#L54) | [`OutputParameters::mask_distance()`](../../app/simulation/volume_process.cu#L43) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:80](../../solver/scene_device.cuh#L80) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×25 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:197](../../solver/scene_device.cuh#L197) | [`distance_force_mask()`](../../solver/scene_device.cuh#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:440](../../solver/scene_device.cuh#L440) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>READ</strong></span> ×11 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:63](../../solver/shape.cuh#L63) | [`signed_distance_distance_op_blend()`](../../solver/shape.cuh#L61) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:107](../../solver/shape.cuh#L107) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>READ</strong></span> ×9 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:209](../../solver/shape.cuh#L209) | [`tell_me_which_input_wins()`](../../solver/shape.cuh#L207) | <span style="color: #2383e2"><strong>READ</strong></span> ×8 |
-
-### `params`
-
-For a sphere, slot 0 holds its radius and slot 1 holds the trace-mode bits. For a capsule, slot 0 is the axial segment length and slot 1 is the radius. [World-to-grid conversion](../../app/simulation/simulation.cu) · [Sphere and capsule evaluation](../../solver/scene_device.cuh#L87)
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:79](../../solver/scene_device.cuh#L79) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×21 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:68](../../solver/shape.cuh#L68) | [`signed_distance_distance_op_blend()`](../../solver/shape.cuh#L61) | <span style="color: #2383e2"><strong>READ</strong></span> ×10 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/shape.cuh:108](../../solver/shape.cuh#L108) | [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L104) | <span style="color: #2383e2"><strong>READ</strong></span> ×31 |
-
-### `unused2`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| - | - | - |
-
-### `particles_info`
-
-Packs the start index in the high 16 bits and the particle count in the low 16 bits. The operation code selects particle spheres (13), stretched capsules (14), or impacts (17). [Distance evaluation](../../solver/scene_device.cuh)
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:122](../../solver/scene_device.cuh#L122) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L77) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-
-### `is_moving`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:177](../../solver/collision.cu#L177) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L170) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:470](../../solver/scene_device.cuh#L470) | [`collider_velocity()`](../../solver/scene_device.cuh#L468) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`rot`](../../solver/scene.cuh#L23) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L181) · [`inject_get_emitter_velocity()`](../../solver/forces.cu#L329) · [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L1008) · [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L85) · [`collider_velocity()`](../../solver/scene_device.cuh#L491) · [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L121) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L106) · [`Simulation::voxel_shape()`](../../app/simulation/simulation.cu#L186) |
+| [`pos`](../../solver/scene.cuh#L24) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L179) · [`inject_get_emitter_velocity()`](../../solver/forces.cu#L327) · [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L1008) · [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L83) · [`collider_velocity()`](../../solver/scene_device.cuh#L491) · [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L119) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L105) · [`Simulation::voxel_shape()`](../../app/simulation/simulation.cu#L185) |
+| [`scale`](../../solver/scene.cuh#L25) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L180) · [`inject_get_emitter_velocity()`](../../solver/forces.cu#L328) · [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L1008) · [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L84) · [`collider_velocity()`](../../solver/scene_device.cuh#L491) · [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L120) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L107) · [`Simulation::voxel_shape()`](../../app/simulation/simulation.cu#L187) |
+| [`previous_rot`](../../solver/scene.cuh#L26) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L182) · [`inject_get_emitter_velocity()`](../../solver/forces.cu#L330) · [`collider_velocity()`](../../solver/scene_device.cuh#L492) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L119) |
+| [`previous_pos`](../../solver/scene.cuh#L27) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L184) · [`inject_get_emitter_velocity()`](../../solver/forces.cu#L332) · [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L93) · [`collider_velocity()`](../../solver/scene_device.cuh#L492) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L118) |
+| [`previous_scale`](../../solver/scene.cuh#L28) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L183) · [`inject_get_emitter_velocity()`](../../solver/forces.cu#L331) · [`collider_velocity()`](../../solver/scene_device.cuh#L492) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L120) |
+| [`type`](../../solver/scene.cuh#L29) — Selects a primitive below 99, a unary modifier below 199, or a binary blend below 299. | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L65) · [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L139) · [`inject_get_emitter_mask()`](../../solver/forces.cu#L278) · [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L1005) · [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L82) · [`distance_force_mask()`](../../solver/scene_device.cuh#L214) · [`collider_closest()`](../../solver/scene_device.cuh#L461) · [`signed_distance_distance_op_blend()`](../../solver/shape.cuh#L63) · [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L107) · [`tell_me_which_input_wins()`](../../solver/shape.cuh#L210) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L104) · [`Simulation::voxel_shape()`](../../app/simulation/simulation.cu#L192) |
+| [`params`](../../solver/scene.cuh#L30) — For a sphere, slot 0 holds the radius and slot 1 encodes trace-mode bits. For a capsule, slot 0 is the axial segment length and slot 1 is the radius. [Descriptor conversion](../../app/simulation/simulation.cu#L189) · [Primitive dispatch](../../solver/scene_device.cuh#L89) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L1010) · [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L81) · [`signed_distance_distance_op_blend()`](../../solver/shape.cuh#L68) · [`signed_distance_distance_op_modifier()`](../../solver/shape.cuh#L108) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L109) · [`Simulation::voxel_shape()`](../../app/simulation/simulation.cu#L193) |
+| [`mesh_texture`](../../solver/scene.cuh#L31) — Normalized linear distance texture used by mesh operation 18. `params[0..2]` encode origin, `[3..5]` reciprocal grid dimensions and `[6]` spacing in base-voxel units. | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L172) · [`Simulation::voxel_shape()`](../../app/simulation/simulation.cu#L208) |
+| [`particles_info`](../../solver/scene.cuh#L32) — Packs the start index in the high 16 bits and the particle count in the low 16 bits. The operation code selects particle spheres (13), stretched capsules (14), or impacts (17). [Distance evaluation](../../solver/scene_device.cuh) | [`evaluate_shape_distance()`](../../solver/scene_device.cuh#L124) |
+| [`is_moving`](../../solver/scene.cuh#L33) | [`prepare_collision_get_collider_velocity()`](../../solver/collision.cu#L177) · [`inject_get_emitter_velocity()`](../../solver/forces.cu#L325) · [`collider_velocity()`](../../solver/scene_device.cuh#L490) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L121) |
 
 ## `Force`
 
-Packed force descriptor with shape range, transform, and type-dependent parameters.
+Packed force descriptor with shape range, transform, and type-dependent parameters. [Declaration](../../solver/scene.cuh#L35)
 
 ```cpp
 struct alignas(16) Force {
@@ -205,69 +89,22 @@ struct alignas(16) Force {
 };
 ```
 
-### `rot`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:316](../../solver/scene_device.cuh#L316) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×5 |
-
-### `pos`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:314](../../solver/scene_device.cuh#L314) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `scale`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:315](../../solver/scene_device.cuh#L315) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `type`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:311](../../solver/scene_device.cuh#L311) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-
-### `params`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:317](../../solver/scene_device.cuh#L317) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×22 |
-
-### `chaos_params`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:415](../../solver/scene_device.cuh#L415) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-
-### `weighting_params`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:301](../../solver/scene_device.cuh#L301) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-
-### `start_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:295](../../solver/scene_device.cuh#L295) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `num_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:294](../../solver/scene_device.cuh#L294) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `curl_noise`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:327](../../solver/scene_device.cuh#L327) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`rot`](../../solver/scene.cuh#L36) | [`evaluate_force()`](../../solver/scene_device.cuh#L337) · [`Simulation::compile_fields()`](../../app/simulation/simulation.cu#L263) |
+| [`pos`](../../solver/scene.cuh#L37) | [`evaluate_force()`](../../solver/scene_device.cuh#L335) · [`Simulation::compile_fields()`](../../app/simulation/simulation.cu#L262) |
+| [`scale`](../../solver/scene.cuh#L38) | [`evaluate_force()`](../../solver/scene_device.cuh#L336) · [`Simulation::compile_fields()`](../../app/simulation/simulation.cu#L310) |
+| [`type`](../../solver/scene.cuh#L39) | [`evaluate_force()`](../../solver/scene_device.cuh#L332) · [`Simulation::compile_fields()`](../../app/simulation/simulation.cu#L293) |
+| [`params`](../../solver/scene.cuh#L40) | [`evaluate_force()`](../../solver/scene_device.cuh#L338) · [`Simulation::compile_fields()`](../../app/simulation/simulation.cu#L294) |
+| [`chaos_params`](../../solver/scene.cuh#L41) | [`evaluate_force()`](../../solver/scene_device.cuh#L436) · [`Simulation::compile_fields()`](../../app/simulation/simulation.cu#L299) |
+| [`weighting_params`](../../solver/scene.cuh#L42) | [`evaluate_force()`](../../solver/scene_device.cuh#L322) · [`Simulation::compile_fields()`](../../app/simulation/simulation.cu#L288) |
+| [`start_shapes`](../../solver/scene.cuh#L43) | [`evaluate_force()`](../../solver/scene_device.cuh#L316) · [`Simulation::compile_fields()`](../../app/simulation/simulation.cu#L283) |
+| [`num_shapes`](../../solver/scene.cuh#L44) | [`evaluate_force()`](../../solver/scene_device.cuh#L315) · [`Simulation::compile_fields()`](../../app/simulation/simulation.cu#L283) |
+| [`curl_noise`](../../solver/scene.cuh#L45) | [`evaluate_force()`](../../solver/scene_device.cuh#L348) · [`Simulation::compile_fields()`](../../app/simulation/simulation.cu#L309) |
 
 ## `Emitter`
 
-Volume emitter descriptor including shape and force ranges, channel strengths, and velocity transfer.
+Volume emitter descriptor including shape and force ranges, channel strengths, and velocity transfer. [Declaration](../../solver/scene.cuh#L47)
 
 ```cpp
 struct alignas(16) Emitter {
@@ -281,6 +118,7 @@ struct alignas(16) Emitter {
     float fuel_rate;
     float smoke_rate;
     float temperature_rate;
+    unsigned int channel_mask;
     alignas(16) float3 smoke_primary_color;
     float fuel_tightness;
     float emit_active;
@@ -301,171 +139,40 @@ struct alignas(16) Emitter {
 };
 ```
 
-### `emit_pulse_cycle`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:315](../../solver/forces.cu#L315) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `temperature_strength`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:460](../../solver/forces.cu#L460) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `fuel_strength`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:460](../../solver/forces.cu#L460) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `smoke_strength`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:460](../../solver/forces.cu#L460) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `fuel_max`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:463](../../solver/forces.cu#L463) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `smoke_max`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:463](../../solver/forces.cu#L463) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `temperature_max`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:463](../../solver/forces.cu#L463) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `fuel_rate`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:461](../../solver/forces.cu#L461) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `smoke_rate`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:461](../../solver/forces.cu#L461) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `temperature_rate`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:461](../../solver/forces.cu#L461) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `smoke_primary_color`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:481](../../solver/forces.cu#L481) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-
-### `fuel_tightness`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:462](../../solver/forces.cu#L462) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emit_active`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:315](../../solver/forces.cu#L315) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `smoke_tightness`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:462](../../solver/forces.cu#L462) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emit_pulse_active`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:315](../../solver/forces.cu#L315) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `temperature_tightness`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:462](../../solver/forces.cu#L462) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `divergence_rate`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:471](../../solver/forces.cu#L471) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `velocity_transfer`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:455](../../solver/forces.cu#L455) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `start_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:276](../../solver/forces.cu#L276) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `num_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:276](../../solver/forces.cu#L276) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `start_forces`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:490](../../solver/forces.cu#L490) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `num_forces`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:490](../../solver/forces.cu#L490) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `divergence_rnd_scale`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:466](../../solver/forces.cu#L466) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `divergence_rnd_intensity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:465](../../solver/forces.cu#L465) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `divergence_rnd_seed`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:467](../../solver/forces.cu#L467) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `divergence_rnd_speed`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:467](../../solver/forces.cu#L467) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emission_smoothness`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:313](../../solver/forces.cu#L313) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`emit_pulse_cycle`](../../solver/scene.cuh#L48) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L315) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L355) |
+| [`temperature_strength`](../../solver/scene.cuh#L49) | [`inject()`](../../solver/forces.cu#L462) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L351) |
+| [`fuel_strength`](../../solver/scene.cuh#L50) | [`inject()`](../../solver/forces.cu#L462) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L352) |
+| [`smoke_strength`](../../solver/scene.cuh#L51) | [`inject()`](../../solver/forces.cu#L462) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L350) |
+| [`fuel_max`](../../solver/scene.cuh#L52) | [`inject()`](../../solver/forces.cu#L465) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L352) |
+| [`smoke_max`](../../solver/scene.cuh#L53) | [`inject()`](../../solver/forces.cu#L465) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L350) |
+| [`temperature_max`](../../solver/scene.cuh#L54) | [`inject()`](../../solver/forces.cu#L465) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L351) |
+| [`fuel_rate`](../../solver/scene.cuh#L55) | [`inject()`](../../solver/forces.cu#L463) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L352) |
+| [`smoke_rate`](../../solver/scene.cuh#L56) | [`inject()`](../../solver/forces.cu#L463) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L350) |
+| [`temperature_rate`](../../solver/scene.cuh#L57) | [`inject()`](../../solver/forces.cu#L463) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L351) |
+| [`channel_mask`](../../solver/scene.cuh#L58) | [`inject()`](../../solver/forces.cu#L480) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L342) |
+| [`smoke_primary_color`](../../solver/scene.cuh#L59) | [`inject()`](../../solver/forces.cu#L484) |
+| [`fuel_tightness`](../../solver/scene.cuh#L60) | [`inject()`](../../solver/forces.cu#L464) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L352) |
+| [`emit_active`](../../solver/scene.cuh#L61) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L315) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L354) |
+| [`smoke_tightness`](../../solver/scene.cuh#L62) | [`inject()`](../../solver/forces.cu#L464) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L350) |
+| [`emit_pulse_active`](../../solver/scene.cuh#L63) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L315) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L356) |
+| [`temperature_tightness`](../../solver/scene.cuh#L64) | [`inject()`](../../solver/forces.cu#L464) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L351) |
+| [`divergence_rate`](../../solver/scene.cuh#L65) | [`inject()`](../../solver/forces.cu#L473) |
+| [`velocity_transfer`](../../solver/scene.cuh#L66) | [`inject()`](../../solver/forces.cu#L457) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L353) |
+| [`start_shapes`](../../solver/scene.cuh#L67) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L276) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L358) |
+| [`num_shapes`](../../solver/scene.cuh#L68) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L276) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L358) |
+| [`start_forces`](../../solver/scene.cuh#L69) | [`inject()`](../../solver/forces.cu#L494) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L367) |
+| [`num_forces`](../../solver/scene.cuh#L70) | [`inject()`](../../solver/forces.cu#L494) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L367) |
+| [`divergence_rnd_scale`](../../solver/scene.cuh#L71) | [`inject()`](../../solver/forces.cu#L468) |
+| [`divergence_rnd_intensity`](../../solver/scene.cuh#L72) | [`inject()`](../../solver/forces.cu#L467) |
+| [`divergence_rnd_seed`](../../solver/scene.cuh#L73) | [`inject()`](../../solver/forces.cu#L469) |
+| [`divergence_rnd_speed`](../../solver/scene.cuh#L74) | [`inject()`](../../solver/forces.cu#L469) |
+| [`emission_smoothness`](../../solver/scene.cuh#L75) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L313) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L357) |
 
 ## `Collider`
 
-Collider descriptor including its shape range, active flags, and velocity transfer controls.
+Collider descriptor including its shape range, active flags, and velocity transfer controls. [Declaration](../../solver/scene.cuh#L77)
 
 ```cpp
 struct alignas(16) Collider {
@@ -478,58 +185,18 @@ struct alignas(16) Collider {
 };
 ```
 
-### `velocity_transfer_volume`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:203](../../solver/collision.cu#L203) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L188) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [scene.cu:96](../../solver/scene.cu#L96) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `velocity_transfer_particle`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:934](../../solver/particles.cu#L934) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `start_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:63](../../solver/collision.cu#L63) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:133](../../solver/collision.cu#L133) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:436](../../solver/scene_device.cuh#L436) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:480](../../solver/scene_device.cuh#L480) | [`collider_gradient()`](../../solver/scene_device.cuh#L476) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-
-### `num_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:63](../../solver/collision.cu#L63) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L52) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:137](../../solver/collision.cu#L137) | [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L125) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:438](../../solver/scene_device.cuh#L438) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:480](../../solver/scene_device.cuh#L480) | [`collider_gradient()`](../../solver/scene_device.cuh#L476) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-
-### `collider_active`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:931](../../solver/particles.cu#L931) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:95](../../solver/scene.cu#L95) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `flags`
-
-Bit 3 enables shape-particle contact feedback, bit 4 enables volume collision, and bit 5 enables simulation-particle collision.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:101](../../solver/collision.cu#L101) | [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L85) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:198](../../solver/collision.cu#L198) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L188) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:931](../../solver/particles.cu#L931) | [`update_particles_kernel()`](../../solver/particles.cu#L866) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [scene.cu:98](../../solver/scene.cu#L98) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`velocity_transfer_volume`](../../solver/scene.cuh#L78) | [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L202) · [`sample_shape_particles_kernel()`](../../solver/scene.cu#L96) · [`Simulation::bind_colliders()`](../../app/simulation/simulation.cu#L385) |
+| [`velocity_transfer_particle`](../../solver/scene.cuh#L79) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L1045) · [`Simulation::bind_colliders()`](../../app/simulation/simulation.cu#L385) |
+| [`start_shapes`](../../solver/scene.cuh#L80) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L63) · [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L133) · [`collider_closest()`](../../solver/scene_device.cuh#L457) · [`collider_gradient()`](../../solver/scene_device.cuh#L501) · [`Simulation::bind_colliders()`](../../app/simulation/simulation.cu#L387) |
+| [`num_shapes`](../../solver/scene.cuh#L81) | [`workgroup_collision_get_collider_mask()`](../../solver/collision.cu#L63) · [`prepare_collision_get_collider_mask_closest()`](../../solver/collision.cu#L137) · [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L983) · [`collider_closest()`](../../solver/scene_device.cuh#L459) · [`collider_gradient()`](../../solver/scene_device.cuh#L501) · [`Simulation::bind_colliders()`](../../app/simulation/simulation.cu#L388) |
+| [`collider_active`](../../solver/scene.cuh#L82) | [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L983) · [`sample_shape_particles_kernel()`](../../solver/scene.cu#L95) · [`Simulation::bind_colliders()`](../../app/simulation/simulation.cu#L384) |
+| [`flags`](../../solver/scene.cuh#L83) — Bit 3 enables shape-particle contact feedback, bit 4 enables volume collision, and bit 5 enables simulation-particle collision. | [`workgroup_collision_min_dist_to_colliders()`](../../solver/collision.cu#L101) · [`prepare_collision_process_collision_voxel()`](../../solver/collision.cu#L197) · [`ParticleDynamicsParameters::move_particle()`](../../solver/particles.cu#L983) · [`sample_shape_particles_kernel()`](../../solver/scene.cu#L98) · [`Simulation::bind_colliders()`](../../app/simulation/simulation.cu#L386) |
 
 ## `SceneQueries`
 
-Non-owning device pointers and time used by scene queries.
+Non-owning device pointers and time used by scene queries. [Declaration](../../solver/scene.cuh#L90)
 
 ```cpp
 struct SceneQueries {
@@ -540,61 +207,16 @@ struct SceneQueries {
 };
 ```
 
-### `shape_ops`
-
-Ordered shape instructions for the current query context.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:277](../../solver/forces.cu#L277) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:324](../../solver/forces.cu#L324) | [`inject_get_emitter_velocity()`](../../solver/forces.cu#L318) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:636](../../solver/forces.cu#L636) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:841](../../solver/particles.cu#L841) | [`particle_mask()`](../../solver/particles.cu#L839) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1546](../../solver/particles.cu#L1546) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:196](../../solver/scene_device.cuh#L196) | [`distance_force_mask()`](../../solver/scene_device.cuh#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:478](../../solver/scene_device.cuh#L478) | [`collider_gradient()`](../../solver/scene_device.cuh#L476) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `forces`
-
-Descriptors referenced by the current force range.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:637](../../solver/forces.cu#L637) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1547](../../solver/particles.cu#L1547) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:293](../../solver/scene_device.cuh#L293) | [`evaluate_force()`](../../solver/scene_device.cuh#L292) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particles`
-
-Descriptors backing particle-derived shapes.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:638](../../solver/forces.cu#L638) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1548](../../solver/particles.cu#L1548) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [scene.cu:74](../../solver/scene.cu#L74) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:121](../../solver/scene.cu#L121) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:198](../../solver/scene_device.cuh#L198) | [`distance_force_mask()`](../../solver/scene_device.cuh#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:442](../../solver/scene_device.cuh#L442) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:280](../../solver/forces.cu#L280) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `time`
-
-Simulation time supplied to animated scene queries.
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:280](../../solver/forces.cu#L280) | [`inject_get_emitter_mask()`](../../solver/forces.cu#L263) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:423](../../solver/forces.cu#L423) | [`inject()`](../../solver/forces.cu#L400) | <span style="color: #2383e2"><strong>READ</strong></span> ×6 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:641](../../solver/forces.cu#L641) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1549](../../solver/particles.cu#L1549) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [scene.cu:122](../../solver/scene.cu#L122) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:198](../../solver/scene_device.cuh#L198) | [`distance_force_mask()`](../../solver/scene_device.cuh#L190) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/scene_device.cuh:442](../../solver/scene_device.cuh#L442) | [`collider_closest()`](../../solver/scene_device.cuh#L432) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`shape_ops`](../../solver/scene.cuh#L91) — Ordered shape instructions for the current query context. | [`inject_get_emitter_mask()`](../../solver/forces.cu#L277) · [`inject_get_emitter_velocity()`](../../solver/forces.cu#L324) · [`Forces::apply_sources()`](../../solver/forces.cu#L640) · [`particle_mask()`](../../solver/particles.cu#L931) · [`Particles::advance()`](../../solver/particles.cu#L1635) · [`distance_force_mask()`](../../solver/scene_device.cuh#L213) · [`collider_gradient()`](../../solver/scene_device.cuh#L498) |
+| [`forces`](../../solver/scene.cuh#L92) — Descriptors referenced by the current force range. | [`Forces::apply_sources()`](../../solver/forces.cu#L641) · [`Particles::advance()`](../../solver/particles.cu#L1636) · [`evaluate_force()`](../../solver/scene_device.cuh#L314) |
+| [`particles`](../../solver/scene.cuh#L93) — Descriptors backing particle-derived shapes. | [`inject_get_emitter_mask()`](../../solver/forces.cu#L280) · [`Forces::apply_sources()`](../../solver/forces.cu#L642) · [`Particles::advance()`](../../solver/particles.cu#L1637) · [`sample_shape_particles_kernel()`](../../solver/scene.cu#L74) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L121) · [`distance_force_mask()`](../../solver/scene_device.cuh#L215) |
+| [`time`](../../solver/scene.cuh#L94) — Simulation time supplied to animated scene queries. | [`inject_get_emitter_mask()`](../../solver/forces.cu#L280) · [`inject()`](../../solver/forces.cu#L424) · [`Forces::apply_sources()`](../../solver/forces.cu#L645) · [`Particles::advance()`](../../solver/particles.cu#L1638) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L122) · [`distance_force_mask()`](../../solver/scene_device.cuh#L215) |
 
 ## `ShapeParticleFeedback`
 
-Returns sampled fluid or collider velocity together with contact and shape-particle feedback.
+Host-readable feedback for one scene shape particle. A qualifying contact replaces the sampled fluid velocity with transferred collider motion and supplies a corrected position and a normal. [Declaration](../../solver/scene.cuh#L96)
 
 ```cpp
 struct alignas(16) ShapeParticleFeedback {
@@ -607,55 +229,38 @@ struct alignas(16) ShapeParticleFeedback {
 };
 ```
 
-### `position`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:80](../../solver/scene.cu#L80) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `collision`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:80](../../solver/scene.cu#L80) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `normal`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:80](../../solver/scene.cu#L80) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×2 |
-
-### `unused0`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:80](../../solver/scene.cu#L80) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `velocity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:80](../../solver/scene.cu#L80) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×3 |
-
-### `unused1`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:80](../../solver/scene.cu#L80) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`position`](../../solver/scene.cuh#L97) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L104) |
+| [`collision`](../../solver/scene.cuh#L98) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L105) |
+| [`normal`](../../solver/scene.cuh#L99) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L106) |
+| [`unused0`](../../solver/scene.cuh#L100) | — |
+| [`velocity`](../../solver/scene.cuh#L101) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L82) |
+| [`unused1`](../../solver/scene.cuh#L102) | — |
 
 ## `CurveTable`
 
-Owns a layered CUDA texture of sampled float curves. Particle emitters address their physical curves by row. The scene runtime maintains a separate table for output modulation. [Declaration](../../solver/scene.cuh)
+Owns a layered FP32 array and a sampling view. Each row is one curve. Upload resizes when width or layer count changes and waits for the host-to-device copy before returning. [Declaration](../../solver/scene.cuh#L105)
+
+```cpp
+struct CurveTable {
+    Field<Format::float1> field;
+    FieldStorage storage;
+    void upload(int2 size, ::cuda::std::span<const float> values, ::cuda::stream_ref stream);
+};
+```
+
+| Member | Selected use sites |
+| --- | --- |
+| [`field`](../../solver/scene.cuh#L106) | [`Particles::inject_volume()`](../../solver/particles.cu#L1532) · [`Particles::advance()`](../../solver/particles.cu#L1656) · [`CurveTable::upload()`](../../solver/scene.cu#L19) |
+| [`storage`](../../solver/scene.cuh#L107) | [`CurveTable::upload()`](../../solver/scene.cu#L21) |
 
 ## `Scene`
 
-Owns CPU scene data and the device buffers that mirror it.
+Owns CPU scene data and the device buffers that mirror it. [Declaration](../../solver/scene.cuh#L110)
 
 ```cpp
 struct Scene {
-    // ============================================================================
-    // Host Scene Inputs
-    // ============================================================================
     std::array<Emitter, 8> emitters{};
     int emitter_count{};
     std::array<Collider, 8> colliders{};
@@ -666,9 +271,6 @@ struct Scene {
     std::vector<Force> particle_forces;
     std::vector<Particle> particles;
 
-    // ============================================================================
-    // Device Buffers and Curve Texture
-    // ============================================================================
     ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> emission_storage;
     ::cuda::buffer<DistanceOp, ::cuda::mr::device_accessible> collision_storage;
     ::cuda::buffer<Force, ::cuda::mr::device_accessible> force_storage;
@@ -688,153 +290,30 @@ private:
 };
 ```
 
-### `emitters`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:634](../../solver/forces.cu#L634) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emitter_count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:634](../../solver/forces.cu#L634) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/render/volume_view.cpp:35](../../app/render/volume_view.cpp#L35) | [`scene_appearance()`](../../app/render/volume_view.cpp#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `colliders`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:412](../../solver/collision.cu#L412) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1615](../../solver/particles.cu#L1615) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [scene.cu:125](../../solver/scene.cu#L125) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `collider_count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:406](../../solver/collision.cu#L406) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×4 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1616](../../solver/particles.cu#L1616) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:126](../../solver/scene.cu#L126) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emission_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:55](../../solver/scene.cu#L55) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/render/volume_view.cpp:56](../../app/render/volume_view.cpp#L56) | [`VolumeView::draw()`](../../app/render/volume_view.cpp#L51) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `collision_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:56](../../solver/scene.cu#L56) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/render/volume_view.cpp:56](../../app/render/volume_view.cpp#L56) | [`VolumeView::draw()`](../../app/render/volume_view.cpp#L51) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `forces`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:57](../../solver/scene.cu#L57) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particle_forces`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1610](../../solver/particles.cu#L1610) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:58](../../solver/scene.cu#L58) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particles`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:59](../../solver/scene.cu#L59) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/render/volume_view.cpp:56](../../app/render/volume_view.cpp#L56) | [`VolumeView::draw()`](../../app/render/volume_view.cpp#L51) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `emission_storage`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:636](../../solver/forces.cu#L636) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1546](../../solver/particles.cu#L1546) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:38](../../solver/scene.cu#L38) | [`Scene::Scene()`](../../solver/scene.cu#L37) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [scene.cu:55](../../solver/scene.cu#L55) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `collision_storage`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:407](../../solver/collision.cu#L407) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1614](../../solver/particles.cu#L1614) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:39](../../solver/scene.cu#L39) | [`Scene::Scene()`](../../solver/scene.cu#L37) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [scene.cu:56](../../solver/scene.cu#L56) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:124](../../solver/scene.cu#L124) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `force_storage`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:637](../../solver/forces.cu#L637) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1547](../../solver/particles.cu#L1547) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:40](../../solver/scene.cu#L40) | [`Scene::Scene()`](../../solver/scene.cu#L37) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [scene.cu:57](../../solver/scene.cu#L57) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particle_force_storage`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1619](../../solver/particles.cu#L1619) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:41](../../solver/scene.cu#L41) | [`Scene::Scene()`](../../solver/scene.cu#L37) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [scene.cu:58](../../solver/scene.cu#L58) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particle_storage`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/collision.cu:408](../../solver/collision.cu#L408) | [`Collision::prepare()`](../../solver/collision.cu#L396) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/forces.cu:638](../../solver/forces.cu#L638) | [`Forces::apply_sources()`](../../solver/forces.cu#L627) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:526](../../app/simulation/volume_process.cu#L526) | [`VolumeProcess::process()`](../../app/simulation/volume_process.cu#L508) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1548](../../solver/particles.cu#L1548) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:42](../../solver/scene.cu#L42) | [`Scene::Scene()`](../../solver/scene.cu#L37) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [scene.cu:59](../../solver/scene.cu#L59) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:121](../../solver/scene.cu#L121) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `particle_feedback`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:43](../../solver/scene.cu#L43) | [`Scene::Scene()`](../../solver/scene.cu#L37) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [scene.cu:60](../../solver/scene.cu#L60) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [scene.cu:128](../../solver/scene.cu#L128) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `curves`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1486](../../solver/particles.cu#L1486) | [`Particles::inject_volume()`](../../solver/particles.cu#L1476) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/particles.cu:1570](../../solver/particles.cu#L1570) | [`Particles::advance()`](../../solver/particles.cu#L1489) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `pool`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:44](../../solver/scene.cu#L44) | [`Scene::Scene()`](../../solver/scene.cu#L37) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [scene.cu:52](../../solver/scene.cu#L52) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:60](../../solver/scene.cu#L60) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `stream`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:45](../../solver/scene.cu#L45) | [`Scene::Scene()`](../../solver/scene.cu#L37) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-| [scene.cu:52](../../solver/scene.cu#L52) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [scene.cu:60](../../solver/scene.cu#L60) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:14](../../solver/scene.cu#L14) | [`CurveTable::upload()`](../../solver/scene.cu#L14) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
-| [scene.cu:129](../../solver/scene.cu#L129) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #2383e2"><strong>READ</strong></span> ×3 |
+| Member | Selected use sites |
+| --- | --- |
+| [`emitters`](../../solver/scene.cuh#L114) | [`Forces::apply_sources()`](../../solver/forces.cu#L638) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L84) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L337) |
+| [`emitter_count`](../../solver/scene.cuh#L115) | [`Forces::apply_sources()`](../../solver/forces.cu#L638) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L83) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L337) |
+| [`colliders`](../../solver/scene.cuh#L116) | [`Collision::prepare()`](../../solver/collision.cu#L411) · [`Particles::advance()`](../../solver/particles.cu#L1689) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L125) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L85) · [`Simulation::bind_colliders()`](../../app/simulation/simulation.cu#L375) |
+| [`collider_count`](../../solver/scene.cuh#L117) | [`Collision::prepare()`](../../solver/collision.cu#L405) · [`Particles::advance()`](../../solver/particles.cu#L1690) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L126) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L83) · [`Simulation::bind_colliders()`](../../app/simulation/simulation.cu#L375) |
+| [`emission_shapes`](../../solver/scene.cuh#L118) | [`Scene::upload()`](../../solver/scene.cu#L55) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L87) · [`Simulation::append_union()`](../../app/simulation/simulation.cu#L242) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L360) |
+| [`collision_shapes`](../../solver/scene.cuh#L119) | [`Scene::upload()`](../../solver/scene.cu#L56) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L86) · [`Simulation::bind_colliders()`](../../app/simulation/simulation.cu#L387) |
+| [`forces`](../../solver/scene.cuh#L120) | [`Scene::upload()`](../../solver/scene.cu#L57) · [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L88) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L324) |
+| [`particle_forces`](../../solver/scene.cuh#L121) | [`Particles::advance()`](../../solver/particles.cu#L1684) · [`Scene::upload()`](../../solver/scene.cu#L58) · [`Simulation::bind_volume_emitters()`](../../app/simulation/simulation.cu#L330) |
+| [`particles`](../../solver/scene.cuh#L122) | [`Scene::upload()`](../../solver/scene.cu#L59) |
+| [`emission_storage`](../../solver/scene.cuh#L127) | [`Forces::apply_sources()`](../../solver/forces.cu#L640) · [`Particles::advance()`](../../solver/particles.cu#L1635) · [`Scene::upload()`](../../solver/scene.cu#L55) |
+| [`collision_storage`](../../solver/scene.cuh#L128) | [`Collision::prepare()`](../../solver/collision.cu#L406) · [`Particles::advance()`](../../solver/particles.cu#L1688) · [`Scene::upload()`](../../solver/scene.cu#L56) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L124) |
+| [`force_storage`](../../solver/scene.cuh#L129) | [`Forces::apply_sources()`](../../solver/forces.cu#L641) · [`Particles::advance()`](../../solver/particles.cu#L1636) · [`Scene::upload()`](../../solver/scene.cu#L57) |
+| [`particle_force_storage`](../../solver/scene.cuh#L130) | [`Particles::advance()`](../../solver/particles.cu#L1693) · [`Scene::upload()`](../../solver/scene.cu#L58) |
+| [`particle_storage`](../../solver/scene.cuh#L131) | [`Collision::prepare()`](../../solver/collision.cu#L407) · [`Forces::apply_sources()`](../../solver/forces.cu#L642) · [`Particles::advance()`](../../solver/particles.cu#L1637) · [`Scene::upload()`](../../solver/scene.cu#L59) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L121) |
+| [`particle_feedback`](../../solver/scene.cuh#L132) | [`Scene::upload()`](../../solver/scene.cu#L60) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L128) |
+| [`curves`](../../solver/scene.cuh#L133) | [`Particles::inject_volume()`](../../solver/particles.cu#L1532) · [`Particles::advance()`](../../solver/particles.cu#L1656) · [`Simulation::Simulation()`](../../app/simulation/simulation.cu#L19) |
+| [`pool`](../../solver/scene.cuh#L141) | [`Scene::upload()`](../../solver/scene.cu#L52) |
+| [`stream`](../../solver/scene.cuh#L142) | [`Scene::upload()`](../../solver/scene.cu#L52) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L129) |
 
 ## `ShapeParticleParameters`
 
-Binds velocity, collider descriptors, and output storage for shape-particle feedback.
+Binds velocity, collider descriptors, and output storage for shape-particle feedback. [Declaration](../../solver/scene.cu#L62)
 
 ```cpp
 struct ShapeParticleParameters {
@@ -848,78 +327,56 @@ struct ShapeParticleParameters {
 };
 ```
 
-### `queries`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:74](../../solver/scene.cu#L74) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:121](../../solver/scene.cu#L121) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-
-### `velocity`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:82](../../solver/scene.cu#L82) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×2 |
-| [scene.cu:123](../../solver/scene.cu#L123) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `collision_shapes`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:124](../../solver/scene.cu#L124) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `colliders`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:90](../../solver/scene.cu#L90) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:125](../../solver/scene.cu#L125) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-
-### `collider_count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:89](../../solver/scene.cu#L89) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:126](../../solver/scene.cu#L126) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `count`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:73](../../solver/scene.cu#L73) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:127](../../solver/scene.cu#L127) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 · <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
-
-### `feedback`
-
-| Source | Usage | Access |
-| --- | --- | --- |
-| [scene.cu:111](../../solver/scene.cu#L111) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L71) | <span style="color: #2383e2"><strong>READ</strong></span> ×1 |
-| [scene.cu:128](../../solver/scene.cu#L128) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #d9730d"><strong>WRITE</strong></span> ×1 |
+| Member | Selected use sites |
+| --- | --- |
+| [`queries`](../../solver/scene.cu#L63) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L74) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L121) |
+| [`velocity`](../../solver/scene.cu#L64) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L82) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L123) |
+| [`collision_shapes`](../../solver/scene.cu#L65) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L124) |
+| [`colliders`](../../solver/scene.cu#L66) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L90) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L125) |
+| [`collider_count`](../../solver/scene.cu#L67) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L89) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L126) |
+| [`count`](../../solver/scene.cu#L68) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L73) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L127) |
+| [`feedback`](../../solver/scene.cu#L69) | [`sample_shape_particles_kernel()`](../../solver/scene.cu#L111) · [`Scene::sample_shape_particles()`](../../solver/scene.cu#L128) |
 
 ## Function and Kernel Calls
 
-Counts are static call sites grouped by caller. Source links open the first site in each group.
-
-### `Scene::Scene()`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [solver/solver.cu:15](../../solver/solver.cu#L15) | [`Solver::Solver()`](../../solver/solver.cu#L9) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
-
-### `Scene::upload() / upload`
-
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [scene.cu:55](../../solver/scene.cu#L55) | [`Scene::upload()`](../../solver/scene.cu#L46) | <span style="color: #2383e2"><strong>CALL</strong></span> ×5 |
+The links below each name open its definition or overloads. Each table groups the listed source expressions by enclosing caller. Counts include expressions inside local functions.
 
 ### `CurveTable::upload()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| <span style="color: #9065b0"><strong>EXTERNAL</strong></span> · [app/simulation/volume_process.cu:513](../../app/simulation/volume_process.cu#L513) | [`VolumeProcess::process()`](../../app/simulation/volume_process.cu#L508) | <span style="color: #2383e2"><strong>CALL</strong></span> ×1 |
+[scene.cu:14](../../solver/scene.cu#L14)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Simulation::Simulation()`](../../app/simulation/simulation.cu#L15) | [app/simulation/simulation.cu:19](../../app/simulation/simulation.cu#L19) | Call | 1 |
+
+### `Scene::Scene()`
+
+[scene.cu:37](../../solver/scene.cu#L37)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Solver::Solver()`](../../solver/solver.cu#L9) | [solver/solver.cu:15](../../solver/solver.cu#L15) | Call | 1 |
+
+### `Scene::upload()`
+
+[scene.cu:46](../../solver/scene.cu#L46)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Simulation::bind_sample()`](../../app/simulation/simulation.cu#L81) | [app/simulation/simulation.cu:141](../../app/simulation/simulation.cu#L141) | Call | 1 |
+
+Local functions include [`upload`](../../solver/scene.cu#L51).
 
 ### `sample_shape_particles_kernel()`
 
-| Source | Usage | Calls |
-| --- | --- | --- |
-| [scene.cu:129](../../solver/scene.cu#L129) | [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | <span style="color: #d9730d"><strong>LAUNCH</strong></span> ×1 |
+[scene.cu:71](../../solver/scene.cu#L71)
+
+| Caller | First source site | Use | Sites |
+| --- | --- | --- | ---: |
+| [`Scene::sample_shape_particles()`](../../solver/scene.cu#L113) | [solver/scene.cu:129](../../solver/scene.cu#L129) | Launch | 1 |
+
+### `Scene::sample_shape_particles()`
+
+[scene.cu:113](../../solver/scene.cu#L113)
+
+Native query for a host span of shape-particle feedback. An empty span returns immediately.
